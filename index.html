@@ -305,6 +305,8 @@
     div:has(> #voiceModeSelect) { max-width: 100%; min-width: 0; }
   </style>
 <style>
+  .lit-word { cursor: pointer; border-bottom: 1px dotted #0284c7; border-radius: 2px; }
+  .lit-word:hover, .lit-word:focus-visible { background: rgba(251, 191, 36, .35); outline: none; }
   .ow-verse { padding: 3px 6px; border-radius: 6px; }
   .ow-verse + .ow-verse { margin-top: 4px; }
   #verseOriginalFull .ow-verse.is-current { background: rgba(255, 255, 255, .09); }
@@ -466,7 +468,7 @@
 
             <!-- 文法に基づく直訳（新約のみ。用意できた節だけ表示） -->
             <div id="verseLiteralBox" class="hidden space-y-1 p-3 rounded-lg bg-sky-50/70 border border-sky-200/80">
-              <div class="text-xs font-semibold text-sky-900">📐 文法に基づく直訳 <span class="font-normal text-sky-700">（語順・時制・格を生かした訳。〈 〉は文法の注記、［ ］は補った語）</span></div>
+              <div class="text-xs font-semibold text-sky-900">📐 文法に基づく直訳 <span class="font-normal text-sky-700">（点線の語を押すと原語の詳細。対応は辞書の意味からの自動推定。語順・時制・格を生かした訳。〈 〉は文法の注記、［ ］は補った語）</span></div>
               <div id="verseLiteralText" class="serif-jp text-sm sm:text-base text-stone-800 leading-relaxed"></div>
               <div id="verseAltBox" class="hidden mt-2 pt-2 border-t border-sky-200/80">
                 <div class="text-xs font-semibold text-amber-800">⚖ 別訳・注意 <span class="font-normal text-amber-700">（訳に幅がある箇所。本訳はそのうちの一つの読み）</span></div>
@@ -2323,7 +2325,7 @@
           const t = data[it.pos.c + ":" + it.pos.v];
           if (!t) return;
           count++;
-          appendVerseRow(target, it, items.length, el => { el.textContent = t; });
+          appendVerseRow(target, it, items.length, el => renderLiteralText(el, t, it.verse));
         });
         if (count) {
           box.classList.remove("hidden");
@@ -2336,6 +2338,97 @@
       loadBibleScript("lit:" + pos.code, "bible/lit_" + pos.code + ".js")
         .then(() => renderCurrentVerse())
         .catch(() => {});
+    }
+
+    // ===== 直訳の語と原語の対応（辞書の意味からの自動推定） =====
+    // 直訳には原語との対応データがないため、辞書の意味と一致する日本語を探して結びつける
+    const LIT_FIXED = { // よく出る語の、直訳で使う訳語
+      H3068: ["主"], H3069: ["主", "神"], H136: ["主"], H430: ["神"], H410: ["神"], H776: ["地"], H8064: ["天"], H120: ["人"], H376: ["人", "男"],
+      H802: ["妻", "女"], H3947: ["取", "受け", "めと"], H1121: ["子", "息子"], H4428: ["王"], H5971: ["民"], H3117: ["日"], H1004: ["家"], H559: ["言", "告げ"], H1696: ["語"], H1961: ["あっ", "ある", "なっ", "なる", "あれ", "いる", "いた"],
+      H6213: ["行", "造", "作"], H5414: ["与え", "渡", "置"], H935: ["来", "入", "連れ"], H1980: ["行", "歩"], H7200: ["見"], H8085: ["聞"], H5650: ["しもべ"], H3478: ["イスラエル"], H3389: ["エルサレム"],
+      G2316: ["神"], G2962: ["主"], G2424: ["イエス"], G5547: ["キリスト"], G3004: ["言"], G1510: ["ある", "あっ", "です", "いる", "いた", "おられ"], G1096: ["なっ", "なる", "起こ", "生じ"],
+      G444: ["人"], G5207: ["子", "息子"], G3962: ["父"], G4151: ["霊"], G3056: ["ことば", "言葉"], G2889: ["世"], G2222: ["いのち", "命"], G26: ["愛"], G25: ["愛"], G4102: ["信仰"], G4100: ["信じ"],
+      G1325: ["与え"], G2064: ["来"], G3708: ["見"], G191: ["聞"], G4160: ["行", "造", "し"]
+    };
+    const LIT_SPELLING = [["言葉", "ことば"], ["命", "いのち"], ["闇", "やみ"], ["者", "もの"], ["僕", "しもべ"], ["羊飼い", "牧者"], ["贖", "あがな"], ["憐れ", "あわれ"], ["喜", "よろこ"], ["全て", "すべて"]];
+
+    function literalKeys(w) {
+      const strong = (w.strong || "").replace(/^([HG])0+/, "$1");
+      const keys = new Map(); // 訳語 → 活用語尾まで含めるか
+      (LIT_FIXED[strong] || []).forEach(k => keys.set(k, /[ぁ-ん]$/.test(k) || /^(言|語|行|造|作|与え|渡|置|来|入|連れ|歩|見|聞|愛|信じ|起こ|生じ)$/.test(k)));
+      const source = (w.ja !== undefined ? w.ja : String(w.gloss || "").split(/[（(]/)[0]) || "";
+      if (/^(その|この|～|〜|目的語)/.test(source)) return keys; // 冠詞・前置詞・目的語の標識は対応づけない
+      source.replace(/（[^）]*）|\([^)]*\)/g, "・").split(/[・／\/、，,;；\s]+/).forEach(raw => {
+        let t = raw.replace(/[～〜…。「」]/g, "").trim();
+        if (!/[ァ-ヶ一-龠ぁ-ん]/.test(t)) return;
+        if (/^(もの|こと|ある|する|なる|いる|人名|地名|その|この|あの|それ|これ|あれ|妻)$/.test(t)) return;
+        const variants = [t];
+        LIT_SPELLING.forEach(([a, b]) => {
+          if (t.includes(a)) variants.push(t.replace(a, b));
+          else if (t.includes(b)) variants.push(t.replace(b, a));
+        });
+        variants.forEach(v => {
+          if (v.length >= 2 || /[一-龠]/.test(v)) keys.set(v, keys.get(v) || false);
+          if (/^[ァ-ヶー]{4,}$/.test(v)) keys.set(v.slice(0, 3), false); // 固有名の表記ゆれ
+          // 活用する語は語幹（漢字を含む部分）でも探す
+          const stem = /^(.*[一-龠])(?:[ぁ-ん]{0,2}する|[ぁ-ん]{0,2}[うくぐすつぬぶむるい])$/.exec(v);
+          if (stem) { if (stem[1] !== "妻") keys.set(stem[1], true); }
+          else if (/^[ぁ-ん]{3,}[うくぐすつぬぶむる]$/.test(v)) keys.set(v.slice(0, -1), true);
+        });
+      });
+      return keys;
+    }
+
+    // 直訳の文字範囲と原語の番号の対応 [{start, end, idx}]
+    function alignLiteral(text, words) {
+      const masked = text.replace(/〈[^〉]*〉|［[^］]*］/g, m => "\u0000".repeat(m.length));
+      const cands = [];
+      words.forEach((w, idx) => {
+        literalKeys(w).forEach((inflects, key) => {
+          for (let at = masked.indexOf(key); at >= 0; at = masked.indexOf(key, at + 1)) {
+            let end = at + key.length;
+            if (inflects) { // 続くひらがな（活用語尾）もまとめる。助詞の手前で止める
+              let n = 0;
+              while (n < 4 && /[ぁ-ん]/.test(masked[end] || "") && !/[はがをにへとのもや]/.test(masked[end])) { end++; n++; }
+            }
+            const gap = Math.abs((at + 0.5) / masked.length - (idx + 0.5) / words.length);
+            if (gap > 0.5) continue; // 位置が離れすぎる対応は採らない
+            cands.push({ start: at, end, idx, score: key.length * 12 - gap * 40 });
+          }
+        });
+      });
+      cands.sort((a, b) => b.score - a.score);
+      const used = new Set(), spans = [];
+      cands.forEach(c => {
+        if (used.has(c.idx) || spans.some(x => c.start < x.end && x.start < c.end)) return;
+        used.add(c.idx);
+        spans.push(c);
+      });
+      return spans.sort((a, b) => a.start - b.start);
+    }
+
+    function renderLiteralText(el, text, verse) {
+      el.textContent = "";
+      let pos = 0;
+      alignLiteral(text, verse.words || []).forEach(m => {
+        if (m.start > pos) el.appendChild(document.createTextNode(text.slice(pos, m.start)));
+        const span = document.createElement("span");
+        span.className = "lit-word";
+        span.tabIndex = 0;
+        span.setAttribute("role", "button");
+        span.textContent = text.slice(m.start, m.end);
+        span.title = `原語: ${verse.words[m.idx].surface}`;
+        const open = () => { clearTimeout(_owHideTimer); activateOriginalWord(verse, m.idx, span); };
+        span.addEventListener("click", open);
+        span.addEventListener("keydown", (ev) => {
+          if (ev.key !== "Enter" && ev.key !== " ") return;
+          ev.preventDefault();
+          open();
+        });
+        el.appendChild(span);
+        pos = m.end;
+      });
+      if (pos < text.length) el.appendChild(document.createTextNode(text.slice(pos)));
     }
 
     // ===== 指定した節と前後の節（計3節） =====
@@ -2504,7 +2597,7 @@
         });
         document.body.appendChild(pop);
         document.addEventListener("pointerdown", (ev) => {
-          if (!ev.target.closest("#wordPopover, .orig-word")) hideWordPopover();
+          if (!ev.target.closest("#wordPopover, .orig-word, .lit-word")) hideWordPopover();
         });
         document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") hideWordPopover(); });
         window.addEventListener("resize", hideWordPopover);
@@ -3982,6 +4075,7 @@
         lemmaTranslit: normFullTranslit(lex[1], lang),
         strong,
         lang,
+        ja,
         morph: lang === "Hebrew" ? decodeHebrewMorph(morph) : decodeGreekMorph(morph),
         gloss: ja ? `${ja}（${engGloss.replace("<obj.>", "obj.")}）` : engGloss.replace("<obj.>", "（目的語の標識）"),
         definition: defParts.join(" ／ ")
@@ -6147,7 +6241,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '6753c3e4e8a8';
+  window.LD_APP_VERSION = '57457c58844e';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認

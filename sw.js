@@ -1,5 +1,5 @@
 // オフラインで動かすための仕組み(Service Worker)。make_pwa.py が pwa/sw.js を作ります。
-const CACHE = 'logos-dabar-6753c3e4e8a8';
+const CACHE = 'logos-dabar-57457c58844e';
 const APP_FILES = [
   './',
   './index.html',
