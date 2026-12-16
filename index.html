@@ -368,6 +368,8 @@
           <span>📘 原典入門</span>
         </button>
       </nav>
+
+      <button id="muteToggleBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100">🔊 音あり</button>
     </div>
   </header>
 
@@ -458,7 +460,7 @@
             <!-- Original Full Sentence -->
             <div id="verseOriginalFull" class="p-3.5 rounded-lg bg-stone-900 text-amber-100 text-xl sm:text-2xl leading-relaxed tracking-wide greek-text text-left">Παῦλος καὶ Τιμόθεος δοῦλοι Χριστοῦ Ἰησοῦ πᾶσιν τοῖς ἁγίοις ἐν Χριστῷ Ἰησοῦ τοῖς οὖσιν ἐν Φιλίπποις σὺν ἐπισκόποις καὶ διακόνοις·</div>
 
-            <div class="text-[11px] text-stone-400 -mt-1.5">指定した節と前後の節（計3節）を表示します。原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）、節番号を押すとその節に移ります。</div>
+            <div class="text-[11px] text-stone-400 -mt-1.5">原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）。音を出したくないときは、画面上の「音あり」を押してください。</div>
 
             <!-- Japanese Translation -->
             <div class="space-y-1">
@@ -1670,6 +1672,7 @@
 
     // Tier 3 Fallback: Pure Web Audio API Formant Vocal Tract Synthesizer (Works in 100% of browsers & offline iframes)
     function speakWithWebAudioFormant({ originalText, translitText, lang, rate = 0.92, label = true, onEnd, pitchOffset = 0 }) {
+      if (window.ldMuted) return;
       const ctx = getAudioCtx();
       if (!ctx) {
         showToast("音声出力デバイスが見つかりません");
@@ -1814,6 +1817,7 @@
 
     // Tier 2 Fallback: HTML5 <audio> Cloud TTS Stream (For browsers without Web Speech API)
     function speakWithCloudAudio({ originalText, translitText, lang, rate = 0.92, label = true, onEnd, pitchOffset = 0 }) {
+      if (window.ldMuted) return;
       const phoneticLatin = translitToRealisticPhonetic(translitText, lang);
       const kana = translitToKatakana(translitText, lang);
       const cleanOriginal = (originalText || "")
@@ -1868,6 +1872,41 @@
       }
     }
 
+    // ===== 消音モード（すべての音を出さない） =====
+    const MUTE_KEY = "logos_dabar_muted";
+    window.ldMuted = false;
+    try { window.ldMuted = localStorage.getItem(MUTE_KEY) === "1"; } catch (e) {}
+
+    function updateMuteButton() {
+      const b = document.getElementById("muteToggleBtn");
+      if (!b) return;
+      b.textContent = window.ldMuted ? "🔇 消音中" : "🔊 音あり";
+      b.setAttribute("aria-pressed", String(window.ldMuted));
+      b.title = window.ldMuted ? "押すと音が出るようになります" : "押すと音を出さなくします";
+      b.classList.toggle("bg-red-700", window.ldMuted);
+      b.classList.toggle("border-red-500", window.ldMuted);
+      b.classList.toggle("bg-stone-800", !window.ldMuted);
+      b.classList.toggle("border-stone-700", !window.ldMuted);
+    }
+
+    function setMuted(on) {
+      window.ldMuted = on;
+      try { localStorage.setItem(MUTE_KEY, on ? "1" : "0"); } catch (e) {}
+      if (on) stopAllAudio();
+      updateMuteButton();
+    }
+
+    function mutedNotice() {
+      if (window.ldMuted) showToast("消音中です。画面上の「🔇 消音中」を押すと音が出ます");
+      return window.ldMuted;
+    }
+
+    document.addEventListener("DOMContentLoaded", updateMuteButton);
+    document.addEventListener("click", (ev) => {
+      if (ev.target.closest && ev.target.closest("#muteToggleBtn")) setMuted(!window.ldMuted);
+    });
+    setTimeout(updateMuteButton, 0);
+
     function stopAllAudio() {
       isSequentialPlaying = false;
       if (sequentialTimer) {
@@ -1900,6 +1939,7 @@
 
     // Core realistic speech dispatcher (supports clause-level prosody & neural voice selection)
     function speakBiblicalText({ originalText, translitText, lang, label, onEnd, pitchOffset = 0 }) {
+      if (window.ldMuted) return;
       const modeEl = document.getElementById("voiceModeSelect");
       const customVoiceEl = document.getElementById("customVoiceSelect");
       const rateEl = document.getElementById("speechRateSelect");
@@ -2062,6 +2102,7 @@
 
     // Clause-by-clause prosodic lector for full verse reading
     function playCurrentVerseFull() {
+      if (mutedNotice()) return;
       stopAllAudio();
       const verse = getVerseById(currentVerseId);
       if (!verse) return;
@@ -2130,6 +2171,7 @@
     }
 
     function playCurrentVerseWordByWord() {
+      if (mutedNotice()) return;
       stopAllAudio();
       const verse = getVerseById(currentVerseId);
       if (!verse || !verse.words.length) return;
@@ -2431,44 +2473,21 @@
       if (pos < text.length) el.appendChild(document.createTextNode(text.slice(pos)));
     }
 
-    // ===== 指定した節と前後の節（計3節） =====
+    // ===== 節の表示 =====
     let _owSel = null;          // 詳細を表示している単語 { id: 節, idx }
     let _owSelBase = "";        // _owSel を選んだときの指定節
-    const _ctxTried = new Set();
     let _ctxRetry = 0;
 
     function verseNumberLabel(pos) {
       return `${pos.c}:${pos.v === 0 ? "表題" : pos.v}`;
     }
 
-    // 指定節を含む連続した3節。書の最初・最後では、後ろ（前）の節で3節にする
+    // 表示するのは指定した節だけ
     function getContextVerses(verse) {
       const pos = currentFullPos();
-      const alone = [{ verse, pos, current: true }];
-      if (!pos || !pos.code) {
-        // 起動直後は書の索引がまだ読み込まれていないことがある。少し待って描き直す
-        if (_ctxRetry++ < 8) setTimeout(() => renderCurrentVerse(), 400);
-        return alone;
-      }
-      const book = LD_BIBLE.books.get(pos.code);
-      if (!book || !LD_BIBLE.lexicon) {
-        if (!_ctxTried.has(pos.code)) {
-          _ctxTried.add(pos.code);
-          ensureBibleBook(pos.code).then(() => renderCurrentVerse(), () => {});
-        }
-        return alone;
-      }
-      const idx = book.pos.get(`${pos.c}:${pos.v}`);
-      if (idx === undefined) return alone;
-      const start = Math.max(0, Math.min(idx - 1, book.rows.length - 3));
-      const out = [];
-      for (let i = start; i < Math.min(start + 3, book.rows.length); i++) {
-        const c = book.rows[i][0], v = book.rows[i][1];
-        if (i === idx) { out.push({ verse, pos, current: true }); continue; }
-        const other = buildFullVerse(`full:${pos.code}:${c}:${v}`);
-        if (other) out.push({ verse: other, pos: { code: pos.code, c, v }, current: false });
-      }
-      return out;
+      // 起動直後は書の索引がまだ読み込まれていないことがある。少し待って描き直す
+      if ((!pos || !pos.code) && _ctxRetry++ < 8) setTimeout(() => renderCurrentVerse(), 400);
+      return [{ verse, pos, current: true }];
     }
 
     // 節番号つきの 1 節分の行を追加する（番号を押すとその節へ移る）
@@ -5402,7 +5421,7 @@
       // ===== 効果音（WebAudio） =====
       var actx = null;
       function tone(freqs, dur, type, gain) {
-        if (!st.sound) return;
+        if (!st.sound || window.ldMuted) return;
         try {
           actx = actx || new (window.AudioContext || window.webkitAudioContext)();
           var t = actx.currentTime;
@@ -6241,7 +6260,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '57457c58844e';
+  window.LD_APP_VERSION = '430acb0ad657';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
