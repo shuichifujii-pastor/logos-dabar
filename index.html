@@ -313,8 +313,9 @@
   #verseJapaneseText .ow-verse.is-current, #verseLiteralText .ow-verse.is-current { background: rgba(251, 191, 36, .16); }
   .ow-num { font: 600 11px/1.6 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; padding: 0 6px; margin-inline-end: 8px; border-radius: 4px; background: rgba(120, 113, 108, .18); color: inherit; opacity: .85; vertical-align: middle; cursor: pointer; }
   .ow-num:disabled { background: #d97706; color: #fff; opacity: 1; cursor: default; }
-  #verseOriginalFull .orig-word { display: inline-block; vertical-align: top; text-align: center; margin: 0 1px; line-height: 1.5; }
-  #verseOriginalFull .orig-word::after { content: attr(data-ja); display: block; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #d6d3d1; white-space: nowrap; user-select: none; }
+  #verseOriginalFull .orig-word { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; text-align: center; margin: 0 1px; line-height: 1.5; }
+  #verseOriginalFull .orig-word::before { content: attr(data-kana); order: 1; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #fcd34d; white-space: nowrap; user-select: none; }
+  #verseOriginalFull .orig-word::after { order: 2; content: attr(data-ja); display: block; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #d6d3d1; white-space: nowrap; user-select: none; }
   #verseOriginalFull .orig-word { cursor: pointer; border-radius: 4px; padding: 1px 1px; transition: background-color .12s; }
   #verseOriginalFull .orig-word:hover, #verseOriginalFull .orig-word:focus-visible { background: rgba(251, 191, 36, .25); outline: none; }
   #verseOriginalFull .orig-word.is-match { outline: 1px solid #fbbf24; }
@@ -1936,7 +1937,7 @@
         num.textContent = verseNumberLabel(item.pos);
         num.disabled = item.current;
         num.title = item.current ? "指定した節" : "この節に移る";
-        num.addEventListener("click", () => goToPosition(item.pos.code, item.pos.c, item.pos.v));
+        num.addEventListener("click", () => openFullVerse(item.pos.code, item.pos.c, item.pos.v));
         row.appendChild(num);
       }
       const body = document.createElement("span");
@@ -1976,6 +1977,7 @@
         span.setAttribute("role", "button");
         span.setAttribute("aria-label", `${w.surfaceTranslit} ${w.gloss}`);
         span.textContent = w.surface;
+        span.dataset.kana = translitToKatakana(w.surfaceTranslit, w.lang); // 単語の読み
         span.dataset.ja = shortJaGloss(w.gloss); // 単語の下の小さな訳（CSS で表示するので本文の文字列は変わらない）
         if (query && [w.surface, w.lemma, w.lemmaTranslit, w.strong, w.gloss, w.definition]
             .some(t => String(t || "").toLowerCase().includes(query))) {
@@ -2049,6 +2051,12 @@
           if (ev.pointerType === "mouse" && !pop.contains(document.activeElement)) scheduleHideWordPopover();
         });
         document.body.appendChild(pop);
+        pop.addEventListener("click", (ev) => {
+          if (ev.target.closest("button, a, input, textarea, select, .leaflet-container")) return;
+          if (String(window.getSelection())) return; // 文字を選択しているときは閉じない
+          clearTimeout(_owHoverTimer);
+          hideWordPopover();
+        });
         document.addEventListener("pointerdown", (ev) => {
           if (!ev.target.closest("#wordPopover, .orig-word, .lit-word")) hideWordPopover();
         });
@@ -5488,7 +5496,7 @@
         if (!chEntry) { c = chs.length ? chs[chs.length - 1][0] : 1; v = 1; note = "（" + p.c + "章は無いので最終章を表示）"; }
         else if (chEntry[1].indexOf(v) < 0) { v = chEntry[1][0]; note = "（" + p.v + "節は無いので冒頭を表示）"; }
         if (typeof switchTab === "function") switchTab("reader");
-        var done = (typeof goToPosition === "function" ? goToPosition(b.code, c, v) : null);
+        var done = (typeof openFullVerse === "function" ? openFullVerse(b.code, c, v) : null);
         setMsg(b.name + " " + c + ":" + v + " を開きました" + note);
         var inp = document.getElementById("refBarInput"); if (inp) inp.blur();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -5533,7 +5541,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'c65987d96cd6';
+  window.LD_APP_VERSION = 'c4e5e2d91af0';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
