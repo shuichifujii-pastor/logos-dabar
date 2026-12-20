@@ -328,6 +328,24 @@
   #wordPopover .ow-head { flex: none; padding: 10px 12px 8px; border-bottom: 1px solid #e7e5e4; }
   #wordPopover .ow-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; }
   html, body { overscroll-behavior-x: none; }
+  @media (max-width: 640px) {
+    header > div { padding-top: 6px !important; padding-bottom: 6px !important; row-gap: 6px !important; }
+    header h1 > span, header h1 ~ p { display: none; }
+    header nav { order: 3; width: 100%; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+    header nav button { white-space: nowrap; flex: none; }
+    header .ld-mute { order: 2; margin-left: auto; }
+    main { padding-top: 8px !important; }
+    #viewReader > * + * { margin-top: 8px !important; }
+    #viewReader .p-4, #viewReader .p-5 { padding: 10px !important; }
+    #verseDirectionHint, #verseLangBadge { display: none; }
+    .ld-nav-row { flex-wrap: nowrap; gap: 4px; }
+    .ld-nav-row select { padding: 6px 4px; min-width: 0; }
+    .ld-nav-row .ld-nav-book { flex: 1 1 0; }
+    .ld-nav-row .ld-nav-num { flex: 0 0 auto; width: 76px; }
+    #fullBibleStatus:empty { display: none; }
+    #wordPopover .ow-head button { padding-left: 7px; padding-right: 7px; }
+    #verseOriginalFull { padding: 8px !important; }
+  }
 </style>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#1c1917" />
@@ -375,7 +393,7 @@
         </button>
       </nav>
 
-      <button id="muteToggleBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100">🔊 音あり</button>
+      <button id="muteToggleBtn" type="button" aria-pressed="false" class="ld-mute px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100">🔊 音あり</button>
     </div>
   </header>
 
@@ -387,7 +405,6 @@
       <!-- Full Bible Navigator (bible/*.js) -->
       <div class="bg-white rounded-xl border border-amber-200 p-4 shadow-sm space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-amber-900 uppercase tracking-wider">📖 聖書全巻から選ぶ（原語・Strong番号・文法・口語訳）</span>
           <div class="flex flex-wrap items-center gap-3">
             <span id="fullBibleStatus" class="text-[11px] text-stone-500"></span>
           </div>
@@ -461,8 +478,13 @@
             <!-- Original Full Sentence -->
             <div id="verseOriginalFull" class="p-3.5 rounded-lg bg-stone-900 text-amber-100 text-xl sm:text-2xl leading-relaxed tracking-wide greek-text text-left"></div>
 
-            <label class="inline-flex items-center gap-1.5 text-xs text-stone-600 -mt-1.5 cursor-pointer select-none"><input id="toggleShowPos" type="checkbox" checked class="rounded text-amber-600"><span>単語の下に品詞・文法（省略形）を表示</span></label>
+            <details class="-mt-1.5 text-xs text-stone-500">
+              <summary class="cursor-pointer select-none">使い方・表示設定</summary>
+              <div class="space-y-1 pt-1">
+            <label class="inline-flex items-center gap-1.5 text-xs text-stone-600 cursor-pointer select-none"><input id="toggleShowPos" type="checkbox" checked class="rounded text-amber-600"><span>単語の下に品詞・文法（省略形）を表示</span></label>
             <div class="text-[11px] text-stone-400">ギリシア語の動詞（分詞・不定詞を含む）は赤字です。原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）。音を出したくないときは、画面上の「音あり」を押してください。スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</div>
+              </div>
+            </details>
 
             <!-- Japanese Translation -->
             <div class="space-y-1">
@@ -483,8 +505,8 @@
 
         </div>
 
-        <!-- Detailed Word Inspector Panel（日本語訳の下） -->
-        <div>
+        <!-- 原語詳細は単語の吹き出しに集約した。内部の処理が参照するため、非表示で残す -->
+        <div class="hidden" hidden aria-hidden="true">
           <div id="wordInspectorCard" class="scroll-mt-24 bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
             <div class="bg-stone-900 text-stone-100 px-5 py-4 flex items-center justify-between">
               <div>
@@ -598,6 +620,9 @@
         </div>
       </div>
 
+      <details class="ld-more">
+        <summary class="cursor-pointer select-none text-xs text-stone-500 px-2 py-1">出典・注記／音声の設定</summary>
+        <div class="space-y-2 pt-2">
       <!-- 出典・注記（一番下段） -->
       <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-3">
             <div class="p-3 rounded-lg bg-amber-50/70 border border-amber-200/80 text-xs sm:text-sm text-stone-700 leading-relaxed">
@@ -630,6 +655,8 @@
             <button id="nextVerseBtn" type="button" class="px-2.5 py-1 rounded border border-stone-300 hover:bg-stone-100 text-stone-700 font-medium transition">次の節 →</button>
         </div>
       </div>
+        </div>
+      </details>
 
       <!-- Floating Prev/Next (画面のどこを見ていても押せる前後の節ボタン) -->
       <div class="ld-float-nav" role="navigation" aria-label="前後の節へ移動">
@@ -1999,7 +2026,7 @@
         if (FEATURE_SHORT[t]) feats.push(FEATURE_SHORT[t]);
         else if (/^\d人称$/.test(t)) feats.push(t[0]);
         else if (/^第2/.test(t)) feats.push(FEATURE_SHORT[t.slice(2)] || t.slice(2, 4));
-        else if (/態/.test(t)) feats.push((/中.*受/.test(t) ? "中受" : t[0]));
+        else if (/態/.test(t)) feats.push(/中.*受/.test(t) ? "中受" : t[0] === "中" ? "中動" : t[0]);
         else if (main[0] === "動詞" && t.length <= 6) feats.push(t); // ヘブライ語の語幹（カル・ピエルなど）
       });
       const pos = segs.map(posOf).join("+");
@@ -2116,7 +2143,7 @@
         });
         document.body.appendChild(pop);
         pop.addEventListener("click", (ev) => {
-          if (ev.target.closest("button, a, input, textarea, select, .leaflet-container")) return;
+          if (ev.target.closest("button, a, input, textarea, select, .leaflet-container, .ow-memo")) return;
           if (String(window.getSelection())) return; // 文字を選択しているときは閉じない
           clearTimeout(_owHoverTimer);
           hideWordPopover();
@@ -2125,12 +2152,14 @@
           if (!ev.target.closest("#wordPopover, .orig-word, .lit-word")) hideWordPopover();
         });
         document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") hideWordPopover(); });
-        window.addEventListener("resize", hideWordPopover);
+        // メモ入力中はキーボードの表示で画面の高さが変わるので閉じない
+        window.addEventListener("resize", () => { if (!pop.contains(document.activeElement)) hideWordPopover(); });
         // パソコン幅では、ページを動かしたら閉じる（スマホの下からの表示は残す）
         window.addEventListener("scroll", () => {
           if (document.documentElement.clientWidth >= 640 && !pop.contains(document.activeElement)) hideWordPopover();
         }, { passive: true });
       }
+      if (pop._commitMemo) { pop._commitMemo(); pop._commitMemo = null; }
       if (pop._placeBox && pop._placeBox._ldMap) { try { pop._placeBox._ldMap.remove(); } catch (e) {} }
       pop.textContent = "";
       const el = (parent, tag, cls, text) => {
@@ -2173,10 +2202,52 @@
           .find(x => x.dataset.vid === sel.id && Number(x.dataset.idx) === sel.idx);
         if (span) showWordPopover(w, span);
       });
+      const memoOf = () => (savedWords.find(item => item.strong === w.strong) || {}).note || "";
+      const memoBtn = button(row, memoOf() ? "📝 メモあり" : "📝 メモ", "bg-sky-100 text-sky-900", () => {
+        memo.classList.toggle("hidden");
+        if (!memo.classList.contains("hidden")) area.focus();
+      });
       button(row, "閉じる", "bg-stone-100 text-stone-600 ml-auto", hideWordPopover);
 
       // 原語詳細（長いときはこの中をスクロール）
       const body = el(pop, "div", "ow-body");
+      // この原語の研究メモ（書くと自動で保存し、単語帳になければ追加する）
+      const memo = el(body, "div", "ow-memo mt-2" + (memoOf() ? "" : " hidden"));
+      el(memo, "div", "text-[11px] font-semibold text-stone-400", "研究メモ（自動保存・単語帳に入ります）");
+      const area = el(memo, "textarea", "w-full rounded-lg border border-stone-300 bg-stone-50 px-2 py-1.5 text-sm text-stone-800");
+      area.rows = 2;
+      area.placeholder = "気づきや説教のメモ";
+      area.value = memoOf();
+      const status = el(memo, "div", "text-[10px] text-emerald-700 h-3");
+      const info = window._currentInspectedWord; // このメモの単語を固定しておく
+      const commit = () => {
+        clearTimeout(area._timer);
+        const note = area.value.trim();
+        const target = savedWords.find(item => item.strong === w.strong);
+        if (target ? target.note === note : !note) return;
+        if (target) {
+          target.note = note;
+          persistSavedState();
+          renderSavedView();
+        } else {
+          toggleSaveWord(info, note, true);
+          save.textContent = "✓ 保存済み";
+        }
+        memoBtn.textContent = note ? "📝 メモあり" : "📝 メモ";
+        status.textContent = "保存しました";
+      };
+      area.addEventListener("input", () => {
+        status.textContent = "";
+        clearTimeout(area._timer);
+        area._timer = setTimeout(commit, 1000);
+      });
+      area.addEventListener("blur", commit);
+      area.addEventListener("focus", () => {
+        // スマホではキーボードに隠れないよう、吹き出しを上に出す
+        if (document.documentElement.clientWidth < 640) { pop.style.top = "8px"; pop.style.bottom = "auto"; }
+      });
+      pop._commitMemo = commit;
+
       const section = (label) => {
         const box = el(body, "div", "mt-2");
         el(box, "div", "text-[11px] font-semibold text-stone-400", label);
@@ -2200,10 +2271,7 @@
       document.getElementById("inspUsageList").querySelectorAll(":scope > *").forEach(u => {
         el(usages, "span", "px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[11px] text-stone-700", u.textContent);
       });
-      button(body, "メモ・詳しい分析欄へ ↓", "bg-stone-200 text-stone-800 mt-3 w-full", () => {
-        hideWordPopover();
-        document.getElementById("wordInspectorCard").scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+      button(body, "引用コピー", "bg-stone-200 text-stone-800 mt-3 w-full", () => document.getElementById("copyWordInfoBtn").click());
 
       placeWordPopover(pop, anchor);
       body.scrollTop = 0;
@@ -2243,7 +2311,9 @@
 
     function hideWordPopover() {
       const pop = document.getElementById("wordPopover");
-      if (pop) pop.style.display = "none";
+      if (!pop) return;
+      if (pop._commitMemo) pop._commitMemo();
+      pop.style.display = "none";
     }
 
     function renderCurrentVerse() {
@@ -2324,7 +2394,6 @@
       renderGrammarHelp(word);
       document.getElementById("inspGloss").textContent = word.gloss;
       document.getElementById("inspDefinition").textContent = word.definition;
-      if (window.LD_places) window.LD_places.show(document.getElementById("inspPlace"), word.strong);
 
       // Populate Interactive Syllable & Stress Prosody Guide
       const sylContainer = document.getElementById("inspSyllableGuide");
@@ -2550,7 +2619,7 @@
       grid.appendChild(frag);
     }
 
-    function toggleSaveWord(wordObj, customNote) {
+    function toggleSaveWord(wordObj, customNote, noRender) {
       const idx = savedWords.findIndex(item => item.strong === wordObj.strong);
       if (idx >= 0 && customNote === undefined) {
         savedWords.splice(idx, 1);
@@ -2576,7 +2645,7 @@
         persistSavedState();
         showToast(`${wordObj.lemma} (${wordObj.strong}) を単語帳に追加しました`);
       }
-      renderCurrentVerse();
+      if (!noRender) renderCurrentVerse();
       renderSavedView();
     }
 
@@ -5645,7 +5714,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '1b7327774eec';
+  window.LD_APP_VERSION = '9e72a5358d3e';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
