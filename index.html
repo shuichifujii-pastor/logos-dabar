@@ -273,7 +273,7 @@
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw;
     }
     #viewReader { padding-bottom: 72px; }
-    .ld-autogrow { resize: vertical; overflow: hidden; min-height: 44px; }
+    .ld-autogrow { resize: none; overflow: hidden; }
     /* 画面下部に固定した聖書個所の検索窓（前後の節ボタンはその上に重ねる） */
     body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 64px); }
     .ld-float-nav { bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
@@ -1696,8 +1696,18 @@
     // メモ欄: 入力した文字がすべて見えるよう、内容に合わせて高さを自動で伸ばす
     function autoGrowTextarea(el) {
       if (!el || el.tagName !== "TEXTAREA") return;
+      // 書いてある行数に合わせて伸ばし、10行を超えたら10行の高さで中をスクロールする
+      el.rows = 1;
       el.style.height = "auto";
-      el.style.height = Math.max(el.scrollHeight + 2, 44) + "px";
+      if (!el.scrollHeight) return; // 非表示の間は測れない
+      const cs = getComputedStyle(el);
+      const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5;
+      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const border = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+      const full = el.scrollHeight + border;
+      const max = Math.ceil(line * 10 + pad + border);
+      el.style.height = Math.min(full, max) + "px";
+      el.style.overflowY = full > max + 1 ? "auto" : "hidden";
     }
     document.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("ld-autogrow")) autoGrowTextarea(e.target); });
     document.addEventListener("focusin", e => { if (e.target.classList && e.target.classList.contains("ld-autogrow")) autoGrowTextarea(e.target); });
@@ -2205,7 +2215,7 @@
       const memoOf = () => (savedWords.find(item => item.strong === w.strong) || {}).note || "";
       const memoBtn = button(row, memoOf() ? "📝 メモあり" : "📝 メモ", "bg-sky-100 text-sky-900", () => {
         memo.classList.toggle("hidden");
-        if (!memo.classList.contains("hidden")) area.focus();
+        if (!memo.classList.contains("hidden")) { autoGrowTextarea(area); area.focus(); }
       });
       button(row, "閉じる", "bg-stone-100 text-stone-600 ml-auto", hideWordPopover);
 
@@ -2214,8 +2224,8 @@
       // この原語の研究メモ（書くと自動で保存し、単語帳になければ追加する）
       const memo = el(body, "div", "ow-memo mt-2" + (memoOf() ? "" : " hidden"));
       el(memo, "div", "text-[11px] font-semibold text-stone-400", "研究メモ（自動保存・単語帳に入ります）");
-      const area = el(memo, "textarea", "w-full rounded-lg border border-stone-300 bg-stone-50 px-2 py-1.5 text-sm text-stone-800");
-      area.rows = 2;
+      const area = el(memo, "textarea", "ld-autogrow block w-full rounded-lg border border-stone-300 bg-stone-50 px-2 py-1.5 text-sm leading-normal text-stone-800");
+      area.rows = 1;
       area.placeholder = "気づきや説教のメモ";
       area.value = memoOf();
       const status = el(memo, "div", "text-[10px] text-emerald-700 h-3");
@@ -2247,6 +2257,7 @@
         if (document.documentElement.clientWidth < 640) { pop.style.top = "8px"; pop.style.bottom = "auto"; }
       });
       pop._commitMemo = commit;
+      area._commit = commit;
 
       const section = (label) => {
         const box = el(body, "div", "mt-2");
@@ -2274,6 +2285,7 @@
       button(body, "引用コピー", "bg-stone-200 text-stone-800 mt-3 w-full", () => document.getElementById("copyWordInfoBtn").click());
 
       placeWordPopover(pop, anchor);
+      autoGrowTextarea(area); // 表示してから行数を測る
       body.scrollTop = 0;
     }
 
@@ -5714,7 +5726,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '9e72a5358d3e';
+  window.LD_APP_VERSION = '94738c651c27';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
