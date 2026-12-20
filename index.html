@@ -482,7 +482,7 @@
               <summary class="cursor-pointer select-none">使い方・表示設定</summary>
               <div class="space-y-1 pt-1">
             <label class="inline-flex items-center gap-1.5 text-xs text-stone-600 cursor-pointer select-none"><input id="toggleShowPos" type="checkbox" checked class="rounded text-amber-600"><span>単語の下に品詞・文法（省略形）を表示</span></label>
-            <div class="text-[11px] text-stone-400">ギリシア語の動詞（分詞・不定詞を含む）は赤字です。原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）。音を出したくないときは、画面上の「音あり」を押してください。スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</div>
+            <div class="text-[11px] text-stone-400">原語の動詞（分詞・不定詞を含む）は赤字です。原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）。音を出したくないときは、画面上の「音あり」を押してください。スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</div>
               </div>
             </details>
 
@@ -2024,11 +2024,12 @@
       const posOf = t => {
         const head = t[0];
         if (/^固有名詞/.test(head)) return "固名";
+        if (/ワウ/.test(head)) return "接"; // 継続のワウ（接続詞）
         if (POS_SHORT[head]) return POS_SHORT[head];
         if (/代名詞/.test(head)) return "代";
         if (/不変化詞|標識|小辞/.test(head)) return "小辞";
         if (/冠詞/.test(head)) return "冠";
-        return head.replace(/（.*$/, "").slice(0, 3);
+        return head.replace(/（.*$/, "").slice(0, 3).replace(/の$/, "");
       };
       const main = segs.find(t => t[0] === "動詞") || segs.find(t => /名詞|形容詞/.test(t[0]) && !/代名詞/.test(t[0])) || segs[0];
       const feats = [];
@@ -2071,8 +2072,8 @@
         span.setAttribute("role", "button");
         span.setAttribute("aria-label", `${w.surfaceTranslit} ${w.gloss}`);
         span.textContent = w.surface;
-        // ギリシア語の動詞（分詞・不定詞を含む）は赤字にする
-        if (w.lang === "Greek" && /(^|＋ )動詞/.test(w.morph || "")) span.classList.add("is-verb");
+        // 動詞（分詞・不定詞を含む）は赤字にする（旧約・新約共通）
+        if (/(^|＋ |アラム語・)動詞/.test(w.morph || "")) span.classList.add("is-verb");
         span.dataset.kana = translitToKatakana(w.surfaceTranslit, w.lang); // 単語の読み
         span.dataset.ja = shortJaGloss(w.gloss); // 単語の下の小さな訳（CSS で表示するので本文の文字列は変わらない）
         const posEl = document.createElement("i");
@@ -5726,7 +5727,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '94738c651c27';
+  window.LD_APP_VERSION = '04c81ebbd2aa';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
