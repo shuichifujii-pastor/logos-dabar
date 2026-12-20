@@ -324,6 +324,7 @@
   #wordPopover { display: none; flex-direction: column; position: absolute; z-index: 200; width: min(400px, calc(100vw - 16px)); background: #fff; border: 1px solid #f59e0b; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); overflow: hidden; }
   #wordPopover .ow-head { flex: none; padding: 10px 12px 8px; border-bottom: 1px solid #e7e5e4; }
   #wordPopover .ow-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; }
+  html, body { overscroll-behavior-x: none; }
 </style>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#1c1917" />
@@ -457,7 +458,7 @@
             <!-- Original Full Sentence -->
             <div id="verseOriginalFull" class="p-3.5 rounded-lg bg-stone-900 text-amber-100 text-xl sm:text-2xl leading-relaxed tracking-wide greek-text text-left"></div>
 
-            <div class="text-[11px] text-stone-400 -mt-1.5">ギリシア語の動詞（分詞・不定詞を含む）は赤字です。原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）。音を出したくないときは、画面上の「音あり」を押してください。</div>
+            <div class="text-[11px] text-stone-400 -mt-1.5">ギリシア語の動詞（分詞・不定詞を含む）は赤字です。原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）。音を出したくないときは、画面上の「音あり」を押してください。スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</div>
 
             <!-- Japanese Translation -->
             <div class="space-y-1">
@@ -3694,9 +3695,40 @@
       });
     }
 
+    // スマホのスワイプで節を移動する（左へ: 次の節 ／ 右へ: 前の節）
+    function initVerseSwipe() {
+      let start = null;
+      const skip = "header, input, select, textarea, #wordPopover, #toastBanner, .leaflet-container";
+      document.addEventListener("touchstart", (ev) => {
+        start = null;
+        const t = ev.touches[0];
+        const reader = document.getElementById("viewReader");
+        if (ev.touches.length !== 1 || !reader || reader.classList.contains("hidden")) return;
+        if (ev.target.closest && ev.target.closest(skip)) return;
+        // 画面の端は「戻る」操作に使われるので対象にしない。拡大表示中も横移動を優先する
+        if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
+        if (window.visualViewport && window.visualViewport.scale > 1.05) return;
+        start = { x: t.clientX, y: t.clientY, at: Date.now() };
+      }, { passive: true });
+      document.addEventListener("touchmove", (ev) => { if (ev.touches.length > 1) start = null; }, { passive: true });
+      document.addEventListener("touchcancel", () => { start = null; }, { passive: true });
+      document.addEventListener("touchend", (ev) => {
+        if (!start) return;
+        const t = ev.changedTouches[0];
+        const dx = t.clientX - start.x, dy = t.clientY - start.y, took = Date.now() - start.at;
+        start = null;
+        // 縦スクロールや長押しと区別する
+        if (took > 800 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+        if (String(window.getSelection())) return;
+        hideWordPopover();
+        stepVerse(dx > 0 ? -1 : 1);
+      }, { passive: true });
+    }
+
     function initLogosDabarApp() {
       if (window._logosDabarInitialized) return;
       window._logosDabarInitialized = true;
+      initVerseSwipe();
       loadSavedState();
       renderCurrentVerse();
 
@@ -5544,7 +5576,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '2bc23866c830';
+  window.LD_APP_VERSION = '4161c7d3f46a';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
