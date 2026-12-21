@@ -494,7 +494,7 @@
               <div id="verseJapaneseText" class="serif-jp text-base sm:text-lg text-stone-800 leading-relaxed"></div>
             </div>
 
-            <!-- 英訳（Berean Standard Bible）。新約のみ -->
+            <!-- 英訳（Berean Standard Bible） -->
             <div id="verseEnglishBox" class="hidden space-y-1">
               <div class="text-xs font-semibold text-stone-400">英訳（Berean Standard Bible・パブリックドメイン）</div>
               <div id="verseEnglishText" lang="en" class="text-sm sm:text-base text-stone-700 leading-relaxed"></div>
@@ -503,7 +503,7 @@
             <details class="-mt-1.5 text-xs text-stone-500">
               <summary class="cursor-pointer select-none">使い方・表示設定</summary>
               <div class="space-y-1 pt-1">
-            <label class="flex items-center gap-1.5 text-xs text-stone-600 cursor-pointer select-none"><input id="toggleShowEn" type="checkbox" checked class="rounded text-amber-600"><span>新約に英訳（BSB）を表示</span></label>
+            <label class="flex items-center gap-1.5 text-xs text-stone-600 cursor-pointer select-none"><input id="toggleShowEn" type="checkbox" checked class="rounded text-amber-600"><span>英訳（BSB）を表示</span></label>
             <label class="inline-flex items-center gap-1.5 text-xs text-stone-600 cursor-pointer select-none"><input id="toggleShowPos" type="checkbox" checked class="rounded text-amber-600"><span>単語の下に品詞・文法（省略形）を表示</span></label>
             <div class="text-[11px] text-stone-400">原語の動詞（分詞・不定詞を含む）は赤字です。原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）。音を出したくないときは、画面上の「音あり」を押してください。スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</div>
               </div>
@@ -1867,7 +1867,7 @@
         .catch(() => {});
     }
 
-    // ===== 英訳（Berean Standard Bible・パブリックドメイン。新約のみ） =====
+    // ===== 英訳（Berean Standard Bible・パブリックドメイン） =====
     const SHOW_EN_KEY = "logos_dabar_show_en";
     const _bsbTried = new Set();
     function showEnglish() {
@@ -1880,8 +1880,6 @@
       const cur = items.find(it => it.current);
       const pos = cur && cur.pos;
       if (!pos || !pos.code || !showEnglish()) return;
-      const meta = bibleBookMeta(pos.code);
-      if (!meta || meta.t !== "NT") return;
       const data = LD_BIBLE.bsb && LD_BIBLE.bsb[pos.code];
       if (data) {
         const t = data[pos.c + ":" + pos.v];
@@ -5796,7 +5794,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '3252e728c2c4';
+  window.LD_APP_VERSION = '3272c6a5425d';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
