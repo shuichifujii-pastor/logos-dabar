@@ -345,7 +345,6 @@
     #fullBibleStatus:empty { display: none; }
     .ow-ref { color: #0369a1; text-decoration: underline dotted; cursor: pointer; padding: 0 1px; border-radius: 3px; font: inherit; }
   .ow-ref:hover, .ow-ref:focus-visible { background: rgba(14, 165, 233, .18); outline: none; }
-  #refPopover { display: none; position: fixed; z-index: 300; width: min(420px, calc(100vw - 16px)); background: #fff; border: 1px solid #0284c7; border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow-y: auto; overscroll-behavior: contain; }
   #wordPopover .ow-head button { padding-left: 7px; padding-right: 7px; }
     #verseOriginalFull { padding: 8px !important; }
   }
@@ -2167,7 +2166,7 @@
       speakBiblicalText({ originalText: w.surface, translitText: w.surfaceTranslit, lang: w.lang });
     }
 
-    function activateOriginalWord(verse, idx, anchor) {
+    function activateOriginalWord(verse, idx, anchor, noSpeak) {
       const w = verse.words[idx];
       if (!w || !anchor.isConnected) return;
       _owSel = { id: verse.id, idx };
@@ -2181,7 +2180,7 @@
       const autoSpeak = document.getElementById("toggleAutoSpeak");
       const stopBtn = document.getElementById("stopAudioBtn");
       const reading = stopBtn && !stopBtn.classList.contains("hidden"); // 朗読中は割り込まない
-      if (autoSpeak && autoSpeak.checked && !reading) speakOneWord(w);
+      if (autoSpeak && autoSpeak.checked && !reading && !noSpeak) speakOneWord(w);
     }
 
     function showWordPopover(w, anchor) {
@@ -2198,19 +2197,11 @@
         pop.addEventListener("click", (ev) => {
           if (ev.target.closest("button, a, input, textarea, select, .leaflet-container, .ow-memo")) return;
           if (String(window.getSelection())) return; // 文字を選択しているときは閉じない
-          if (_refJustClosed) return; // 聖句の吹き出しを閉じたタップでは、こちらは閉じない
           clearTimeout(_owHoverTimer);
           hideWordPopover();
         });
         document.addEventListener("pointerdown", (ev) => {
-          const rp = document.getElementById("refPopover");
-          if (rp && rp.style.display !== "none" && !ev.target.closest("#refPopover, .ow-ref")) {
-            hideRefPopover();
-            _refJustClosed = true;
-            setTimeout(() => { _refJustClosed = false; }, 400);
-            return;
-          }
-          if (!ev.target.closest("#wordPopover, #refPopover, .orig-word, .lit-word")) hideWordPopover();
+          if (!ev.target.closest("#wordPopover, .orig-word, .lit-word")) hideWordPopover();
         });
         document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") hideWordPopover(); });
         // メモ入力中はキーボードの表示で画面の高さが変わるので閉じない
@@ -2373,7 +2364,7 @@
     }
 
     // ===== 辞書の説明にある聖書箇所を押すと、その節を吹き出しで表示する =====
-    let _refJustClosed = false;
+    let _navPendingPopup = null; // 吹き出しの聖句から移るとき、元の単語（戻るときに開き直す）
     // 辞書で使われる書名の略称（日本語の略称と、STEPBible の英語の略称）
     const REF_ABBR = (() => {
       const m = new Map();
@@ -2445,117 +2436,24 @@
         b.type = "button";
         b.className = "ow-ref";
         b.textContent = seg.text;
-        b.title = "この節を表示";
-        b.addEventListener("click", () => showRefPopover(seg, b));
+        b.title = "この節へ移動（戻るボタンで、この吹き出しに戻れます）";
+        b.addEventListener("click", () => jumpToRef(seg));
         parent.appendChild(b);
       });
     }
 
-    function hideRefPopover() {
-      const rp = document.getElementById("refPopover");
-      if (rp) rp.style.display = "none";
-    }
-
-    function showRefPopover(ref, anchor) {
-      let rp = document.getElementById("refPopover");
-      if (!rp) {
-        rp = document.createElement("div");
-        rp.id = "refPopover";
-        rp.addEventListener("click", (ev) => {
-          if (ev.target.closest("button")) return;
-          if (String(window.getSelection())) return;
-          hideRefPopover();
-        });
-        document.body.appendChild(rp);
-      }
-      const meta = bibleBookMeta(ref.code);
-      const last = ref.v2 && ref.v2 > ref.v ? Math.min(ref.v2, ref.v + 5) : ref.v;
-      const title = `${meta ? meta.name : ref.code} ${ref.c}:${ref.v}${last > ref.v ? "-" + last : ""}`;
-      rp.textContent = "";
-      const head = document.createElement("div");
-      head.className = "flex items-center gap-2";
-      const h = document.createElement("div");
-      h.className = "font-bold text-stone-900 text-sm";
-      h.textContent = title;
-      head.appendChild(h);
-      const mk = (label, cls, fn) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "text-xs px-2.5 py-1 rounded-md font-medium " + cls;
-        b.textContent = label;
-        b.addEventListener("click", fn);
-        head.appendChild(b);
-        return b;
-      };
-      mk("この節を開く", "bg-amber-600 text-white ml-auto", () => {
-        hideWordPopover();
-        openFullVerse(ref.code, ref.c, ref.v);
+    // 辞書の聖書箇所を押したとき: 吹き出しは出さず、その節へ直接移る。戻るときは元の単語の吹き出しも開き直す
+    function jumpToRef(ref) {
+      const sel = _owSel && _owSel.id === currentVerseId ? { id: _owSel.id, idx: _owSel.idx } : null;
+      _navPendingPopup = sel;
+      hideWordPopover();
+      openFullVerse(ref.code, ref.c, ref.v).then(() => {
+        _navPendingPopup = null;
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
-      mk("閉じる", "bg-stone-100 text-stone-600", hideRefPopover);
-      rp.appendChild(head);
-      const body = document.createElement("div");
-      body.className = "ow-refbody text-sm text-stone-500 mt-2";
-      body.textContent = "読み込み中…";
-      rp.appendChild(body);
-      rp.style.display = "block";
-      placeRefPopover(rp, anchor);
-
-      Promise.all([ensureBibleBook(ref.code), loadBibleScript("bsb:" + ref.code, "bible/bsb_" + ref.code + ".js").catch(() => {})]).then(() => {
-        if (rp.style.display === "none") return;
-        const book = LD_BIBLE.books.get(ref.code);
-        const en = (LD_BIBLE.bsb || {})[ref.code] || {};
-        const isHeb = meta && meta.t === "OT";
-        body.textContent = "";
-        let found = 0;
-        for (let v = ref.v; v <= last; v++) {
-          const idx = book.pos.get(`${ref.c}:${v}`);
-          if (idx === undefined) continue;
-          found++;
-          const row = book.rows[idx];
-          const blk = document.createElement("div");
-          blk.className = "mt-2 first:mt-0";
-          const add = (cls, text, extra) => {
-            const d = document.createElement("div");
-            d.className = cls;
-            d.textContent = text;
-            if (extra) Object.assign(d, extra);
-            blk.appendChild(d);
-          };
-          if (last > ref.v) add("text-[11px] font-semibold text-stone-400", `${ref.c}:${v}`);
-          add(`text-lg leading-relaxed text-stone-900 ${isHeb ? "hebrew-text text-right" : "greek-text"}`, row[3].map(w => w[0]).join(" "), { dir: isHeb ? "rtl" : "ltr" });
-          if (row[2]) add("text-sm text-stone-800 mt-1", row[2]);
-          if (en[`${ref.c}:${v}`]) add("text-xs text-stone-600 mt-1", en[`${ref.c}:${v}`], { lang: "en" });
-          body.appendChild(blk);
-        }
-        if (!found) body.textContent = "この箇所は、このアプリの節の中に見つかりませんでした。";
-        placeRefPopover(rp, anchor);
-      }).catch(() => { body.textContent = "聖書データを読み込めませんでした。"; });
-    }
-
-    function placeRefPopover(rp, anchor) {
-      const vw = document.documentElement.clientWidth;
-      rp.style.position = "fixed";
-      if (vw < 640) { // スマホは画面の上から出す（単語の吹き出しは下にあるため）
-        rp.style.left = "8px";
-        rp.style.right = "auto";
-        rp.style.top = "8px";
-        rp.style.bottom = "auto";
-        rp.style.maxHeight = "46vh";
-        return;
-      }
-      const r = anchor.getBoundingClientRect();
-      const below = window.innerHeight - r.bottom - 14, above = r.top - 14;
-      const useBelow = below >= 220 || below >= above;
-      rp.style.maxHeight = `${Math.max(160, Math.min(420, useBelow ? below : above))}px`;
-      rp.style.left = `${Math.max(8, Math.min(r.left, vw - rp.offsetWidth - 8))}px`;
-      // 押した箇所が画面の端にあっても、吹き出しが画面の外に出ないようにする
-      rp.style.top = useBelow ? `${Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 160))}px` : "auto";
-      rp.style.bottom = useBelow ? "auto" : `${Math.max(8, Math.min(window.innerHeight - r.top + 6, window.innerHeight - 160))}px`;
     }
 
     function hideWordPopover() {
-      hideRefPopover();
       const pop = document.getElementById("wordPopover");
       if (!pop) return;
       if (pop._commitMemo) pop._commitMemo();
@@ -2575,9 +2473,9 @@
       b.classList.toggle("hidden", !_navHistory.length);
       b.textContent = `↩ 戻る${_navHistory.length > 1 ? "（" + _navHistory.length + "）" : ""}`;
       const last = _navHistory[_navHistory.length - 1];
-      if (last && last.startsWith("full:")) {
-        const pos = parseFullId(last), meta = bibleBookMeta(pos.code);
-        b.title = `${meta ? meta.name : pos.code} ${pos.c}:${pos.v} に戻る`;
+      if (last && last.id.startsWith("full:")) {
+        const pos = parseFullId(last.id), meta = bibleBookMeta(pos.code);
+        b.title = `${meta ? meta.name : pos.code} ${pos.c}:${pos.v} に戻る${last.popup ? "（単語の吹き出しも開き直します）" : ""}`;
       }
     }
 
@@ -2585,23 +2483,36 @@
       if (_navShownId && _navShownId !== currentVerseId) {
         if (_navSkip) {
           _navSkip = false;
-        } else if (_navHistoryOn && _navHistory[_navHistory.length - 1] !== _navShownId) {
-          _navHistory.push(_navShownId);
+        } else if (_navHistoryOn && !(_navHistory.length && _navHistory[_navHistory.length - 1].id === _navShownId)) {
+          _navHistory.push({ id: _navShownId, popup: _navPendingPopup });
           if (_navHistory.length > NAV_HISTORY_MAX) _navHistory.shift();
         }
+        _navPendingPopup = null;
       }
       _navShownId = currentVerseId;
       updateBackButton();
     }
 
     function navGoBack() {
-      const id = _navHistory.pop();
+      const entry = _navHistory.pop();
       updateBackButton();
-      if (!id || !id.startsWith("full:")) return;
+      if (!entry || !entry.id.startsWith("full:")) return;
       hideWordPopover();
-      const { code, c, v } = parseFullId(id);
+      const { code, c, v } = parseFullId(entry.id);
       _navSkip = true;
-      openFullVerse(code, c, v).then(() => { _navSkip = false; window.scrollTo({ top: 0, behavior: "smooth" }); });
+      openFullVerse(code, c, v).then(() => {
+        _navSkip = false;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (!entry.popup) return;
+        // 元の単語の吹き出し（辞書の説明）を開き直す
+        const verse = getVerseById(currentVerseId);
+        const span = Array.from(document.querySelectorAll("#verseOriginalFull .orig-word"))
+          .find(x => x.dataset.vid === entry.popup.id && Number(x.dataset.idx) === entry.popup.idx);
+        if (verse && span) {
+          span.scrollIntoView({ block: "center" });
+          activateOriginalWord(verse, entry.popup.idx, span, true);
+        }
+      });
     }
 
     function renderCurrentVerse() {
@@ -6037,7 +5948,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '598b6429afbd';
+  window.LD_APP_VERSION = 'feead6938767';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
