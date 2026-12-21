@@ -789,7 +789,7 @@
         </div>
       </div>
 
-      <div id="savedListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="savedListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start"></div>
     </section>
 
     <!-- VIEW 4: 新約・旧約聖書を原典で読むための入門 -->
@@ -2216,12 +2216,37 @@
       const memoOf = () => (savedWords.find(item => item.strong === w.strong) || {}).note || "";
       const memoBtn = button(row, memoOf() ? "📝 メモあり" : "📝 メモ", "bg-sky-100 text-sky-900", () => {
         memo.classList.toggle("hidden");
-        if (!memo.classList.contains("hidden")) { autoGrowTextarea(area); area.focus(); }
+        if (!memo.classList.contains("hidden")) { autoGrowTextarea(area); memo.scrollIntoView({ block: "nearest" }); area.focus(); }
       });
       button(row, "閉じる", "bg-stone-100 text-stone-600 ml-auto", hideWordPopover);
 
       // 原語詳細（長いときはこの中をスクロール）
       const body = el(pop, "div", "ow-body");
+      const section = (label) => {
+        const box = el(body, "div", "mt-2");
+        el(box, "div", "text-[11px] font-semibold text-stone-400", label);
+        return box;
+      };
+      el(section("直訳（グロス）"), "div", "text-sm font-bold text-stone-900", w.gloss);
+      el(section("品詞・文法パース"), "div", "text-xs font-bold text-sky-900", w.morph);
+      el(section("Strong's 番号"), "div", "text-xs text-stone-700", `${w.strong} (${isHebrew ? "ヘブライ語辞書" : "ギリシア語辞書"})`);
+      const help = document.getElementById("inspGrammarHelp");
+      if (help && !help.classList.contains("hidden")) {
+        const box = el(body, "div", "mt-2 p-2 rounded-lg bg-amber-50 border border-amber-200");
+        el(box, "div", "text-[11px] font-semibold text-amber-900", "🔰 やさしい文法解説");
+        const copy = el(box, "div", "text-xs text-stone-700 leading-relaxed space-y-1");
+        copy.innerHTML = document.getElementById("inspGrammarHelpBody").innerHTML;
+      }
+      el(section("原義・語源・神学的ニュアンス"), "div", "text-xs text-stone-700 leading-relaxed whitespace-pre-line",
+        document.getElementById("inspDefinition").textContent);
+      pop._placeBox = el(body, "div", "hidden mt-2");
+      if (window.LD_places) window.LD_places.show(pop._placeBox, w.strong);
+      const usages = el(section("主な用例・関連聖句"), "div", "flex flex-wrap gap-1");
+      document.getElementById("inspUsageList").querySelectorAll(":scope > *").forEach(u => {
+        el(usages, "span", "px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[11px] text-stone-700", u.textContent);
+      });
+      button(body, "引用コピー", "bg-stone-200 text-stone-800 mt-3 w-full", () => document.getElementById("copyWordInfoBtn").click());
+
       // この原語の研究メモ（書くと自動で保存し、単語帳になければ追加する）
       const memo = el(body, "div", "ow-memo mt-2" + (memoOf() ? "" : " hidden"));
       el(memo, "div", "text-[11px] font-semibold text-stone-400", "研究メモ（自動保存・単語帳に入ります）");
@@ -2259,31 +2284,6 @@
       });
       pop._commitMemo = commit;
       area._commit = commit;
-
-      const section = (label) => {
-        const box = el(body, "div", "mt-2");
-        el(box, "div", "text-[11px] font-semibold text-stone-400", label);
-        return box;
-      };
-      el(section("直訳（グロス）"), "div", "text-sm font-bold text-stone-900", w.gloss);
-      el(section("品詞・文法パース"), "div", "text-xs font-bold text-sky-900", w.morph);
-      el(section("Strong's 番号"), "div", "text-xs text-stone-700", `${w.strong} (${isHebrew ? "ヘブライ語辞書" : "ギリシア語辞書"})`);
-      const help = document.getElementById("inspGrammarHelp");
-      if (help && !help.classList.contains("hidden")) {
-        const box = el(body, "div", "mt-2 p-2 rounded-lg bg-amber-50 border border-amber-200");
-        el(box, "div", "text-[11px] font-semibold text-amber-900", "🔰 やさしい文法解説");
-        const copy = el(box, "div", "text-xs text-stone-700 leading-relaxed space-y-1");
-        copy.innerHTML = document.getElementById("inspGrammarHelpBody").innerHTML;
-      }
-      el(section("原義・語源・神学的ニュアンス"), "div", "text-xs text-stone-700 leading-relaxed whitespace-pre-line",
-        document.getElementById("inspDefinition").textContent);
-      pop._placeBox = el(body, "div", "hidden mt-2");
-      if (window.LD_places) window.LD_places.show(pop._placeBox, w.strong);
-      const usages = el(section("主な用例・関連聖句"), "div", "flex flex-wrap gap-1");
-      document.getElementById("inspUsageList").querySelectorAll(":scope > *").forEach(u => {
-        el(usages, "span", "px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[11px] text-stone-700", u.textContent);
-      });
-      button(body, "引用コピー", "bg-stone-200 text-stone-800 mt-3 w-full", () => document.getElementById("copyWordInfoBtn").click());
 
       placeWordPopover(pop, anchor);
       autoGrowTextarea(area); // 表示してから行数を測る
@@ -2662,6 +2662,7 @@
       renderSavedView();
     }
 
+    const _savedOpen = new Set(); // 単語帳で開いている単語（Strong番号）
     function renderSavedView() {
       const container = document.getElementById("savedListContainer");
       container.innerHTML = "";
@@ -2679,32 +2680,43 @@
 
       savedWords.forEach((item, index) => {
         const isHeb = item.lang === "Hebrew";
+        const open = _savedOpen.has(item.strong);
         const card = document.createElement("div");
-        card.className = "bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex flex-col justify-between space-y-3";
+        card.className = "bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden";
 
-        const body = document.createElement("div");
-        body.innerHTML = `
+        // 見出し（常に表示）: 単語とグロス。押すと詳細を開閉する
+        const head = document.createElement("button");
+        head.type = "button";
+        head.className = "w-full text-left p-4 hover:bg-amber-50/40 transition";
+        head.setAttribute("aria-expanded", String(open));
+        head.innerHTML = `
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-2xl font-bold text-stone-900 ${isHeb ? "hebrew-text" : "greek-text"}">${escapeHtml(item.lemma)}</span>
+            <span class="text-xs font-mono text-amber-700">${escapeHtml(item.lemmaTranslit)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 mt-1">
+            <span class="text-sm font-bold text-stone-800">${escapeHtml(item.gloss)}</span>
+            <span class="text-[11px] text-stone-400 shrink-0">${item.note ? "📝 " : ""}<span class="ld-saved-arrow">${open ? "▲" : "▼"}</span></span>
+          </div>`;
+
+        // 詳細（辞書の内容・メモ・操作）
+        const detail = document.createElement("div");
+        detail.className = "px-4 pb-4 space-y-3 border-t border-stone-100" + (open ? "" : " hidden");
+
+        const info = document.createElement("div");
+        info.className = "pt-3";
+        info.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <span class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-100 text-amber-900">${item.strong}</span>
-            <span class="text-xs text-stone-400">${item.verseRef}</span>
+            <span class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-100 text-amber-900">${escapeHtml(item.strong)}</span>
+            <span class="text-xs text-stone-400">${escapeHtml(item.verseRef)}</span>
           </div>
-          <div class="flex items-baseline justify-between mt-2">
-            <span class="text-2xl font-bold text-stone-900 ${isHeb ? "hebrew-text" : "greek-text"}">${item.lemma}</span>
-            <span class="text-xs font-mono text-amber-700">${item.lemmaTranslit}</span>
-          </div>
-          <div class="text-sm font-bold text-stone-800 mt-1">${item.gloss}</div>
-          <p class="text-xs text-stone-600 mt-1 leading-relaxed">${item.definition}</p>
-        `;
-
-        const noteSection = document.createElement("div");
-        noteSection.className = "pt-2 border-t border-stone-100 space-y-2";
+          <p class="text-xs text-stone-600 mt-2 leading-relaxed">${escapeHtml(item.definition)}</p>`;
 
         const noteInput = document.createElement("textarea");
-        noteInput.rows = 2;
+        noteInput.rows = 1;
         noteInput.value = item.note || "";
         noteInput.placeholder = "メモを追記...（改行もできます）";
-        noteInput.className = "ld-autogrow w-full rounded border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-sm leading-relaxed focus:outline-none focus:ring-1 focus:ring-amber-500";
-        requestAnimationFrame(() => autoGrowTextarea(noteInput));
+        noteInput.className = "ld-autogrow block w-full rounded border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-sm leading-relaxed focus:outline-none focus:ring-1 focus:ring-amber-500";
         // 入力が1秒止まったら自動保存（複数行の欄は Enter で確定しないため）。欄を離れたときも保存
         const commitNote = (withToast) => {
           clearTimeout(noteInput._saveTimer);
@@ -2743,6 +2755,7 @@
         delBtn.textContent = "削除";
         delBtn.addEventListener("click", () => {
           savedWords.splice(index, 1);
+          _savedOpen.delete(item.strong);
           persistSavedState();
           renderSavedView();
           renderCurrentVerse();
@@ -2765,12 +2778,22 @@
         footerBtns.appendChild(speakSavedBtn);
         footerBtns.appendChild(delBtn);
 
-        noteSection.appendChild(noteInput);
-        noteSection.appendChild(footerBtns);
+        detail.appendChild(info);
+        detail.appendChild(noteInput);
+        detail.appendChild(footerBtns);
 
-        card.appendChild(body);
-        card.appendChild(noteSection);
+        head.addEventListener("click", () => {
+          const nowOpen = detail.classList.toggle("hidden") === false;
+          if (nowOpen) _savedOpen.add(item.strong); else _savedOpen.delete(item.strong);
+          head.setAttribute("aria-expanded", String(nowOpen));
+          head.querySelector(".ld-saved-arrow").textContent = nowOpen ? "▲" : "▼";
+          if (nowOpen) autoGrowTextarea(noteInput); else commitNote(false);
+        });
+
+        card.appendChild(head);
+        card.appendChild(detail);
         container.appendChild(card);
+        if (open) requestAnimationFrame(() => autoGrowTextarea(noteInput));
       });
     }
 
@@ -5727,7 +5750,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '04c81ebbd2aa';
+  window.LD_APP_VERSION = 'ef94deec7d8f';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
