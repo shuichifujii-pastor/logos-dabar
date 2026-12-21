@@ -333,7 +333,7 @@
     header h1 > span, header h1 ~ p { display: none; }
     header nav { order: 3; width: 100%; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
     header nav button { white-space: nowrap; flex: none; }
-    header .ld-mute { order: 2; margin-left: auto; }
+    header .ld-headbtns { order: 2; margin-left: auto; }
     main { padding-top: 8px !important; }
     #viewReader > * + * { margin-top: 8px !important; }
     #viewReader .p-4, #viewReader .p-5 { padding: 10px !important; }
@@ -396,7 +396,10 @@
         </button>
       </nav>
 
-      <button id="muteToggleBtn" type="button" aria-pressed="false" class="ld-mute px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100">🔊 音あり</button>
+      <div class="ld-headbtns flex items-center gap-2">
+        <button id="navBackBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100" title="前に見ていた節に戻る">↩ 戻る</button>
+        <button id="muteToggleBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100">🔊 音あり</button>
+      </div>
     </div>
   </header>
 
@@ -2559,9 +2562,52 @@
       pop.style.display = "none";
     }
 
+    // ===== 節の移動履歴（吹き出し・検索・単語帳などで別の節へ移ったとき、元の節に戻れる） =====
+    const _navHistory = [];
+    let _navShownId = null;     // 直前に表示していた節
+    let _navSkip = false;       // 前後の節への移動や「戻る」では履歴に積まない
+    let _navHistoryOn = false;  // 起動時の自動表示では履歴に積まない
+    const NAV_HISTORY_MAX = 30;
+
+    function updateBackButton() {
+      const b = document.getElementById("navBackBtn");
+      if (!b) return;
+      b.classList.toggle("hidden", !_navHistory.length);
+      b.textContent = `↩ 戻る${_navHistory.length > 1 ? "（" + _navHistory.length + "）" : ""}`;
+      const last = _navHistory[_navHistory.length - 1];
+      if (last && last.startsWith("full:")) {
+        const pos = parseFullId(last), meta = bibleBookMeta(pos.code);
+        b.title = `${meta ? meta.name : pos.code} ${pos.c}:${pos.v} に戻る`;
+      }
+    }
+
+    function trackNavHistory() {
+      if (_navShownId && _navShownId !== currentVerseId) {
+        if (_navSkip) {
+          _navSkip = false;
+        } else if (_navHistoryOn && _navHistory[_navHistory.length - 1] !== _navShownId) {
+          _navHistory.push(_navShownId);
+          if (_navHistory.length > NAV_HISTORY_MAX) _navHistory.shift();
+        }
+      }
+      _navShownId = currentVerseId;
+      updateBackButton();
+    }
+
+    function navGoBack() {
+      const id = _navHistory.pop();
+      updateBackButton();
+      if (!id || !id.startsWith("full:")) return;
+      hideWordPopover();
+      const { code, c, v } = parseFullId(id);
+      _navSkip = true;
+      openFullVerse(code, c, v).then(() => { _navSkip = false; window.scrollTo({ top: 0, behavior: "smooth" }); });
+    }
+
     function renderCurrentVerse() {
       const verse = getVerseById(currentVerseId);
       if (!verse) return;
+      trackNavHistory();
 
       const isHebrew = verse.testament === "OT";
       const query = document.getElementById("quickFilterInput").value.trim().toLowerCase();
@@ -4059,7 +4105,9 @@
     function stepVerse(delta) {
       if (!LD_BIBLE.index) return;
       const { code } = currentFullPos();
-      return ensureBibleBook(code).then(() => stepFullVerse(delta)).catch(() => {});
+      _navSkip = true; // 前後の節への移動は履歴に積まない
+      return ensureBibleBook(code).then(() => stepFullVerse(delta)).catch(() => {})
+        .then(() => { setTimeout(() => { _navSkip = false; }, 600); });
     }
 
     function initFullBible() {
@@ -4072,8 +4120,8 @@
         fillBookSelect();
         let saved = null;
         try { saved = JSON.parse(localStorage.getItem(FULL_POS_KEY) || "null"); } catch (e) {}
-        if (saved && bibleBookMeta(saved.code)) openFullVerse(saved.code, saved.c, saved.v);
-        else openFullVerse("gen", 1, 1);
+        (saved && bibleBookMeta(saved.code) ? openFullVerse(saved.code, saved.c, saved.v) : openFullVerse("gen", 1, 1))
+          .then(() => { _navHistoryOn = true; }, () => { _navHistoryOn = true; });
         syncFullNav();
       }).catch(() => {
         setFullStatus("聖書全巻データ（bible フォルダ）が見つかりません");
@@ -4128,6 +4176,7 @@
       if (window._logosDabarInitialized) return;
       window._logosDabarInitialized = true;
       initVerseSwipe();
+      document.getElementById("navBackBtn").addEventListener("click", navGoBack);
       const enToggle = document.getElementById("toggleShowEn");
       enToggle.checked = showEnglish();
       enToggle.addEventListener("change", () => {
@@ -5988,7 +6037,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '604d96f25090';
+  window.LD_APP_VERSION = '598b6429afbd';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
