@@ -672,7 +672,7 @@
               <span id="verseCommentaryLabel" class="font-semibold text-amber-900">出典・注記：</span>
               <span id="verseCommentary"></span>
             </div>
-        <p class="text-[10px] text-stone-400">原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 句の構文: MACULA Greek Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-greek）と MACULA Hebrew Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-hebrew）をもとに調整、訳と注は独自 ／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
+        <p class="text-[10px] text-stone-400">原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 句の構文: MACULA Greek Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-greek）と MACULA Hebrew Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-hebrew）をもとに調整、訳と注は独自 ／ 第二正典: 本文はラールフス版（ギリシア語版ウィキソース、CC BY-SA 3.0）、解析は GLAUx（CC BY-SA 4.0、github.com/alekkeersmaekers/glaux） ／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
       </div>
 
       <!-- 発音・移動コントロール（一番下段） -->
@@ -2115,7 +2115,7 @@
     let _ctxRetry = 0;
 
     function verseNumberLabel(pos) {
-      return `${pos.c}:${pos.v === 0 ? "表題" : pos.v}`;
+      return `${pos.c}:${pos.v === 0 ? "表題" : verseNo(pos.code, pos.v)}`;
     }
 
     // 表示するのは指定した節だけ
@@ -2285,7 +2285,7 @@
     }
 
     // ===== 句ごとの表示（単語のつながりを踏まえた解析と訳。用意できた書だけ） =====
-    const PHRASE_BOOKS = new Set(["1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "exo", "lev", "num", "deut", "josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth", "job", "ps", "prov", "eccl", "song", "isa", "jer", "lam", "ezek", "dan", "hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal"]);
+    const PHRASE_BOOKS = new Set(["1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "exo", "lev", "num", "deut", "josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth", "job", "ps", "prov", "eccl", "song", "isa", "jer", "lam", "ezek", "dan", "hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal", "tob", "jdt", "1ma", "2ma", "wis", "bar", "epj", "sir", "estg", "pra", "sus", "bel"]);
     const _phrTried = new Set();
     // この節の句のデータ。データがないときは null
     function phrasesFor(pos) {
@@ -2677,7 +2677,7 @@
       const last = _navHistory[_navHistory.length - 1];
       if (last && last.id.startsWith("full:")) {
         const pos = parseFullId(last.id), meta = bibleBookMeta(pos.code);
-        b.title = `${meta ? meta.name : pos.code} ${pos.c}:${pos.v} に戻る${last.popup ? "（単語の吹き出しも開き直します）" : ""}`;
+        b.title = `${meta ? meta.name : pos.code} ${pos.c}:${verseNo(pos.code, pos.v)} に戻る${last.popup ? "（単語の吹き出しも開き直します）" : ""}`;
       }
     }
 
@@ -2726,7 +2726,7 @@
       const query = document.getElementById("quickFilterInput").value.trim().toLowerCase();
 
       document.getElementById("verseLangBadge").textContent =
-        isHebrew ? "旧約・聖書ヘブライ語" : "新約・コイネー・ギリシア語";
+        isHebrew ? "旧約・聖書ヘブライ語" : verse.testament === "DC" ? "第二正典・ギリシア語" : "新約・コイネー・ギリシア語";
       document.getElementById("verseTitle").textContent = verse.reference;
       document.getElementById("floatVerseRef").textContent = verse.reference;
       syncFullNav();
@@ -3554,8 +3554,13 @@
       return { code, c: parseInt(c, 10), v: parseInt(v, 10) };
     }
 
+    // エステル記(ギリシア語)の節番号は 節×100+字母の順（101 → 1α）
+    function verseNo(code, v) {
+      return code === "estg" ? Math.floor(v / 100) + (v % 100 ? "αβγδεζηθικλμνξοπρστυφχψω"[v % 100 - 1] : "") : v;
+    }
+
     function fullRefLabel(meta, c, v) {
-      return `${meta.name} ${c}:${v === 0 ? "表題" : v}`;
+      return c === 0 ? `${meta.name} 序文` : `${meta.name} ${c}:${v === 0 ? "表題" : verseNo(meta.code, v)}`;
     }
 
     // ===== 聖書全巻検索（bible/search.js: 口語訳と各節の Strong 番号） =====
@@ -3680,7 +3685,7 @@
       const sel = document.getElementById("jpSearchBookFilter");
       if (!sel || sel.dataset.filled || !LD_BIBLE.index) return;
       sel.dataset.filled = "1";
-      [["OT", "旧約聖書の書"], ["NT", "新約聖書の書"]].forEach(([t, label]) => {
+      [["OT", "旧約聖書の書"], ["NT", "新約聖書の書"], ["DC", "第二正典の書"]].forEach(([t, label]) => {
         const group = document.createElement("optgroup");
         group.label = label;
         LD_BIBLE.index.filter(b => b.t === t).forEach(b => {
@@ -4071,6 +4076,7 @@
       if (idx === undefined) return null;
       const row = book.rows[idx];
       const isOT = meta.t === "OT";
+      const isDC = meta.t === "DC";
       const lang = isOT ? "Hebrew" : "Greek";
       const reference = fullRefLabel(meta, c, v);
       const words = row[3].map(w => ({ ...buildFullWord(w, lang), usages: [reference] }));
@@ -4078,9 +4084,14 @@
       const notes = [isOT
         ? "原文: ヘブライ語聖書（レニングラード写本・ケレー読み）"
         : "原文: ギリシア語新約聖書（ネストレ・アーラント28版本文）"];
+      if (isDC) {
+        notes.length = 0;
+        notes.push("原文: ギリシア語（ラールフス版1935年、ギリシア語版ウィキソース、CC BY-SA 3.0" + ({ tob: "。トビト記は長い方のシナイ写本系本文", estg: "。付加部分を含むギリシア語版の全体。字母の付く節が付加部分", pra: "。テオドティオン訳ダニエル書3:24–90", sus: "。テオドティオン訳", bel: "。テオドティオン訳" }[meta.code] || "") + "）");
+        notes.push("語の解析: GLAUx（CC BY-SA 4.0、github.com/alekkeersmaekers/glaux）による自動解析をもとに調整。誤りを含むことがあります。句ごとの訳と注は独自（このデータは CC BY-SA 4.0）。");
+      }
       if (row[4]) notes.push("この節はネストレ・アーラント本文にはないため、公認本文（TR）の語を表示しています。");
-      if (!row[2]) notes.push("口語訳ではこの節は前後の節に含まれています。");
-      notes.push("日本語訳: 口語訳聖書。辞書の説明は STEPBible の辞書データで、よく出る約2,000語は日本語訳、それ以外は英語です。");
+      if (!row[2] && !isDC) notes.push("口語訳ではこの節は前後の節に含まれています。");
+      notes.push((isDC ? "口語訳に第二正典はありません。" : "日本語訳: 口語訳聖書。") + "辞書の説明は STEPBible の辞書データで、よく出る約2,000語は日本語訳、それ以外は英語です。");
       const verse = {
         id,
         isFullBible: true,
@@ -4088,7 +4099,7 @@
         language: isOT ? "ヘブライ語" : "ギリシア語",
         reference,
         originalFull,
-        japanese: row[2] || "（口語訳ではこの節は前後の節に含まれています）",
+        japanese: row[2] || (isDC ? "（口語訳に第二正典はありません。訳は原文の句の下をご覧ください）" : "（口語訳ではこの節は前後の節に含まれています）"),
         commentary: notes.join(" "),
         words
       };
@@ -4107,7 +4118,7 @@
         id,
         isFullBible: true,
         testament: meta ? meta.t : "OT",
-        language: meta && meta.t === "NT" ? "ギリシア語" : "ヘブライ語",
+        language: meta && meta.t !== "OT" ? "ギリシア語" : "ヘブライ語",
         reference: "読み込み中…",
         originalFull: "",
         japanese: "",
@@ -4132,7 +4143,7 @@
     function fillBookSelect() {
       const bookSel = document.getElementById("fullBookSelect");
       bookSel.innerHTML = "";
-      [["OT", "旧約聖書（ヘブライ語・アラム語）"], ["NT", "新約聖書（ギリシア語）"]].forEach(([t, label]) => {
+      [["OT", "旧約聖書（ヘブライ語・アラム語）"], ["NT", "新約聖書（ギリシア語）"], ["DC", "第二正典（ギリシア語）"]].forEach(([t, label]) => {
         const group = document.createElement("optgroup");
         group.label = label;
         LD_BIBLE.index.filter(b => b.t === t).forEach(b => {
@@ -4160,13 +4171,13 @@
       bookSel.value = code;
       const chapter = meta.chapters.find(ch => ch[0] === c) || meta.chapters[0];
       if (chSel.dataset.key !== code) {
-        fillSelect(chSel, meta.chapters.map(ch => [ch[0], `${ch[0]}章`]));
+        fillSelect(chSel, meta.chapters.map(ch => [ch[0], ch[0] === 0 ? "序文" : `${ch[0]}章`]));
         chSel.dataset.key = code;
       }
       chSel.value = chapter[0];
       const vKey = `${code}:${chapter[0]}`;
       if (vSel.dataset.key !== vKey) {
-        fillSelect(vSel, chapter[1].map(n => [n, n === 0 ? "表題" : `${n}節`]));
+        fillSelect(vSel, chapter[1].map(n => [n, n === 0 ? "表題" : `${verseNo(code, n)}節`]));
         vSel.dataset.key = vKey;
       }
       vSel.value = chapter[1].includes(v) ? v : chapter[1][0];
@@ -6200,7 +6211,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '3365140d2acd';
+  window.LD_APP_VERSION = '169f333b52ae';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
