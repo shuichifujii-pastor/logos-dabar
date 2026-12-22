@@ -2285,7 +2285,7 @@
     }
 
     // ===== 句ごとの表示（単語のつながりを踏まえた解析と訳。用意できた書だけ） =====
-    const PHRASE_BOOKS = new Set(["1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "ruth"]);
+    const PHRASE_BOOKS = new Set(["1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "ruth"]);
     const _phrTried = new Set();
     // この節の句のデータ。データがないときは null
     function phrasesFor(pos) {
@@ -6200,7 +6200,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '3570abdc3256';
+  window.LD_APP_VERSION = '951407525e85';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
