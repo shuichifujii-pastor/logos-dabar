@@ -670,7 +670,7 @@
               <span id="verseCommentaryLabel" class="font-semibold text-amber-900">出典・注記：</span>
               <span id="verseCommentary"></span>
             </div>
-        <p class="text-[10px] text-stone-400">原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 句の構文: MACULA Greek Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-greek）をもとに調整、訳と注は独自 ／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
+        <p class="text-[10px] text-stone-400">原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 句の構文: MACULA Greek Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-greek）と MACULA Hebrew Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-hebrew）をもとに調整、訳と注は独自 ／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
       </div>
 
       <!-- 発音・移動コントロール（一番下段） -->
@@ -2283,7 +2283,7 @@
     }
 
     // ===== 句ごとの表示（単語のつながりを踏まえた解析と訳。用意できた書だけ） =====
-    const PHRASE_BOOKS = new Set(["1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit"]);
+    const PHRASE_BOOKS = new Set(["1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "ruth"]);
     const _phrTried = new Set();
     // この節の句のデータ。データがないときは null
     function phrasesFor(pos) {
@@ -2308,7 +2308,7 @@
         to.appendChild(d);
         return d;
       };
-      const clean = i => (verse.words[i] ? verse.words[i].surface.replace(/[.,;·¶]+$/g, "") : "");
+      const clean = i => (verse.words[i] ? verse.words[i].surface.replace(/[.,;·¶\u05be\u05c0\u05c3]+$/g, "") : "");
       const group = add(parent, "span", "ph-group");
       const words = add(group, "span", "ph-words");
       add(group, "span", "ph-ja", ja);
@@ -6173,7 +6173,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'cbc4f36b9ec0';
+  window.LD_APP_VERSION = '29df3634d89b';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
