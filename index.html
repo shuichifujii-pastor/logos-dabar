@@ -317,6 +317,17 @@
   #verseOriginalFull .ow-pos { order: 3; display: block; font-style: normal; }
   #verseOriginalFull .ow-pos::before { content: attr(data-pos); display: block; direction: ltr; unicode-bidi: isolate; margin-top: 1px; font: 400 10px/13px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #7dd3fc; white-space: pre; user-select: none; }
   #verseOriginalFull.hide-pos .ow-pos { display: none; }
+  .ph-group { display: inline-block; vertical-align: top; max-width: 100%; box-sizing: border-box; margin: 0 4px 10px; padding: 2px 6px 4px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .14); }
+  .ph-group.is-open { min-width: min(100%, 260px); }
+  .ph-words { display: block; text-align: center; }
+  .ph-ja, .ph-fn, .ph-note { display: block; direction: ltr; text-align: left; letter-spacing: 0; }
+  .ph-ja { margin-top: 3px; padding-top: 3px; border-top: 2px solid rgba(252, 211, 77, .45); font: 400 15px/1.55 "Yu Gothic UI", "Meiryo", ui-sans-serif, system-ui, sans-serif; color: #fff; }
+  .ph-fn { font: 400 11px/1.5 ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; color: #7dd3fc; }
+  .ph-target { color: #a8a29e; }
+  .ph-notebtn { margin-left: 6px; padding: 0 7px; font-size: 11px; line-height: 16px; border-radius: 9px; border: 1px solid #fcd34d; color: #fcd34d; vertical-align: middle; }
+  .ph-notebtn[aria-expanded="true"] { background: #fcd34d; color: #1c1917; }
+  .ph-note { width: 0; min-width: 100%; box-sizing: border-box; margin-top: 3px; padding: 4px 8px; border-left: 2px solid #fcd34d; font: 400 13px/1.6 "Yu Gothic UI", "Meiryo", ui-sans-serif, system-ui, sans-serif; color: #fde68a; }
+  .ph-note.hidden { display: none; }
   #verseOriginalFull .orig-word.is-verb { color: #f87171; }
   #verseOriginalFull .orig-word::before { content: attr(data-kana); order: 1; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #fcd34d; white-space: nowrap; user-select: none; }
   #verseOriginalFull .orig-word::after { order: 2; content: attr(data-ja); display: block; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #d6d3d1; white-space: nowrap; user-select: none; }
@@ -473,6 +484,7 @@
                 <button id="playWordByWordBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-stone-800 hover:bg-stone-700 text-amber-200 text-xs font-medium transition">
                   <span>▶ 1語ずつ順番に再生</span>
                 </button>
+                <button id="myTrOpenBtn" type="button" class="hidden px-2.5 py-1 rounded-md border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-medium transition">✍️ 私訳を書く</button>
                 <button id="stopAudioBtn" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-500 text-white text-xs font-medium transition">
                   <span>⏹ 停止</span>
                 </button>
@@ -490,6 +502,22 @@
               <div id="verseAltBox" class="hidden mt-2 pt-2 border-t border-sky-200/80">
                 <div class="text-xs font-semibold text-amber-800">⚖ 別訳・注意 <span class="font-normal text-amber-700">（訳に幅がある箇所。本訳はそのうちの一つの読み）</span></div>
                 <p id="verseAltText" class="whitespace-pre-line serif-jp text-xs sm:text-sm text-stone-700 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <!-- 私訳（書いた節だけ表示） -->
+            <div id="myTrBox" class="hidden space-y-1 p-3 rounded-lg bg-emerald-50/70 border border-emerald-200/80">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-semibold text-emerald-900">✍️ 私訳</div>
+                <button id="myTrEditBtn" type="button" class="px-2 py-0.5 rounded border border-emerald-300 bg-white text-emerald-900 text-[11px] font-semibold">編集</button>
+              </div>
+              <div id="myTrView" class="whitespace-pre-wrap serif-jp text-base sm:text-lg text-stone-800 leading-relaxed"></div>
+              <div id="myTrEditor" class="hidden space-y-1">
+                <textarea id="myTrArea" rows="2" placeholder="この節の私訳を入力...（改行もできます）" class="ld-autogrow block w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-base leading-relaxed text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="myTrStatus" class="text-[11px] text-stone-500"></span>
+                  <button id="myTrCloseBtn" type="button" class="shrink-0 px-3 py-1 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold">保存して閉じる</button>
+                </div>
               </div>
             </div>
 
@@ -641,7 +669,7 @@
               <span id="verseCommentaryLabel" class="font-semibold text-amber-900">出典・注記：</span>
               <span id="verseCommentary"></span>
             </div>
-        <p class="text-[10px] text-stone-400">原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
+        <p class="text-[10px] text-stone-400">原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 句の構文: MACULA Greek Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-greek）をもとに調整、訳と注は独自 ／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
       </div>
 
       <!-- 発音・移動コントロール（一番下段） -->
@@ -780,7 +808,7 @@
       <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-stone-900">保存した原典単語帳・研究メモ</h2>
-          <p class="text-xs text-stone-500">この端末に自動保存されます。Googleでログインすると、どの端末からでも同じ単語帳を入力・確認できます。クリックすると該当する節と詳細を開きます。</p>
+          <p class="text-xs text-stone-500">この端末に自動保存されます。Googleでログインすると、どの端末からでも同じ単語帳と私訳を入力・確認できます。クリックすると該当する節と詳細を開きます。</p>
           <div id="cloudSyncBox" class="mt-2 flex flex-wrap items-center gap-2 text-xs">
             <span id="cloudSyncStatus" class="text-stone-500">☁️ クラウド同期: 確認中…</span>
             <button id="cloudLoginBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:bg-stone-50 font-semibold text-stone-800 shadow-sm transition">
@@ -1872,6 +1900,92 @@
         .catch(() => {});
     }
 
+    // ===== 私訳（節ごと。書いた節だけ表示。Googleログイン中は端末間で同期） =====
+    // { "書:章:節": { x: 本文, t: 更新時刻 } }。消した節は x を空にして残し、他の端末にも削除を伝える
+    const MYTR_KEY = "logos_dabar_mytr_v1";
+    let _myTrEditKey = null, _myTrPosKey = null, _myTrDirty = false, _myTrTimer = null;
+    function loadMyTr() {
+      try { return JSON.parse(localStorage.getItem(MYTR_KEY) || "{}") || {}; } catch (e) { return {}; }
+    }
+    function storeMyTr(all) {
+      try { localStorage.setItem(MYTR_KEY, JSON.stringify(all)); return true; }
+      catch (e) { showToast("私訳をこの端末に保存できませんでした"); return false; }
+    }
+    function commitMyTr() {
+      clearTimeout(_myTrTimer);
+      const area = document.getElementById("myTrArea");
+      if (!_myTrEditKey || !_myTrDirty || !area) return;
+      _myTrDirty = false;
+      const text = area.value.trim() ? area.value.replace(/\s+$/, "") : "";
+      const all = loadMyTr();
+      const old = all[_myTrEditKey];
+      if ((old ? old.x : "") === text) return;
+      all[_myTrEditKey] = { x: text, t: Math.max(Date.now(), old ? old.t + 1 : 0) };
+      if (!storeMyTr(all)) return;
+      const synced = window.LD_cloud && window.LD_cloud.signedIn();
+      document.getElementById("myTrStatus").textContent = synced
+        ? "保存しました（Googleアカウントに同期）"
+        : "この端末に保存しました（「単語帳・メモ」でGoogleログインすると同期します）";
+      if (window.LD_cloud) window.LD_cloud.pushMyTr();
+    }
+    function updateMyTr(items) {
+      const box = document.getElementById("myTrBox");
+      if (!box) return;
+      const cur = items.find(it => it.current);
+      const pos = cur && cur.pos;
+      const key = pos && pos.code ? `${pos.code}:${pos.c}:${pos.v}` : null;
+      _myTrPosKey = key;
+      if (_myTrEditKey && _myTrEditKey !== key) { commitMyTr(); _myTrEditKey = null; }
+      const rec = key && loadMyTr()[key];
+      const text = rec ? rec.x : "";
+      const editing = !!key && _myTrEditKey === key;
+      const openBtn = document.getElementById("myTrOpenBtn");
+      openBtn.classList.toggle("hidden", !key);
+      openBtn.textContent = text ? "✍️ 私訳を編集" : "✍️ 私訳を書く";
+      box.classList.toggle("hidden", !editing && !text);
+      const view = document.getElementById("myTrView");
+      view.textContent = text;
+      view.classList.toggle("hidden", editing);
+      document.getElementById("myTrEditBtn").classList.toggle("hidden", editing);
+      document.getElementById("myTrEditor").classList.toggle("hidden", !editing);
+      const area = document.getElementById("myTrArea");
+      if (editing && !_myTrDirty && document.activeElement !== area && area.value !== text) area.value = text;
+    }
+    function openMyTrEditor() {
+      if (!_myTrPosKey) return;
+      _myTrEditKey = _myTrPosKey;
+      _myTrDirty = false;
+      const rec = loadMyTr()[_myTrEditKey];
+      const area = document.getElementById("myTrArea");
+      area.value = rec ? rec.x : "";
+      document.getElementById("myTrStatus").textContent = "入力すると自動で保存します";
+      updateMyTr([{ current: true, pos: currentFullPos() }]);
+      autoGrowTextarea(area);
+      area.focus();
+      area.scrollIntoView({ block: "nearest" });
+    }
+    function closeMyTrEditor() {
+      commitMyTr();
+      _myTrEditKey = null;
+      updateMyTr([{ current: true, pos: currentFullPos() }]);
+    }
+    function setupMyTr() {
+      const area = document.getElementById("myTrArea");
+      if (!area) return;
+      area._commit = commitMyTr;
+      area.addEventListener("input", () => {
+        _myTrDirty = true;
+        clearTimeout(_myTrTimer);
+        _myTrTimer = setTimeout(commitMyTr, 1000);
+      });
+      area.addEventListener("blur", commitMyTr);
+      document.getElementById("myTrOpenBtn").addEventListener("click", openMyTrEditor);
+      document.getElementById("myTrEditBtn").addEventListener("click", openMyTrEditor);
+      document.getElementById("myTrCloseBtn").addEventListener("click", closeMyTrEditor);
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupMyTr);
+    else setupMyTr();
+
     // ===== 英訳（Berean Standard Bible・パブリックドメイン） =====
     const SHOW_EN_KEY = "logos_dabar_show_en";
     const _bsbTried = new Set();
@@ -2096,13 +2210,24 @@
       if (el) el.classList.toggle("hide-pos", !on);
     }
 
-    function renderOriginalWords(origEl, verse, query) {
+    // phrases があるときは、単語を句ごとの枠に分け、各枠の下に訳と解析を付ける
+    function renderOriginalWords(origEl, verse, query, phrases) {
       const text = verse.originalFull || "";
       let pos = 0;
+      let line = origEl;   // 単語を追加する先
+      let nextPhrase = 0;
+      const openPhrases = idx => {
+        while (phrases && nextPhrase < phrases.length && phrases[nextPhrase][0] - 1 <= idx) {
+          line = appendPhraseGroup(origEl, verse, phrases[nextPhrase++]);
+        }
+      };
       verse.words.forEach((w, idx) => {
         const at = text.indexOf(w.surface, pos);
         if (at < 0) return; // 本文中に見つからない語は、地の文のまま残す
-        if (at > pos) origEl.appendChild(document.createTextNode(text.slice(pos, at)));
+        // 句の切れ目にある空白や記号は、枠と枠の間に置く
+        const startsGroup = phrases && nextPhrase < phrases.length && phrases[nextPhrase][0] - 1 <= idx;
+        if (at > pos) (startsGroup ? origEl : line).appendChild(document.createTextNode(text.slice(pos, at)));
+        openPhrases(idx);
         const span = document.createElement("span");
         const picked = _owSel ? _owSel.id === verse.id && _owSel.idx === idx
           : verse.id === currentVerseId && idx === currentWordIndex;
@@ -2149,10 +2274,59 @@
           ev.preventDefault();
           activateOriginalWord(verse, idx, span);
         });
-        origEl.appendChild(span);
+        line.appendChild(span);
         pos = at + w.surface.length;
       });
-      if (pos < text.length) origEl.appendChild(document.createTextNode(text.slice(pos)));
+      if (pos < text.length) line.appendChild(document.createTextNode(text.slice(pos)));
+      openPhrases(verse.words.length); // 本文に見つからない語だけの句が末尾に残った場合
+    }
+
+    // ===== 句ごとの表示（単語のつながりを踏まえた解析と訳。用意できた書だけ） =====
+    const PHRASE_BOOKS = new Set(["1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit"]);
+    const _phrTried = new Set();
+    // この節の句のデータ。データがないときは null
+    function phrasesFor(pos) {
+      if (!pos || !PHRASE_BOOKS.has(pos.code)) return null;
+      const data = LD_BIBLE.phrases && LD_BIBLE.phrases[pos.code];
+      if (data) return data[pos.c + ":" + pos.v] || null;
+      if (!_phrTried.has(pos.code)) {
+        _phrTried.add(pos.code);
+        loadBibleScript("phr:" + pos.code, "bible/phr_" + pos.code + ".js")
+          .then(() => renderCurrentVerse())
+          .catch(() => {});
+      }
+      return null;
+    }
+
+    // 句の枠（上に単語、その下に訳、さらに下に解析）を作り、単語を入れる場所を返す
+    function appendPhraseGroup(parent, verse, [, , func, ja, note]) {
+      const add = (to, tag, cls, text) => {
+        const d = document.createElement(tag);
+        d.className = cls;
+        if (text !== undefined) d.textContent = text;
+        to.appendChild(d);
+        return d;
+      };
+      const clean = i => (verse.words[i] ? verse.words[i].surface.replace(/[.,;·¶]+$/g, "") : "");
+      const group = add(parent, "span", "ph-group");
+      const words = add(group, "span", "ph-words");
+      add(group, "span", "ph-ja", ja);
+      const m = /^(.*?)→(\d+)$/.exec(func);
+      const fn = add(group, "span", "ph-fn", m ? m[1] : func);
+      if (m) add(fn, "span", "ph-target", " → " + clean(Number(m[2]) - 1));
+      if (note) {
+        const b = add(fn, "button", "ph-notebtn", "注");
+        b.type = "button";
+        b.setAttribute("aria-expanded", "false");
+        const n = add(group, "span", "ph-note hidden", note);
+        // 枠が狭すぎるときだけ、注を読める幅まで広げる
+        b.addEventListener("click", () => {
+          const open = !n.classList.toggle("hidden");
+          group.classList.toggle("is-open", open);
+          b.setAttribute("aria-expanded", String(open));
+        });
+      }
+      return words;
     }
 
     function inspectWordOf(verse, idx) {
@@ -2542,9 +2716,15 @@
       }`;
       origEl.dir = isHebrew ? "rtl" : "ltr";
       origEl.classList.toggle("hide-pos", hidePos);
-      items.forEach(it => appendVerseRow(origEl, it, items.length, el => renderOriginalWords(el, it.verse, query)));
+      items.forEach(it => {
+        const phrases = phrasesFor(it.pos);
+        appendVerseRow(origEl, it, items.length, el => {
+          renderOriginalWords(el, it.verse, query, phrases);
+        });
+      });
 
       updateLiteral(items);
+      updateMyTr(items);
       updateEnglish(items);
 
       const rawQuery = document.getElementById("quickFilterInput").value.trim();
@@ -3284,6 +3464,7 @@
       receiveLexicon(data) { this.lexicon = data; this._done("lexicon"); },
       receivePlaces(data) { this.places = data; this._done("places"); },
       receiveAlt(data) { this.alt = data; this._done("alt"); },
+      receivePhrases(code, data) { (this.phrases = this.phrases || {})[code] = data; this._done("phr:" + code); },
       receiveBsb(code, data) { (this.bsb = this.bsb || {})[code] = data; this._done("bsb:" + code); },
       receiveLiteral(code, data) { (this.literal = this.literal || {})[code] = data; this._done("lit:" + code); },
       receiveSearch(data) { receiveSearchRows(data); this._done("search"); },
@@ -5683,7 +5864,47 @@
         return JSON.stringify(v === undefined ? null : v);
       }
 
+      // 私訳: 節ごとに更新時刻の新しい方を採用する
+      var myTrUnsub = null, myTrRemote = {}, myTrSent = {}, myTrReady = false;
+      function myTrCol() { return db.collection("users").doc(user.uid).collection("logosDabar"); }
+      function syncMyTr() {
+        if (!user || !myTrReady) return;
+        commitTypingNote();
+        var local = loadMyTr(), changed = false, out = {};
+        Object.keys(myTrRemote).forEach(function (k) {
+          var r = myTrRemote[k], l = local[k];
+          if (!l || r.t > l.t) { local[k] = r; changed = true; }
+        });
+        Object.keys(local).forEach(function (k) {
+          var l = local[k], r = myTrRemote[k];
+          if ((r && r.t >= l.t) || myTrSent[k] === l.t) return;
+          myTrSent[k] = l.t; // 保存が拒否されたときに同じ内容を送り続けない
+          var code = k.split(":")[0];
+          (out[code] = out[code] || {})[k] = l;
+        });
+        if (changed && storeMyTr(local)) {
+          if (isTypingNote()) pendingRender = true;
+          else { try { renderCurrentVerse(); } catch (e) {} }
+        }
+        Object.keys(out).forEach(function (code) {
+          myTrCol().doc("mytr_" + code).set({ v: out[code] }, { merge: true })
+            .catch(function (e) { setStatus("☁️ 私訳の保存に失敗しました: " + errText(e)); });
+        });
+      }
+      function startMyTrSync() {
+        myTrRemote = {}; myTrSent = {}; myTrReady = false;
+        myTrUnsub = myTrCol().onSnapshot({ includeMetadataChanges: true }, function (qs) {
+          var all = {};
+          qs.forEach(function (d) { if (d.id.indexOf("mytr_") === 0) Object.assign(all, d.data().v || {}); });
+          myTrRemote = all;
+          if (!qs.metadata.fromCache) myTrReady = true; // サーバーの内容を見てから送る
+          try { syncMyTr(); } catch (e) { setStatus("☁️ 私訳の同期に失敗しました: " + errText(e)); }
+        }, function (e) { setStatus("☁️ 私訳の読み込みに失敗しました: " + errText(e)); });
+      }
+
       window.LD_cloud = {
+        signedIn: function () { return !!user; },
+        pushMyTr: function () { syncMyTr(); },
         // アプリを閉じる・切り替えるときに、送信待ちの変更をすぐ送る
         flush: function () {
           if (!pushTimer || !user || !ready) return;
@@ -5739,10 +5960,11 @@
             auth.getRedirectResult().catch(function (e) { setStatus("☁️ ログインに失敗しました: " + (e.code || e.message)); });
             auth.onAuthStateChanged(function (u) {
               if (unsub) { unsub(); unsub = null; }
+              if (myTrUnsub) { myTrUnsub(); myTrUnsub = null; myTrReady = false; }
               user = u;
               show(loginBtn, !u); show(logoutBtn, !!u); show(syncNowBtn, !!u);
               updateInfo();
-              if (u) startUserSync();
+              if (u) { startUserSync(); startMyTrSync(); }
               else { ready = false; setStatus("☁️ Googleでログインすると、どの端末からでも同じ単語帳を使えます"); }
             });
           })
@@ -5766,6 +5988,8 @@
         if (!user) return;
         document.querySelectorAll(".ld-autogrow").forEach(function (el) { if (typeof el._commit === "function") el._commit(); });
         setStatus("☁️ 同期中…");
+        myTrSent = {};
+        syncMyTr();
         withTimeout(docRef().get({ source: "server" }), 20000, "クラウドからの読み込み").then(function (snap) {
           ready = true;
           return syncWith(snap.exists ? snap.data() : null, true);
@@ -5948,7 +6172,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'feead6938767';
+  window.LD_APP_VERSION = 'a4170d266d4e';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
