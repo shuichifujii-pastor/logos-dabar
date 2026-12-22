@@ -320,6 +320,8 @@
   .ph-group { display: inline-block; vertical-align: top; max-width: 100%; box-sizing: border-box; margin: 0 6px 16px; padding: 6px 10px 8px; border-radius: 10px; background: #2d313d; border: 1px solid #555a69; border-top: 4px solid #c0a874; box-shadow: 0 3px 8px rgba(0, 0, 0, .35); }
   .ph-group:nth-of-type(even) { background: #283540; border-color: #4d6274; border-top-color: #86a2b7; }
   .ph-group.is-open { min-width: min(100%, 260px); }
+  .ph-group { cursor: pointer; }
+  .ph-group.is-speaking { border-color: #e3cc9a; box-shadow: 0 0 0 2px #e3cc9a; }
   .ph-words { display: block; text-align: center; }
   .ph-ja, .ph-fn, .ph-note { display: block; direction: ltr; text-align: left; letter-spacing: 0; }
   .ph-ja { margin-top: 3px; padding-top: 3px; border-top: 2px solid rgba(213, 194, 155, .45); font: 400 15px/1.55 "Yu Gothic UI", "Meiryo", ui-sans-serif, system-ui, sans-serif; color: #fff; }
@@ -2300,7 +2302,7 @@
     }
 
     // 句の枠（上に単語、その下に訳、さらに下に解析）を作り、単語を入れる場所を返す
-    function appendPhraseGroup(parent, verse, [, , func, ja, note]) {
+    function appendPhraseGroup(parent, verse, [from, to, func, ja, note]) {
       const add = (to, tag, cls, text) => {
         const d = document.createElement(tag);
         d.className = cls;
@@ -2315,6 +2317,16 @@
       const m = /^(.*?)→(\d+)$/.exec(func);
       const fn = add(group, "span", "ph-fn", m ? m[1] : func);
       if (m) add(fn, "span", "ph-target", " → " + clean(Number(m[2]) - 1));
+      // 枠（単語と「注」以外のところ）を押すと、その句を読み上げる
+      const say = add(fn, "button", "ph-notebtn ph-say", "🔊");
+      say.type = "button";
+      say.title = "この句を読み上げる";
+      say.setAttribute("aria-label", "この句を読み上げる");
+      group.addEventListener("click", (ev) => {
+        if (ev.target.closest(".orig-word, .ph-note, button:not(.ph-say)")) return;
+        if (String(window.getSelection())) return; // 文字を選択しているときは読まない
+        speakPhrase(verse.words.slice(from - 1, to), group);
+      });
       if (note) {
         const b = add(fn, "button", "ph-notebtn", "注");
         b.type = "button";
@@ -2328,6 +2340,21 @@
         });
       }
       return words;
+    }
+
+    function speakPhrase(words, group) {
+      if (!words.length || mutedNotice()) return;
+      stopAllAudio();
+      document.querySelectorAll(".ph-group.is-speaking").forEach(g => g.classList.remove("is-speaking"));
+      group.classList.add("is-speaking");
+      const done = () => group.classList.remove("is-speaking");
+      setTimeout(done, 1200 + words.length * 900); // 読み終わりが通知されない端末でも枠の強調を消す
+      speakBiblicalText({
+        originalText: words.map(w => w.surface).join(" "),
+        translitText: words.map(w => w.surfaceTranslit).join(" "),
+        lang: words[0].lang,
+        onEnd: done
+      });
     }
 
     function inspectWordOf(verse, idx) {
@@ -6173,7 +6200,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '29df3634d89b';
+  window.LD_APP_VERSION = '3570abdc3256';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
