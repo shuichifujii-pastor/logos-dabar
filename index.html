@@ -4678,23 +4678,24 @@
       _anchorTimers.forEach(clearTimeout);
       _anchorTimers = [];
     }
-    function readingAnchor() {
+    // スワイプした位置の欄（直訳・日本語訳・英訳）。欄の外なら、いま読んでいる欄を選ぶ
+    function readingAnchor(touched) {
       const head = document.querySelector("header");
       const headH = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
       const blocks = [
         () => document.getElementById("verseLiteralBox"),
-        () => document.getElementById("verseJapaneseText").parentElement
-      ];
-      for (const get of blocks) {
-        const el = get();
-        if (!el || el.classList.contains("hidden")) continue;
-        const r = el.getBoundingClientRect();
-        // 画面の上寄り6割に欄の頭がある（または読み進めて欄の途中にいる）ときだけ
-        if (r.top < window.innerHeight * 0.6 && r.bottom > headH + 40) {
-          return { get, top: Math.max(r.top, headH + 8) };
-        }
-      }
-      return null;
+        () => document.getElementById("verseJapaneseText").parentElement,
+        () => document.getElementById("verseEnglishBox")
+      ].map(get => ({ get, el: get() })).filter(b => b.el && !b.el.classList.contains("hidden"));
+      const swiped = blocks.find(b => touched && b.el.contains(touched));
+      if (swiped) return { get: swiped.get, top: swiped.el.getBoundingClientRect().top };
+      // 画面の上寄り6割に欄の頭がある（または読み進めて欄の途中にいる）もの
+      const seen = blocks.map(b => ({ get: b.get, r: b.el.getBoundingClientRect() }))
+        .filter(b => b.r.top < window.innerHeight * 0.6 && b.r.bottom > headH + 40);
+      if (!seen.length) return null;
+      // 上の欄の末尾が少し残っているだけなら、次の欄を読んでいるとみなす
+      const hit = seen.length > 1 && seen[0].r.bottom < headH + 120 ? seen[1] : seen[0];
+      return { get: hit.get, top: Math.max(hit.r.top, headH + 8) };
     }
     function restoreReadingAnchor(anchor) {
       if (!anchor) return;
@@ -4722,7 +4723,7 @@
         // 画面の端は「戻る」操作に使われるので対象にしない。拡大表示中も横移動を優先する
         if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
         if (window.visualViewport && window.visualViewport.scale > 1.05) return;
-        start = { x: t.clientX, y: t.clientY, at: Date.now() };
+        start = { x: t.clientX, y: t.clientY, at: Date.now(), el: ev.target };
       }, { passive: true });
       document.addEventListener("touchmove", (ev) => { if (ev.touches.length > 1) start = null; }, { passive: true });
       document.addEventListener("touchcancel", () => { start = null; }, { passive: true });
@@ -4730,12 +4731,13 @@
         if (!start) return;
         const t = ev.changedTouches[0];
         const dx = t.clientX - start.x, dy = t.clientY - start.y, took = Date.now() - start.at;
+        const touched = start.el;
         start = null;
         // 縦スクロールや長押しと区別する
         if (took > 800 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
         if (String(window.getSelection())) return;
         hideWordPopover();
-        const anchor = readingAnchor();
+        const anchor = readingAnchor(touched);
         const moved = stepVerse(dx > 0 ? -1 : 1);
         if (moved) moved.then(() => restoreReadingAnchor(anchor));
       }, { passive: true });
@@ -6663,7 +6665,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '5b63951b5b3a';
+  window.LD_APP_VERSION = '61f942ca165b';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
