@@ -349,6 +349,7 @@
   #verseOriginalFull .orig-word:hover, #verseOriginalFull .orig-word:focus-visible { background: rgba(192, 168, 116, .25); outline: none; }
   #verseOriginalFull .orig-word.is-match { outline: 1px solid #c0a874; }
   #verseOriginalFull .orig-word.is-selected { background: rgba(192, 168, 116, .32); box-shadow: 0 2px 0 #a58a58; }
+  #verseOriginalFull .orig-word.is-target { background: rgba(214, 186, 112, .45); outline: 2px solid #e0c27a; outline-offset: 1px; }
   #wordPopover { display: none; flex-direction: column; position: absolute; z-index: 200; width: min(400px, calc(100vw - 16px)); background: #fff; border: 1px solid #a58a58; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0,.3); overflow: hidden; }
   #wordPopover .ow-head { flex: none; padding: 10px 12px 8px; border-bottom: 1px solid #e2ddd4; }
   #wordPopover .ow-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; }
@@ -2268,6 +2269,7 @@
     }
 
     // ===== 節の表示 =====
+    let _targetWords = null;    // 聖句へ移ってきたときに目立たせる語 { id: 節, hits: [番号] }。描き直しても残す
     let _owSel = null;          // 詳細を表示している単語 { id: 節, idx }
     let _owSelBase = "";        // _owSel を選んだときの指定節
     let _ctxRetry = 0;
@@ -2392,7 +2394,8 @@
         const span = document.createElement("span");
         const picked = _owSel ? _owSel.id === verse.id && _owSel.idx === idx
           : verse.id === currentVerseId && idx === currentWordIndex;
-        span.className = "orig-word" + (picked ? " is-selected" : "");
+        const target = !!_targetWords && _targetWords.id === verse.id && _targetWords.hits.includes(idx);
+        span.className = "orig-word" + (target ? " is-selected is-target" : picked ? " is-selected" : "");
         span.dataset.idx = idx;
         span.dataset.vid = verse.id;
         span.tabIndex = 0;
@@ -2534,7 +2537,9 @@
       if (verse.id === currentVerseId) currentWordIndex = idx;
       document.querySelectorAll("#verseOriginalFull .orig-word").forEach(el => {
         el.classList.toggle("is-selected", el.dataset.vid === verse.id && Number(el.dataset.idx) === idx);
+        el.classList.remove("is-target");
       });
+      _targetWords = null;
       inspectWordOf(verse, idx);
       showWordPopover(w, anchor);
       const autoSpeak = document.getElementById("toggleAutoSpeak");
@@ -2802,12 +2807,43 @@
     // 辞書の聖書箇所を押したとき: 吹き出しは出さず、その節へ直接移る。戻るときは元の単語の吹き出しも開き直す
     function jumpToRef(ref) {
       const sel = _owSel && _owSel.id === currentVerseId ? { id: _owSel.id, idx: _owSel.idx } : null;
+      // 吹き出しを開いていた単語。移った先の節で、同じ原語を選んだ状態にする
+      const from = _owSel && buildFullVerse(_owSel.id);
+      const word = from && from.words[_owSel.idx];
+      const key = word && word.key;
       _navPendingPopup = sel;
       hideWordPopover();
       openFullVerse(ref.code, ref.c, ref.v).then(() => {
         _navPendingPopup = null;
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (!selectSameWord(key)) window.scrollTo({ top: 0, behavior: "smooth" });
       });
+    }
+
+    // 表示中の節で、同じ原語の語を目立たせて、その位置まで移る。見つからなければ false
+    function selectSameWord(key) {
+      const verse = key && buildFullVerse(currentVerseId);
+      if (!verse) return false;
+      const base = k => String(k || "").replace(/[A-Za-z]$/, "");
+      let hits = verse.words.map((w, i) => w.key === key ? i : -1).filter(i => i >= 0);
+      if (!hits.length) hits = verse.words.map((w, i) => base(w.key) === base(key) ? i : -1).filter(i => i >= 0);
+      const spans = Array.from(document.querySelectorAll("#verseOriginalFull .orig-word"))
+        .filter(el => el.dataset.vid === currentVerseId);
+      const targets = spans.filter(el => hits.includes(Number(el.dataset.idx)));
+      if (!targets.length) return false;
+      currentWordIndex = Number(targets[0].dataset.idx);
+      spans.forEach(el => el.classList.toggle("is-selected", targets.includes(el)));
+      targets.forEach(el => el.classList.add("is-target"));
+      _targetWords = { id: currentVerseId, hits };
+      inspectWordOf(verse, currentWordIndex);
+      // 句の解析や直訳があとから読み込まれて位置がずれるので、少し待ってからもう一度合わせる
+      const center = () => {
+        const el = document.querySelector("#verseOriginalFull .orig-word.is-target");
+        if (el) el.scrollIntoView({ block: "center" });
+      };
+      center();
+      setTimeout(center, 500);
+      setTimeout(center, 1200);
+      return true;
     }
 
     // ===== 原語の用例（同じ Strong 番号が使われている節。索引は tools/make_usage.py が作る） =====
@@ -2989,6 +3025,7 @@
         isHebrew ? "原文語順: 右から左 (RTL) ⟵" : "原文語順: 左から右 (LTR) ⟶";
 
       const items = getContextVerses(verse);
+      if (_targetWords && _targetWords.id !== currentVerseId) _targetWords = null;
       if (_owSel && (_owSelBase !== currentVerseId || !items.some(it => it.verse.id === _owSel.id))) _owSel = null;
       hideWordPopover();
       const origEl = document.getElementById("verseOriginalFull");
@@ -6487,7 +6524,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '9ba99c27eaab';
+  window.LD_APP_VERSION = 'd51ee7545567';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
