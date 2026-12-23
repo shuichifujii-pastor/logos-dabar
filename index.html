@@ -1519,6 +1519,7 @@
       const run = _litRead;
       _litRead = null;
       clearTimeout(run.timer);
+      clearInterval(run.watch);
       try { window.speechSynthesis.cancel(); } catch (e) {}
       if (run.lock) run.lock.release().catch(() => {});
       updateLiteralReadButton();
@@ -1533,24 +1534,54 @@
       return text.match(/[^。？！]+[。？！]*/g) || [];
     }
 
+    // iPad・iPhone は声を指定すると鳴らないことがあるので、端末の標準の日本語の声に任せる
+    const IS_APPLE_TOUCH = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
     function readLiteralVerse(run) {
       const chunks = literalSpeechChunks();
       let i = 0;
-      const speakNext = () => {
+      const speakChunk = retried => {
         if (_litRead !== run) return;
         if (i >= chunks.length) return moveLiteralReading(run);
-        const utter = new SpeechSynthesisUtterance(chunks[i++]);
-        const voice = findBestVoiceForLang(["ja"]);
+        const synth = window.speechSynthesis;
+        const utter = new SpeechSynthesisUtterance(chunks[i]);
+        const voice = IS_APPLE_TOUCH ? null : findBestVoiceForLang(["ja"]);
         if (voice) utter.voice = voice;
         utter.lang = "ja-JP";
         const rateEl = document.getElementById("speechRateSelect");
         utter.rate = (rateEl && parseFloat(rateEl.value)) || 0.92;
-        utter.onend = speakNext;
-        utter.onerror = () => { if (_litRead === run) stopLiteralReading(); };
+        let done = false, started = false, idle = 0, waited = 0;
+        const finish = ok => {
+          if (done) return;
+          done = true;
+          clearInterval(run.watch);
+          if (_litRead !== run) return;
+          if (ok) { i++; return speakChunk(false); }
+          // 一度だけ、少し待ってやり直す（直前の停止が遅れて効く端末がある）
+          if (!retried) {
+            run.timer = setTimeout(() => speakChunk(true), 300);
+            return;
+          }
+          stopLiteralReading();
+          showToast("読み上げを開始できませんでした。音量と消音の設定を確認して、もう一度押してください");
+        };
+        utter.onstart = () => { started = true; };
+        utter.onend = () => finish(true);
+        utter.onerror = () => finish(false);
+        // 読み終わりの知らせが来ない端末のために、状態も見張る
+        clearInterval(run.watch);
+        run.watch = setInterval(() => {
+          if (synth.paused) synth.resume();
+          if (synth.speaking) started = true;
+          idle = synth.speaking || synth.pending ? 0 : idle + 1;
+          waited++;
+          if (started && idle >= 3) finish(true);
+          else if (!started && waited >= 12) { done = true; clearInterval(run.watch); synth.cancel(); done = false; finish(false); }
+        }, 500);
         window._activeUtterance = utter;
-        window.speechSynthesis.speak(utter);
+        synth.speak(utter);
       };
-      speakNext();
+      speakChunk(false);
     }
 
     function moveLiteralReading(run) {
@@ -1604,8 +1635,9 @@
         sequentialTimer = null;
       }
       try {
-        if (window.speechSynthesis) {
-          window.speechSynthesis.cancel();
+        const synth = window.speechSynthesis;
+        if (synth && (synth.speaking || synth.pending)) {
+          synth.cancel();
         }
       } catch (e) {}
       try {
@@ -6764,7 +6796,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '4d7e67cfb9d8';
+  window.LD_APP_VERSION = 'af3df87d3875';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
