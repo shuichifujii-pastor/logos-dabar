@@ -1,5 +1,5 @@
 // オフラインで動かすための仕組み(Service Worker)。make_pwa.py が pwa/sw.js を作ります。
-const CACHE = 'logos-dabar-6424fcbd138b';
+const CACHE = 'logos-dabar-9ba99c27eaab';
 const APP_FILES = [
   './',
   './index.html',
@@ -11,6 +11,8 @@ const APP_FILES = [
   // 聖書全巻の目次と辞書。各書のデータ(bible/gen.js など)は開いたときに保存されます
   './bible/books.js',
   './bible/lexicon.js',
+  './bible/usage_H.js',
+  './bible/usage_G.js',
 ];
 
 self.addEventListener('install', (event) => {

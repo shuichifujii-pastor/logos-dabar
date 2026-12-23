@@ -2642,10 +2642,7 @@
         document.getElementById("inspDefinition").textContent);
       pop._placeBox = el(body, "div", "hidden mt-2");
       if (window.LD_places) window.LD_places.show(pop._placeBox, w.strong);
-      const usages = el(section("主な用例・関連聖句"), "div", "flex flex-wrap gap-1");
-      document.getElementById("inspUsageList").querySelectorAll(":scope > *").forEach(u => {
-        renderLinkedRefs(el(usages, "span", "px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[11px] text-stone-700"), u.textContent);
-      });
+      renderUsages(el(section("この原語の用例"), "div", "text-xs text-stone-700"), w);
       button(body, "引用コピー", "bg-stone-200 text-stone-800 mt-3 w-full", () => document.getElementById("copyWordInfoBtn").click());
 
       // この原語の研究メモ（書くと自動で保存し、単語帳になければ追加する）
@@ -2811,6 +2808,106 @@
         _navPendingPopup = null;
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
+    }
+
+    // ===== 原語の用例（同じ Strong 番号が使われている節。索引は tools/make_usage.py が作る） =====
+    const USAGE_MAX = 8;
+    const USAGE_GROUPS = [
+      ["gen", "exo", "lev", "num", "deut"],
+      ["josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth"],
+      ["job", "ps", "prov", "eccl", "song"],
+      ["isa", "jer", "lam", "ezek", "dan"],
+      ["hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal"],
+      ["mat", "mrk", "luk", "jhn"],
+      ["luk", "act"],
+      ["jhn", "1jn", "2jn", "3jn", "rev"],
+      ["rom", "1cor", "2cor", "gal", "eph", "phil", "col", "1th", "2th", "1tim", "2tim", "tit", "phm"],
+      ["heb", "jas", "1pet", "2pet", "jude"],
+      ["tob", "jdt", "estg", "1ma", "2ma", "wis", "sir", "bar", "epj", "pra", "sus", "bel"]
+    ];
+    const USAGE_SHORT = {
+      "1sam": "サム上", "2sam": "サム下", "1kgs": "王上", "2kgs": "王下", "1chr": "代上", "2chr": "代下",
+      "1cor": "1コリ", "2cor": "2コリ", "1th": "1テサ", "2th": "2テサ", "1tim": "1テモ", "2tim": "2テモ",
+      "1pet": "1ペテ", "2pet": "2ペテ", "1jn": "1ヨハ", "2jn": "2ヨハ", "3jn": "3ヨハ", "jude": "ユダ",
+      "tob": "トビ", "jdt": "ユディ", "estg": "エス(ギ)", "1ma": "1マカ", "2ma": "2マカ", "wis": "知恵",
+      "sir": "シラ", "bar": "バル", "epj": "エレ手", "pra": "アザ祈", "sus": "スザ", "bel": "ベル"
+    };
+    function usageRefLabel(ref) {
+      let name = USAGE_SHORT[ref.code];
+      if (!name) for (const [abbr, code] of REF_ABBR) { if (code === ref.code) { name = abbr; break; } }
+      return ref.c === 0 ? `${name || ref.code} 序文` : `${name || ref.code} ${ref.c}:${ref.v === 0 ? "表題" : verseNo(ref.code, ref.v)}`;
+    }
+
+    // 索引の "書:章.節,章.節;…" から、開いている書 → 同じまとまりの書 → そのほかの書の順に選ぶ
+    function pickUsages(packed, here) {
+      const books = packed.split(";").map(part => {
+        const [code, list] = part.split(":");
+        const refs = list.split(",").map(x => { const [c, v] = x.split(".").map(Number); return { code, c, v }; })
+          .filter(r => !(here && r.code === here.code && r.c === here.c && r.v === here.v));
+        return { code, refs };
+      });
+      const chosen = [];
+      const take = (from, limit) => {
+        // 書を一巡ずつ回って取る(一つの書に偏らないように)
+        for (let i = 0; limit > 0 && chosen.length < USAGE_MAX && from.some(b => b.refs.length > i); i++) {
+          for (const b of from) {
+            if (limit <= 0 || chosen.length >= USAGE_MAX) break;
+            const r = b.refs[i];
+            if (r && !chosen.includes(r)) { chosen.push(r); limit--; }
+          }
+        }
+      };
+      const code = here && here.code;
+      take(books.filter(b => b.code === code), 3);
+      const near = new Set(USAGE_GROUPS.filter(g => g.includes(code)).flat());
+      take(books.filter(b => b.code !== code && near.has(b.code)), 3);
+      const others = books.filter(b => b.code !== code && !near.has(b.code));
+      const room = USAGE_MAX - chosen.length;
+      // 書が多いときは、聖書全体にまんべんなく散らす
+      take(others.length > room && room > 1
+        ? Array.from({ length: room }, (_, i) => others[Math.round(i * (others.length - 1) / (room - 1))])
+        : others, room);
+      take(books, USAGE_MAX);
+      const order = new Map((LD_BIBLE.index || []).map((b, i) => [b.code, i]));
+      return chosen.sort((a, b) => (order.get(a.code) - order.get(b.code)) || a.c - b.c || a.v - b.v);
+    }
+
+    function renderUsages(box, w) {
+      const lang = w.lang === "Hebrew" ? "H" : "G";
+      const vid = (_owSel && _owSel.id) || currentVerseId;
+      const here = vid && vid.startsWith("full:") ? parseFullId(vid) : null;
+      const note = text => { box.textContent = text; };
+      note("用例を読み込み中…");
+      Promise.all([loadBibleScript("index", "bible/books.js"), loadBibleScript("usage:" + lang, `bible/usage_${lang}.js`)]).then(() => {
+        const data = LD_BIBLE.usage[lang];
+        if (!data) return note("用例のデータがありません");
+        // 見出し番号が分からない語(見本データ)は、番号の数字が同じ項目を使う
+        const base = k => k.replace(/^([HG])0*(\d+)[A-Za-z]?$/, "$1$2");
+        const key = w.key && data[w.key] ? w.key : Object.keys(data).filter(k => base(k) === base(w.strong || ""))
+          .sort((a, b) => data[b][0] - data[a][0])[0];
+        const entry = key && data[key];
+        if (!entry) return note("用例が見つかりません");
+        const [total, bookCount, packed] = entry;
+        box.textContent = "";
+        const head = document.createElement("div");
+        head.className = "text-[11px] text-stone-500 mb-1";
+        head.textContent = `全${total}回・${bookCount}書（同じ原語が使われている節の一部です）`;
+        box.appendChild(head);
+        const list = document.createElement("div");
+        list.className = "flex flex-wrap gap-1";
+        box.appendChild(list);
+        const refs = pickUsages(packed, here);
+        if (!refs.length) head.textContent = "この節だけに出る語です";
+        refs.forEach(ref => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "ow-ref";
+          b.textContent = usageRefLabel(ref);
+          b.title = "この節へ移動（戻るボタンで、この吹き出しに戻れます）";
+          b.addEventListener("click", () => jumpToRef(ref));
+          list.appendChild(b);
+        });
+      }).catch(() => note("用例を読み込めませんでした（通信を確認してください）"));
     }
 
     function hideWordPopover() {
@@ -3659,6 +3756,7 @@
       receiveBsb(code, data) { (this.bsb = this.bsb || {})[code] = data; this._done("bsb:" + code); },
       receiveLiteral(code, data) { (this.literal = this.literal || {})[code] = data; this._done("lit:" + code); },
       receiveSearch(data) { receiveSearchRows(data); this._done("search"); },
+      receiveUsage(lang, data) { (this.usage = this.usage || {})[lang] = data; this._done("usage:" + lang); },
       receiveBook(code, rows) {
         const pos = new Map(rows.map((r, i) => [`${r[0]}:${r[1]}`, i]));
         this.books.set(code, { rows, pos });
@@ -4220,6 +4318,7 @@
         lemma: lex[0] || surface,
         lemmaTranslit: normFullTranslit(lex[1], lang),
         strong,
+        key: main,
         lang,
         ja,
         morph: lang === "Hebrew" ? decodeHebrewMorph(morph) : decodeGreekMorph(morph),
@@ -6388,7 +6487,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '6424fcbd138b';
+  window.LD_APP_VERSION = '9ba99c27eaab';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
