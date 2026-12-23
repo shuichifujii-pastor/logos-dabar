@@ -274,6 +274,17 @@
     }
     #viewReader { padding-bottom: 72px; }
     .ld-autogrow { resize: none; overflow: hidden; }
+    /* 節ごとの研究メモと「私訳・メモ」一覧 */
+    .ld-memo-box { background: #f3f1f5; border: 1px solid #d9d4e0; border-radius: 8px; padding: 12px; }
+    .ld-memo-title { font-size: 12px; font-weight: 600; color: #4d4460; }
+    .ld-memo-btn { border: 1px solid #c9c2d4; background: #f3f1f5; color: #4d4460; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; }
+    .ld-memo-save { background: #5d5272; color: #fff; border-radius: 6px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
+    .ld-note-book { font-size: 13px; font-weight: 700; color: #57534e; margin: 14px 0 4px; }
+    .ld-note-card { background: #fff; border: 1px solid #e2ddd4; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+    .ld-note-ref { font-weight: 700; color: #6f5a36; text-decoration: underline; text-underline-offset: 3px; }
+    .ld-note-part { margin-top: 6px; padding-left: 8px; border-left: 3px solid #a9b7a0; }
+    .ld-note-part.memo { border-left-color: #a99fbc; }
+    .ld-note-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
     /* 画面下部に固定した聖書個所の検索窓（前後の節ボタンはその上に重ねる） */
     body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 64px); }
     .ld-float-nav { bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
@@ -404,6 +415,10 @@
           <span>単語帳・メモ</span>
           <span id="savedCountBadge" class="px-1.5 py-0.2 text-[11px] rounded-full bg-stone-700 text-amber-300">0</span>
         </button>
+        <button id="tabBtnNotes" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
+          <span>私訳・メモ</span>
+          <span id="notesCountBadge" class="px-1.5 py-0.2 text-[11px] rounded-full bg-stone-700 text-amber-300">0</span>
+        </button>
         <button id="tabBtnIntro" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
           <span>📘 原典入門</span>
         </button>
@@ -488,6 +503,7 @@
                   <span>▶ 1語ずつ順番に再生</span>
                 </button>
                 <button id="myTrOpenBtn" type="button" class="hidden px-2.5 py-1 rounded-md border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-medium transition">✍️ 私訳を書く</button>
+                <button id="memoOpenBtn" type="button" class="hidden ld-memo-btn">📝 研究メモを書く</button>
                 <button id="stopAudioBtn" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-500 text-white text-xs font-medium transition">
                   <span>⏹ 停止</span>
                 </button>
@@ -534,6 +550,22 @@
             <div id="verseEnglishBox" class="hidden space-y-1">
               <div class="text-xs font-semibold text-stone-400">英訳（Berean Standard Bible・パブリックドメイン）</div>
               <div id="verseEnglishText" lang="en" class="text-sm sm:text-base text-stone-700 leading-relaxed"></div>
+            </div>
+
+            <!-- 研究メモ（書いた節だけ、翻訳の一番下に表示） -->
+            <div id="memoBox" class="hidden space-y-1 ld-memo-box">
+              <div class="flex items-center justify-between gap-2">
+                <div class="ld-memo-title">📝 研究メモ</div>
+                <button id="memoEditBtn" type="button" class="ld-memo-btn">編集</button>
+              </div>
+              <div id="memoView" class="whitespace-pre-wrap serif-jp text-sm sm:text-base text-stone-800 leading-relaxed"></div>
+              <div id="memoEditor" class="hidden space-y-1">
+                <textarea id="memoArea" rows="3" placeholder="この節の研究メモを入力...（改行もできます）" class="ld-autogrow block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base leading-relaxed text-stone-800"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="memoStatus" class="text-[11px] text-stone-500"></span>
+                  <button id="memoCloseBtn" type="button" class="shrink-0 ld-memo-save">保存して閉じる</button>
+                </div>
+              </div>
             </div>
 
             <details class="-mt-1.5 text-xs text-stone-500">
@@ -806,12 +838,31 @@
       <div id="lexiconGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
+    <!-- 節ごとの私訳と研究メモの一覧 -->
+    <section id="viewNotes" class="hidden">
+      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-2">
+        <h2 class="text-base font-bold text-stone-900">私訳・研究メモ（節ごと）</h2>
+        <p class="text-xs text-stone-500">節の番号を押すと、その節を開きます。単語につけたメモは「単語帳・メモ」にあります。</p>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="notesFilter" class="rounded-lg border border-stone-300 bg-stone-50 px-2 py-1.5 text-sm">
+            <option value="all">私訳と研究メモ</option>
+            <option value="myTr">私訳だけ</option>
+            <option value="memo">研究メモだけ</option>
+          </select>
+          <button id="notesCopyBtn" type="button" class="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 font-medium text-stone-700">テキストをクリップボードにコピー</button>
+          <button id="notesLoginBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-white border border-stone-300 font-semibold text-stone-800">Googleでログイン</button>
+          <span id="notesSyncStatus" class="text-stone-500"></span>
+        </div>
+      </div>
+      <div id="notesList"></div>
+    </section>
+
     <!-- VIEW 3: SAVED WORDLIST & STUDY NOTES -->
     <section id="viewSaved" class="hidden space-y-4">
       <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-stone-900">保存した原典単語帳・研究メモ</h2>
-          <p class="text-xs text-stone-500">この端末に自動保存されます。Googleでログインすると、どの端末からでも同じ単語帳と私訳を入力・確認できます。クリックすると該当する節と詳細を開きます。</p>
+          <p class="text-xs text-stone-500">この端末に自動保存されます。Googleでログインすると、どの端末からでも同じ単語帳・私訳・研究メモを入力・確認できます。クリックすると該当する節と詳細を開きます。</p>
           <div id="cloudSyncBox" class="mt-2 flex flex-wrap items-center gap-2 text-xs">
             <span id="cloudSyncStatus" class="text-stone-500">☁️ クラウド同期: 確認中…</span>
             <button id="cloudLoginBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:bg-stone-50 font-semibold text-stone-800 shadow-sm transition">
@@ -1903,91 +1954,198 @@
         .catch(() => {});
     }
 
-    // ===== 私訳（節ごと。書いた節だけ表示。Googleログイン中は端末間で同期） =====
-    // { "書:章:節": { x: 本文, t: 更新時刻 } }。消した節は x を空にして残し、他の端末にも削除を伝える
-    const MYTR_KEY = "logos_dabar_mytr_v1";
-    let _myTrEditKey = null, _myTrPosKey = null, _myTrDirty = false, _myTrTimer = null;
-    function loadMyTr() {
-      try { return JSON.parse(localStorage.getItem(MYTR_KEY) || "{}") || {}; } catch (e) { return {}; }
+    // ===== 私訳と研究メモ（節ごと。書いた節だけ表示。Googleログイン中は端末間で同期） =====
+    // 保存の形: { "書:章:節": { x: 本文, t: 更新時刻 } }。消した節は x を空にして残し、他の端末にも削除を伝える
+    // id は画面の部品の名前の頭(myTrBox, memoBox など)、prefix はクラウドの文書名の頭
+    const NOTE_KINDS = {
+      myTr: { storeKey: "logos_dabar_mytr_v1", prefix: "mytr_", label: "私訳", write: "✍️ 私訳を書く", edit: "✍️ 私訳を編集" },
+      memo: { storeKey: "logos_dabar_memo_v1", prefix: "memo_", label: "研究メモ", write: "📝 研究メモを書く", edit: "📝 研究メモを編集" }
+    };
+    const noteEl = (id, part) => document.getElementById(id + part);
+    function loadNotes(id) {
+      try { return JSON.parse(localStorage.getItem(NOTE_KINDS[id].storeKey) || "{}") || {}; } catch (e) { return {}; }
     }
-    function storeMyTr(all) {
-      try { localStorage.setItem(MYTR_KEY, JSON.stringify(all)); return true; }
-      catch (e) { showToast("私訳をこの端末に保存できませんでした"); return false; }
+    function storeNotes(id, all) {
+      try { localStorage.setItem(NOTE_KINDS[id].storeKey, JSON.stringify(all)); }
+      catch (e) { showToast(NOTE_KINDS[id].label + "をこの端末に保存できませんでした"); return false; }
+      updateNotesBadge();
+      return true;
     }
-    function commitMyTr() {
-      clearTimeout(_myTrTimer);
-      const area = document.getElementById("myTrArea");
-      if (!_myTrEditKey || !_myTrDirty || !area) return;
-      _myTrDirty = false;
+    function commitNote(id) {
+      const k = NOTE_KINDS[id];
+      clearTimeout(k.timer);
+      const area = noteEl(id, "Area");
+      if (!k.editKey || !k.dirty || !area) return;
+      k.dirty = false;
       const text = area.value.trim() ? area.value.replace(/\s+$/, "") : "";
-      const all = loadMyTr();
-      const old = all[_myTrEditKey];
+      const all = loadNotes(id);
+      const old = all[k.editKey];
       if ((old ? old.x : "") === text) return;
-      all[_myTrEditKey] = { x: text, t: Math.max(Date.now(), old ? old.t + 1 : 0) };
-      if (!storeMyTr(all)) return;
+      all[k.editKey] = { x: text, t: Math.max(Date.now(), old ? old.t + 1 : 0) };
+      if (!storeNotes(id, all)) return;
       const synced = window.LD_cloud && window.LD_cloud.signedIn();
-      document.getElementById("myTrStatus").textContent = synced
+      noteEl(id, "Status").textContent = synced
         ? "保存しました（Googleアカウントに同期）"
         : "この端末に保存しました（「単語帳・メモ」でGoogleログインすると同期します）";
-      if (window.LD_cloud) window.LD_cloud.pushMyTr();
+      if (window.LD_cloud) window.LD_cloud.pushNotes();
     }
-    function updateMyTr(items) {
-      const box = document.getElementById("myTrBox");
+    function updateNote(id, items) {
+      const k = NOTE_KINDS[id];
+      const box = noteEl(id, "Box");
       if (!box) return;
       const cur = items.find(it => it.current);
       const pos = cur && cur.pos;
       const key = pos && pos.code ? `${pos.code}:${pos.c}:${pos.v}` : null;
-      _myTrPosKey = key;
-      if (_myTrEditKey && _myTrEditKey !== key) { commitMyTr(); _myTrEditKey = null; }
-      const rec = key && loadMyTr()[key];
+      k.posKey = key;
+      if (k.editKey && k.editKey !== key) { commitNote(id); k.editKey = null; }
+      const rec = key && loadNotes(id)[key];
       const text = rec ? rec.x : "";
-      const editing = !!key && _myTrEditKey === key;
-      const openBtn = document.getElementById("myTrOpenBtn");
+      const editing = !!key && k.editKey === key;
+      const openBtn = noteEl(id, "OpenBtn");
       openBtn.classList.toggle("hidden", !key);
-      openBtn.textContent = text ? "✍️ 私訳を編集" : "✍️ 私訳を書く";
+      openBtn.textContent = text ? k.edit : k.write;
       box.classList.toggle("hidden", !editing && !text);
-      const view = document.getElementById("myTrView");
+      const view = noteEl(id, "View");
       view.textContent = text;
       view.classList.toggle("hidden", editing);
-      document.getElementById("myTrEditBtn").classList.toggle("hidden", editing);
-      document.getElementById("myTrEditor").classList.toggle("hidden", !editing);
-      const area = document.getElementById("myTrArea");
-      if (editing && !_myTrDirty && document.activeElement !== area && area.value !== text) area.value = text;
+      noteEl(id, "EditBtn").classList.toggle("hidden", editing);
+      noteEl(id, "Editor").classList.toggle("hidden", !editing);
+      const area = noteEl(id, "Area");
+      if (editing && !k.dirty && document.activeElement !== area && area.value !== text) area.value = text;
     }
-    function openMyTrEditor() {
-      if (!_myTrPosKey) return;
-      _myTrEditKey = _myTrPosKey;
-      _myTrDirty = false;
-      const rec = loadMyTr()[_myTrEditKey];
-      const area = document.getElementById("myTrArea");
+    function updateVerseNotes(items) {
+      Object.keys(NOTE_KINDS).forEach(id => updateNote(id, items));
+    }
+    function openNoteEditor(id) {
+      const k = NOTE_KINDS[id];
+      if (!k.posKey) return;
+      k.editKey = k.posKey;
+      k.dirty = false;
+      const rec = loadNotes(id)[k.editKey];
+      const area = noteEl(id, "Area");
       area.value = rec ? rec.x : "";
-      document.getElementById("myTrStatus").textContent = "入力すると自動で保存します";
-      updateMyTr([{ current: true, pos: currentFullPos() }]);
+      noteEl(id, "Status").textContent = "入力すると自動で保存します";
+      updateNote(id, [{ current: true, pos: currentFullPos() }]);
       autoGrowTextarea(area);
       area.focus();
       area.scrollIntoView({ block: "nearest" });
     }
-    function closeMyTrEditor() {
-      commitMyTr();
-      _myTrEditKey = null;
-      updateMyTr([{ current: true, pos: currentFullPos() }]);
+    function closeNoteEditor(id) {
+      commitNote(id);
+      NOTE_KINDS[id].editKey = null;
+      updateNote(id, [{ current: true, pos: currentFullPos() }]);
     }
-    function setupMyTr() {
-      const area = document.getElementById("myTrArea");
-      if (!area) return;
-      area._commit = commitMyTr;
-      area.addEventListener("input", () => {
-        _myTrDirty = true;
-        clearTimeout(_myTrTimer);
-        _myTrTimer = setTimeout(commitMyTr, 1000);
+
+    // ----- 「私訳・メモ」一覧 -----
+    // 私訳か研究メモがある節を、聖書の書の順に並べる
+    function collectNotes(filter) {
+      const rows = {};
+      Object.keys(NOTE_KINDS).forEach(id => {
+        if (filter && filter !== "all" && filter !== id) return;
+        const all = loadNotes(id);
+        Object.keys(all).forEach(key => {
+          if (!all[key].x) return;
+          const [code, c, v] = key.split(":");
+          const row = rows[key] || (rows[key] = { code, c: +c, v: +v });
+          row[id] = all[key].x;
+        });
       });
-      area.addEventListener("blur", commitMyTr);
-      document.getElementById("myTrOpenBtn").addEventListener("click", openMyTrEditor);
-      document.getElementById("myTrEditBtn").addEventListener("click", openMyTrEditor);
-      document.getElementById("myTrCloseBtn").addEventListener("click", closeMyTrEditor);
+      const order = new Map((LD_BIBLE.index || []).map((b, i) => [b.code, i]));
+      return Object.values(rows).sort((a, b) =>
+        (order.get(a.code) - order.get(b.code)) || a.c - b.c || a.v - b.v);
     }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupMyTr);
-    else setupMyTr();
+    function noteRefLabel(row) {
+      const meta = bibleBookMeta(row.code);
+      return meta ? fullRefLabel(meta, row.c, row.v) : `${row.code} ${row.c}:${row.v}`;
+    }
+    function updateNotesBadge() {
+      const badge = document.getElementById("notesCountBadge");
+      if (badge) badge.textContent = collectNotes().length;
+    }
+    function updateNotesCloud() {
+      const login = document.getElementById("notesLoginBtn");
+      const status = document.getElementById("notesSyncStatus");
+      if (!login || !status) return;
+      const signed = !!(window.LD_cloud && window.LD_cloud.signedIn());
+      const canLogin = !signed && !!(window.LD_cloud && window.LD_cloud.canLogin());
+      login.classList.toggle("hidden", !canLogin);
+      status.textContent = signed ? "☁️ Googleアカウントに同期しています" : "この端末に保存しています";
+    }
+    function renderNotesView() {
+      const list = document.getElementById("notesList");
+      if (!list) return;
+      updateNotesCloud();
+      updateNotesBadge();
+      const filter = document.getElementById("notesFilter").value;
+      const rows = collectNotes(filter);
+      list.textContent = "";
+      const add = (parent, tag, cls, text) => {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined) node.textContent = text;
+        parent.appendChild(node);
+        return node;
+      };
+      if (!rows.length) {
+        add(list, "p", "text-sm text-stone-500 p-4", "まだありません。節を開いて「私訳を書く」「研究メモを書く」を押すと、ここに並びます。");
+        return;
+      }
+      let book = null;
+      rows.forEach(row => {
+        if (row.code !== book) {
+          book = row.code;
+          const meta = bibleBookMeta(book);
+          add(list, "h3", "ld-note-book", meta ? meta.name : book);
+        }
+        const card = add(list, "div", "ld-note-card");
+        const ref = add(card, "button", "ld-note-ref", noteRefLabel(row));
+        ref.type = "button";
+        ref.addEventListener("click", () => {
+          switchTab("reader");
+          openFullVerse(row.code, row.c, row.v).then(() => window.scrollTo(0, 0));
+        });
+        Object.keys(NOTE_KINDS).forEach(id => {
+          if (!row[id]) return;
+          const part = add(card, "div", "ld-note-part " + id);
+          add(part, "div", "text-[11px] font-semibold text-stone-500", NOTE_KINDS[id].label);
+          add(part, "div", "ld-note-text serif-jp text-sm sm:text-base text-stone-800", row[id]);
+        });
+      });
+    }
+    function copyNotes() {
+      const rows = collectNotes(document.getElementById("notesFilter").value);
+      if (!rows.length) return showToast("コピーする私訳・研究メモがありません");
+      const text = rows.map(row => [noteRefLabel(row)]
+        .concat(Object.keys(NOTE_KINDS).filter(id => row[id]).map(id => `【${NOTE_KINDS[id].label}】\n${row[id]}`))
+        .join("\n")).join("\n\n");
+      navigator.clipboard.writeText(text)
+        .then(() => showToast(rows.length + "節分をコピーしました"))
+        .catch(() => showToast("コピーできませんでした"));
+    }
+    function setupVerseNotes() {
+      Object.keys(NOTE_KINDS).forEach(id => {
+        const area = noteEl(id, "Area");
+        if (!area) return;
+        const k = NOTE_KINDS[id];
+        area._commit = () => commitNote(id);
+        area.addEventListener("input", () => {
+          k.dirty = true;
+          clearTimeout(k.timer);
+          k.timer = setTimeout(() => commitNote(id), 1000);
+        });
+        area.addEventListener("blur", () => commitNote(id));
+        noteEl(id, "OpenBtn").addEventListener("click", () => openNoteEditor(id));
+        noteEl(id, "EditBtn").addEventListener("click", () => openNoteEditor(id));
+        noteEl(id, "CloseBtn").addEventListener("click", () => closeNoteEditor(id));
+      });
+      document.getElementById("tabBtnNotes").addEventListener("click", () => switchTab("notes"));
+      document.getElementById("notesFilter").addEventListener("change", renderNotesView);
+      document.getElementById("notesCopyBtn").addEventListener("click", copyNotes);
+      document.getElementById("notesLoginBtn").addEventListener("click", () => document.getElementById("cloudLoginBtn").click());
+      updateNotesBadge();
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupVerseNotes);
+    else setupVerseNotes();
 
     // ===== 英訳（Berean Standard Bible・パブリックドメイン） =====
     const SHOW_EN_KEY = "logos_dabar_show_en";
@@ -2752,7 +2910,7 @@
       });
 
       updateLiteral(items);
-      updateMyTr(items);
+      updateVerseNotes(items);
       updateEnglish(items);
 
       const rawQuery = document.getElementById("quickFilterInput").value.trim();
@@ -3478,6 +3636,11 @@
       if (introSec) introSec.classList.toggle("hidden", tabName !== "intro");
       if (btnIntro) btnIntro.className = tabName === "intro" ? activeClass : inactiveClass;
       if (tabName === "intro" && typeof renderIntroView === "function") renderIntroView();
+      const notesSec = document.getElementById("viewNotes");
+      const btnNotes = document.getElementById("tabBtnNotes");
+      if (notesSec) notesSec.classList.toggle("hidden", tabName !== "notes");
+      if (btnNotes) btnNotes.className = tabName === "notes" ? activeClass : inactiveClass;
+      if (tabName === "notes") renderNotesView();
       requestAnimationFrame(() => document.querySelectorAll(".ld-autogrow").forEach(autoGrowTextarea));
     }
 
@@ -5903,47 +6066,60 @@
         return JSON.stringify(v === undefined ? null : v);
       }
 
-      // 私訳: 節ごとに更新時刻の新しい方を採用する
-      var myTrUnsub = null, myTrRemote = {}, myTrSent = {}, myTrReady = false;
-      function myTrCol() { return db.collection("users").doc(user.uid).collection("logosDabar"); }
-      function syncMyTr() {
-        if (!user || !myTrReady) return;
-        commitTypingNote();
-        var local = loadMyTr(), changed = false, out = {};
-        Object.keys(myTrRemote).forEach(function (k) {
-          var r = myTrRemote[k], l = local[k];
-          if (!l || r.t > l.t) { local[k] = r; changed = true; }
-        });
-        Object.keys(local).forEach(function (k) {
-          var l = local[k], r = myTrRemote[k];
-          if ((r && r.t >= l.t) || myTrSent[k] === l.t) return;
-          myTrSent[k] = l.t; // 保存が拒否されたときに同じ内容を送り続けない
-          var code = k.split(":")[0];
-          (out[code] = out[code] || {})[k] = l;
-        });
-        if (changed && storeMyTr(local)) {
-          if (isTypingNote()) pendingRender = true;
-          else { try { renderCurrentVerse(); } catch (e) {} }
-        }
-        Object.keys(out).forEach(function (code) {
-          myTrCol().doc("mytr_" + code).set({ v: out[code] }, { merge: true })
-            .catch(function (e) { setStatus("☁️ 私訳の保存に失敗しました: " + errText(e)); });
-        });
+      // 私訳と研究メモ: 節ごとに更新時刻の新しい方を採用する
+      var notesUnsub = null, notesRemote = {}, notesSent = {}, notesReady = false;
+      function notesCol() { return db.collection("users").doc(user.uid).collection("logosDabar"); }
+      function refreshNotes() {
+        if (isTypingNote()) { pendingRender = true; return; }
+        try { renderCurrentVerse(); } catch (e) {}
+        var sec = document.getElementById("viewNotes");
+        if (sec && !sec.classList.contains("hidden")) { try { renderNotesView(); } catch (e) {} }
       }
-      function startMyTrSync() {
-        myTrRemote = {}; myTrSent = {}; myTrReady = false;
-        myTrUnsub = myTrCol().onSnapshot({ includeMetadataChanges: true }, function (qs) {
+      function syncNotes() {
+        if (!user || !notesReady) return;
+        commitTypingNote();
+        var changed = false;
+        Object.keys(NOTE_KINDS).forEach(function (id) {
+          var kind = NOTE_KINDS[id], local = loadNotes(id), remote = notesRemote[id] || {}, got = false, out = {};
+          Object.keys(remote).forEach(function (k) {
+            var r = remote[k], l = local[k];
+            if (!l || r.t > l.t) { local[k] = r; got = true; }
+          });
+          Object.keys(local).forEach(function (k) {
+            var l = local[k], r = remote[k];
+            if ((r && r.t >= l.t) || notesSent[id + " " + k] === l.t) return;
+            notesSent[id + " " + k] = l.t; // 保存が拒否されたときに同じ内容を送り続けない
+            var code = k.split(":")[0];
+            (out[code] = out[code] || {})[k] = l;
+          });
+          if (got && storeNotes(id, local)) changed = true;
+          Object.keys(out).forEach(function (code) {
+            notesCol().doc(kind.prefix + code).set({ v: out[code] }, { merge: true })
+              .catch(function (e) { setStatus("☁️ " + kind.label + "の保存に失敗しました: " + errText(e)); });
+          });
+        });
+        if (changed) refreshNotes();
+      }
+      function startNotesSync() {
+        notesRemote = {}; notesSent = {}; notesReady = false;
+        notesUnsub = notesCol().onSnapshot({ includeMetadataChanges: true }, function (qs) {
           var all = {};
-          qs.forEach(function (d) { if (d.id.indexOf("mytr_") === 0) Object.assign(all, d.data().v || {}); });
-          myTrRemote = all;
-          if (!qs.metadata.fromCache) myTrReady = true; // サーバーの内容を見てから送る
-          try { syncMyTr(); } catch (e) { setStatus("☁️ 私訳の同期に失敗しました: " + errText(e)); }
-        }, function (e) { setStatus("☁️ 私訳の読み込みに失敗しました: " + errText(e)); });
+          Object.keys(NOTE_KINDS).forEach(function (id) { all[id] = {}; });
+          qs.forEach(function (d) {
+            Object.keys(NOTE_KINDS).forEach(function (id) {
+              if (d.id.indexOf(NOTE_KINDS[id].prefix) === 0) Object.assign(all[id], d.data().v || {});
+            });
+          });
+          notesRemote = all;
+          if (!qs.metadata.fromCache) notesReady = true; // サーバーの内容を見てから送る
+          try { syncNotes(); } catch (e) { setStatus("☁️ 私訳・研究メモの同期に失敗しました: " + errText(e)); }
+        }, function (e) { setStatus("☁️ 私訳・研究メモの読み込みに失敗しました: " + errText(e)); });
       }
 
       window.LD_cloud = {
         signedIn: function () { return !!user; },
-        pushMyTr: function () { syncMyTr(); },
+        canLogin: function () { return !!auth; },
+        pushNotes: function () { syncNotes(); },
         // アプリを閉じる・切り替えるときに、送信待ちの変更をすぐ送る
         flush: function () {
           if (!pushTimer || !user || !ready) return;
@@ -5999,12 +6175,13 @@
             auth.getRedirectResult().catch(function (e) { setStatus("☁️ ログインに失敗しました: " + (e.code || e.message)); });
             auth.onAuthStateChanged(function (u) {
               if (unsub) { unsub(); unsub = null; }
-              if (myTrUnsub) { myTrUnsub(); myTrUnsub = null; myTrReady = false; }
+              if (notesUnsub) { notesUnsub(); notesUnsub = null; notesReady = false; }
               user = u;
               show(loginBtn, !u); show(logoutBtn, !!u); show(syncNowBtn, !!u);
               updateInfo();
-              if (u) { startUserSync(); startMyTrSync(); }
+              if (u) { startUserSync(); startNotesSync(); }
               else { ready = false; setStatus("☁️ Googleでログインすると、どの端末からでも同じ単語帳を使えます"); }
+              updateNotesCloud();
             });
           })
           .catch(function () { setStatus("☁️ オフラインのためクラウド同期を開始できません（端末内には保存されます）"); });
@@ -6027,8 +6204,8 @@
         if (!user) return;
         document.querySelectorAll(".ld-autogrow").forEach(function (el) { if (typeof el._commit === "function") el._commit(); });
         setStatus("☁️ 同期中…");
-        myTrSent = {};
-        syncMyTr();
+        notesSent = {};
+        syncNotes();
         withTimeout(docRef().get({ source: "server" }), 20000, "クラウドからの読み込み").then(function (snap) {
           ready = true;
           return syncWith(snap.exists ? snap.data() : null, true);
@@ -6211,7 +6388,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '169f333b52ae';
+  window.LD_APP_VERSION = '6424fcbd138b';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
