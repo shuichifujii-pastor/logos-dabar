@@ -846,14 +846,10 @@
     <section id="viewFathers" class="hidden space-y-3">
       <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-2">
         <h2 class="text-base font-bold text-stone-900">初代教父著書</h2>
-        <p class="text-xs text-stone-500">章を押すと、聖書と同じ画面で、ギリシア語原典・単語の解析・句ごとの訳・直訳・日本語訳を表示します。私訳と研究メモも書けます。</p>
+        <p class="text-xs text-stone-500">書名を押して章を選ぶと、聖書と同じ画面で、ギリシア語原典・単語の解析・句ごとの訳・直訳・日本語訳を表示します。私訳と研究メモも書けます。</p>
       </div>
-      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-2">
-        <h3 class="text-base font-bold text-stone-900">ディダケー（十二使徒の教訓）</h3>
-        <p class="text-xs text-stone-500">1世紀末〜2世紀初めごろ。全16章。洗礼・断食・聖餐などについての、初代教会の手引きです。</p>
-        <div id="fathersDidChapters" class="flex flex-col"></div>
-        <p class="text-[11px] text-stone-400">原文: First1KGreek（CC BY-SA 4.0）／語の解析: GLAUx（CC BY-SA 4.0）による自動解析。日本語訳・直訳・章の題はこのアプリで新しく作ったもので、未校正です。引用の際は原典や刊行訳と照合してください。</p>
-      </div>
+      <div id="fathersList" class="space-y-2"></div>
+      <p class="text-[11px] text-stone-400">原文: First1KGreek（バルナバは Perseus、ヘルマスは jtauber 版。CC BY-SA 4.0）／語の解析: GLAUx（CC BY-SA 4.0）による自動解析。日本語訳・直訳・章の題はこのアプリで新しく作ったもので、未校正です。引用の際は原典や刊行訳と照合してください。</p>
     </section>
 
     <!-- 節ごとの私訳と研究メモの一覧 -->
@@ -2057,19 +2053,64 @@
     // ----- 「初代教父著書」の目次 -----
     const DIDACHE_CHAPTERS = ["二つの道・命の道", "第二の戒め", "情欲と偶像礼拝を避ける", "教会の中の生き方", "死の道", "教えを守る・食物", "洗礼", "断食と主の祈り",
       "聖餐の感謝の祈り", "食後の感謝の祈り", "使徒と預言者", "旅人の受け入れ", "預言者への初物", "主の日の集まり", "監督と執事", "終末への備え"];
+    // [見出し, 説明, [[書コード, 小見出し]]]
+    const FATHER_WORKS = [
+      ["ディダケー（十二使徒の教訓）", "1世紀末〜2世紀初めごろ。洗礼・断食・聖餐などについての、初代教会の手引きです。", [["did", ""]]],
+      ["クレメンスの第一の手紙", "1世紀末ごろ。ローマの教会からコリントの教会へ、争いを収めるように勧めます。", [["1cl", ""]]],
+      ["クレメンスの第二の手紙", "2世紀前半ごろ。実際は手紙ではなく説教で、著者は分かっていません。", [["2cl", ""]]],
+      ["イグナティオスの手紙（7通）", "2世紀初めごろ。アンティオケアの監督が、殉教のためにローマへ送られる途中で書きました。", [["ige", "エペソ"], ["igm", "マグネシア"], ["igt", "トラレス"], ["igr", "ローマ"], ["igph", "フィラデルフィア"], ["igs", "スミルナ"], ["igp", "ポリュカルポス"]]],
+      ["ポリュカルポスの手紙", "2世紀前半ごろ。ピリピの教会への手紙です。10〜12章と14章はギリシア語本文が残っていない（ラテン語訳のみ）ため、入っていません。", [["pol", ""]]],
+      ["バルナバの手紙", "1世紀末〜2世紀前半ごろ。旧約聖書の読み方と「二つの道」を説きます。", [["brn", ""]]],
+      ["ヘルマスの牧者", "2世紀前半ごろ。幻・戒め・たとえの三部からなります。たとえの終わりの部分はギリシア語本文が一部しか残っていません。", [["hmv", "幻"], ["hmm", "戒め"], ["hms", "たとえ"]]]
+    ];
+    function openFatherChapter(code, c) {
+      switchTab("reader");
+      openFullVerse(code, c, 1).then(() => window.scrollTo(0, 0));
+    }
     function renderFathersView() {
-      const list = document.getElementById("fathersDidChapters");
+      const list = document.getElementById("fathersList");
       if (!list || list.childElementCount) return;
-      DIDACHE_CHAPTERS.forEach((title, i) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "text-left py-1.5 border-b border-stone-200 text-sm text-stone-800";
-        b.textContent = `第${i + 1}章　${title}`;
-        b.addEventListener("click", () => {
-          switchTab("reader");
-          openFullVerse("did", i + 1, 1).then(() => window.scrollTo(0, 0));
+      loadBibleScript("index", "bible/books.js").then(() => {
+        if (list.childElementCount) return;
+        FATHER_WORKS.forEach(([title, note, parts]) => {
+          const box = document.createElement("details");
+          box.className = "bg-white rounded-xl border border-stone-200 px-4 py-3 shadow-sm";
+          const head = document.createElement("summary");
+          head.className = "text-base font-bold text-stone-900 cursor-pointer";
+          head.textContent = title;
+          const desc = document.createElement("p");
+          desc.className = "text-xs text-stone-500 mt-2";
+          desc.textContent = note;
+          box.append(head, desc);
+          parts.forEach(([code, sub]) => {
+            const meta = bibleBookMeta(code);
+            if (!meta) return;
+            if (sub) {
+              const h = document.createElement("h4");
+              h.className = "text-sm font-bold text-stone-700 mt-2";
+              h.textContent = sub;
+              box.appendChild(h);
+            }
+            const grid = document.createElement("div");
+            grid.className = code === "did" ? "flex flex-col mt-1" : "grid grid-cols-6 sm:grid-cols-10 gap-1 mt-1";
+            meta.chapters.forEach(([c]) => {
+              const b = document.createElement("button");
+              b.type = "button";
+              if (code === "did") {
+                b.className = "text-left py-1.5 border-b border-stone-200 text-sm text-stone-800";
+                b.textContent = `第${c}章　${DIDACHE_CHAPTERS[c - 1]}`;
+              } else {
+                b.className = "py-1.5 rounded border border-stone-200 text-sm text-stone-800";
+                b.textContent = c === 0 ? "序" : c;
+              }
+              b.setAttribute("aria-label", `${meta.name} ${chapterLabel(code, c)}`);
+              b.addEventListener("click", () => openFatherChapter(code, c));
+              grid.appendChild(b);
+            });
+            box.appendChild(grid);
+          });
+          list.appendChild(box);
         });
-        list.appendChild(b);
       });
     }
 
@@ -2483,7 +2524,7 @@
     }
 
     // ===== 句ごとの表示（単語のつながりを踏まえた解析と訳。用意できた書だけ） =====
-    const PHRASE_BOOKS = new Set(["did", "1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "exo", "lev", "num", "deut", "josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth", "job", "ps", "prov", "eccl", "song", "isa", "jer", "lam", "ezek", "dan", "hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal", "tob", "jdt", "1ma", "2ma", "wis", "bar", "epj", "sir", "estg", "pra", "sus", "bel"]);
+    const PHRASE_BOOKS = new Set(["did", "1cl", "2cl", "ige", "igm", "igt", "igr", "igph", "igs", "igp", "pol", "brn", "hmv", "hmm", "hms", "1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "exo", "lev", "num", "deut", "josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth", "job", "ps", "prov", "eccl", "song", "isa", "jer", "lam", "ezek", "dan", "hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal", "tob", "jdt", "1ma", "2ma", "wis", "bar", "epj", "sir", "estg", "pra", "sus", "bel"]);
     const _phrTried = new Set();
     // この節の句のデータ。データがないときは null
     function phrasesFor(pos) {
@@ -2897,10 +2938,11 @@
       ["rom", "1cor", "2cor", "gal", "eph", "phil", "col", "1th", "2th", "1tim", "2tim", "tit", "phm"],
       ["heb", "jas", "1pet", "2pet", "jude"],
       ["tob", "jdt", "estg", "1ma", "2ma", "wis", "sir", "bar", "epj", "pra", "sus", "bel"],
-      ["did"]
+      ["did", "1cl", "2cl", "ige", "igm", "igt", "igr", "igph", "igs", "igp", "pol", "brn", "hmv", "hmm", "hms"]
     ];
     const USAGE_SHORT = {
-      "did": "ディダ",
+      "did": "ディダ", "1cl": "1クレ", "2cl": "2クレ", "ige": "イグ・エペ", "igm": "イグ・マグ", "igt": "イグ・トラ", "igr": "イグ・ロマ",
+      "igph": "イグ・フィラ", "igs": "イグ・スミ", "igp": "イグ・ポリュ", "pol": "ポリュ", "brn": "バルナバ", "hmv": "牧者・幻", "hmm": "牧者・戒め", "hms": "牧者・たとえ",
       "1sam": "サム上", "2sam": "サム下", "1kgs": "王上", "2kgs": "王下", "1chr": "代上", "2chr": "代下",
       "1cor": "1コリ", "2cor": "2コリ", "1th": "1テサ", "2th": "2テサ", "1tim": "1テモ", "2tim": "2テモ",
       "1pet": "1ペテ", "2pet": "2ペテ", "1jn": "1ヨハ", "2jn": "2ヨハ", "3jn": "3ヨハ", "jude": "ユダ",
@@ -3899,7 +3941,14 @@
     }
 
     // エステル記(ギリシア語)の節番号は 節×100+字母の順（101 → 1α）
+    // ヘルマスの牧者は「章.節」(1304 → 13.4)
+    const HERMAS_PART = { hmv: "幻", hmm: "戒め", hms: "たとえ" };
+    function chapterLabel(code, c) {
+      return c === 0 ? "序文" : HERMAS_PART[code] ? `${HERMAS_PART[code]}${c}` : `${c}章`;
+    }
+
     function verseNo(code, v) {
+      if (HERMAS_PART[code]) return `${Math.floor(v / 100)}.${v % 100}`;
       return code === "estg" ? Math.floor(v / 100) + (v % 100 ? "αβγδεζηθικλμνξοπρστυφχψω"[v % 100 - 1] : "") : v;
     }
 
@@ -4437,7 +4486,7 @@
       const isPF = meta.t === "PF";
       if (isPF) {
         notes.length = 0;
-        notes.push("原文: ギリシア語（First1KGreek、CC BY-SA 4.0）。語の解析: GLAUx（CC BY-SA 4.0、github.com/alekkeersmaekers/glaux）による自動解析で、誤りを含むことがあります。句ごとの訳・直訳・日本語訳は独自で未校正（このデータは CC BY-SA 4.0）。");
+        notes.push(`原文: ギリシア語（${code === "brn" ? "Perseus" : HERMAS_PART[code] ? "jtauber 版" : "First1KGreek"}、CC BY-SA 4.0）。語の解析: GLAUx（CC BY-SA 4.0、github.com/alekkeersmaekers/glaux）による自動解析で、誤りを含むことがあります。句ごとの訳・直訳・日本語訳は独自で未校正（このデータは CC BY-SA 4.0）。`);
       }
       if (row[4]) notes.push("この節はネストレ・アーラント本文にはないため、公認本文（TR）の語を表示しています。");
       if (!row[2] && !isDC && !isPF) notes.push("口語訳ではこの節は前後の節に含まれています。");
@@ -4521,7 +4570,7 @@
       bookSel.value = code;
       const chapter = meta.chapters.find(ch => ch[0] === c) || meta.chapters[0];
       if (chSel.dataset.key !== code) {
-        fillSelect(chSel, meta.chapters.map(ch => [ch[0], ch[0] === 0 ? "序文" : `${ch[0]}章`]));
+        fillSelect(chSel, meta.chapters.map(ch => [ch[0], chapterLabel(code, ch[0])]));
         chSel.dataset.key = code;
       }
       chSel.value = chapter[0];
@@ -4575,10 +4624,10 @@
       }
       const order = LD_BIBLE.index.findIndex(b => b.code === code);
       const next = LD_BIBLE.index[(order + delta + LD_BIBLE.index.length) % LD_BIBLE.index.length];
-      ensureBibleBook(next.code).then(() => {
+      return ensureBibleBook(next.code).then(() => {
         const rows = LD_BIBLE.books.get(next.code).rows;
         const r = delta > 0 ? rows[0] : rows[rows.length - 1];
-        openFullVerse(next.code, r[0], r[1]);
+        return openFullVerse(next.code, r[0], r[1]);
       }).catch(() => {});
     }
 
@@ -4623,12 +4672,49 @@
       });
     }
 
+    // スワイプで節を移るとき、読んでいた欄（直訳・日本語訳）を画面の同じ高さに保つ
+    let _anchorTimers = [];
+    function cancelReadingAnchor() {
+      _anchorTimers.forEach(clearTimeout);
+      _anchorTimers = [];
+    }
+    function readingAnchor() {
+      const head = document.querySelector("header");
+      const headH = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+      const blocks = [
+        () => document.getElementById("verseLiteralBox"),
+        () => document.getElementById("verseJapaneseText").parentElement
+      ];
+      for (const get of blocks) {
+        const el = get();
+        if (!el || el.classList.contains("hidden")) continue;
+        const r = el.getBoundingClientRect();
+        // 画面の上寄り6割に欄の頭がある（または読み進めて欄の途中にいる）ときだけ
+        if (r.top < window.innerHeight * 0.6 && r.bottom > headH + 40) {
+          return { get, top: Math.max(r.top, headH + 8) };
+        }
+      }
+      return null;
+    }
+    function restoreReadingAnchor(anchor) {
+      if (!anchor) return;
+      const apply = () => {
+        const el = anchor.get();
+        if (!el || el.classList.contains("hidden")) return;
+        window.scrollBy(0, el.getBoundingClientRect().top - anchor.top);
+      };
+      apply();
+      // 直訳や句の解析があとから読み込まれる場合に備えて合わせ直す
+      _anchorTimers = [150, 500, 1100].map(ms => setTimeout(apply, ms));
+    }
+
     // スマホのスワイプで節を移動する（左へ: 次の節 ／ 右へ: 前の節）
     function initVerseSwipe() {
       let start = null;
       const skip = "header, input, select, textarea, #wordPopover, #toastBanner, .leaflet-container";
       document.addEventListener("touchstart", (ev) => {
         start = null;
+        cancelReadingAnchor(); // 指で触れたら、位置の自動調整はやめる
         const t = ev.touches[0];
         const reader = document.getElementById("viewReader");
         if (ev.touches.length !== 1 || !reader || reader.classList.contains("hidden")) return;
@@ -4649,7 +4735,9 @@
         if (took > 800 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
         if (String(window.getSelection())) return;
         hideWordPopover();
-        stepVerse(dx > 0 ? -1 : 1);
+        const anchor = readingAnchor();
+        const moved = stepVerse(dx > 0 ? -1 : 1);
+        if (moved) moved.then(() => restoreReadingAnchor(anchor));
       }, { passive: true });
     }
 
@@ -6575,7 +6663,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'b6e694989f43';
+  window.LD_APP_VERSION = '5b63951b5b3a';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
