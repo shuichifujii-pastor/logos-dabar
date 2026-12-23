@@ -4,7 +4,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Logos & Dabar — 聖書原典（ヘブライ語・ギリシア語）語彙解析アプリ</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17" defer onload="tailwind.config={theme:{extend:{colors:{'stone':{'50':'#f7f5f1','100':'#efece6','200':'#e2ddd4','300':'#cdc7bc','400':'#a29d94','500':'#75716b','600':'#56534f','700':'#3d3f49','800':'#2a2d37','900':'#1e212b','950':'#12141b'},'amber':{'50':'#f8f5ee','100':'#f0e9da','200':'#e3d7bd','300':'#d5c29b','400':'#c0a874','500':'#a58a58','600':'#8a7045','700':'#725c39','800':'#5a492f','900':'#463a27','950':'#2a2216'},'sky':{'50':'#f2f4f6','100':'#e4eaef','200':'#ccd8e1','300':'#adc1d0','400':'#86a2b7','500':'#67859c','600':'#516d84','700':'#425a6e','800':'#35485a','900':'#2a3947','950':'#1a242e'},'emerald':{'50':'#f2f4f0','100':'#e4e9e0','200':'#cdd8c8','300':'#b0c1aa','400':'#8aa283','500':'#6c8766','600':'#57704f','700':'#485d42','800':'#3b4b37','900':'#303d2d','950':'#1b231a'},'red':{'50':'#f9f1ef','100':'#f1dfdc','200':'#e6c6c1','300':'#dba89f','400':'#dd978b','500':'#bc665b','600':'#a2514a','700':'#87433d','800':'#6f3833','900':'#5c302c','950':'#341a18'}}}}}"></script>
+  <script>
+    // 起動が止まったときに、どこで止まったかを画面に出す
+    (function () {
+      var errs = [];
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        errs.push(t && t !== window ? '読み込み失敗: ' + (t.src || t.href) : (e.message || 'エラー') + ' (' + (e.lineno || '?') + '行)');
+      }, true);
+      setTimeout(function () {
+        var title = document.getElementById('verseTitle');
+        if (title && title.textContent.indexOf('読み込み中') < 0) return;
+        var got = window.performance ? performance.getEntriesByType('resource').map(function (r) { return r.name.split('/').pop(); }) : [];
+        var box = document.createElement('div');
+        box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#fff;color:#000;border:2px solid #a2514a;padding:10px;font-size:14px;white-space:pre-wrap;word-break:break-all;max-height:60vh;overflow:auto';
+        box.textContent = '読み込みが止まっています。この画面を写真に撮ってお知らせください。\n状態: ' + document.readyState
+          + (title ? '' : ' / 画面の本体が未表示')
+          + '\n読み込めたもの: ' + (got.join(', ') || 'なし')
+          + '\nエラー: ' + (errs.join(' | ') || 'なし')
+          + '\n' + navigator.userAgent;
+        (document.body || document.documentElement).appendChild(box);
+      }, 20000);
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com/3.4.17" async onload="tailwind.config={theme:{extend:{colors:{'stone':{'50':'#f7f5f1','100':'#efece6','200':'#e2ddd4','300':'#cdc7bc','400':'#a29d94','500':'#75716b','600':'#56534f','700':'#3d3f49','800':'#2a2d37','900':'#1e212b','950':'#12141b'},'amber':{'50':'#f8f5ee','100':'#f0e9da','200':'#e3d7bd','300':'#d5c29b','400':'#c0a874','500':'#a58a58','600':'#8a7045','700':'#725c39','800':'#5a492f','900':'#463a27','950':'#2a2216'},'sky':{'50':'#f2f4f6','100':'#e4eaef','200':'#ccd8e1','300':'#adc1d0','400':'#86a2b7','500':'#67859c','600':'#516d84','700':'#425a6e','800':'#35485a','900':'#2a3947','950':'#1a242e'},'emerald':{'50':'#f2f4f0','100':'#e4e9e0','200':'#cdd8c8','300':'#b0c1aa','400':'#8aa283','500':'#6c8766','600':'#57704f','700':'#485d42','800':'#3b4b37','900':'#303d2d','950':'#1b231a'},'red':{'50':'#f9f1ef','100':'#f1dfdc','200':'#e6c6c1','300':'#dba89f','400':'#dd978b','500':'#bc665b','600':'#a2514a','700':'#87433d','800':'#6f3833','900':'#5c302c','950':'#341a18'}}}}}"></script>
   <style>
     /* Pre-compiled Tailwind 3.4 CSS Reset & Utilities for 0ms Instant Startup (No 400KB JS CDN Blocking) */
     *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e2ddd4; }
@@ -6796,7 +6819,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'af3df87d3875';
+  window.LD_APP_VERSION = '979c69811760';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
