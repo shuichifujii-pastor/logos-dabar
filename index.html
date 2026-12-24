@@ -594,7 +594,7 @@
               <summary>📖 注解</summary>
               <div class="ld-com-body">
                 <div id="verseComText" class="serif-jp"></div>
-                <div class="ld-com-note">AIが書いた注解です（未校閲）。次の資料と照合し、内容の一部を取り入れて要約しました: <a href="https://www.unfoldingword.org/" target="_blank" rel="noopener">unfoldingWord® Translation Notes</a>（CC BY-SA 4.0）、<a href="https://tyndaleopenresources.com/" target="_blank" rel="noopener">Tyndale Open Study Notes</a>（CC BY-SA 4.0）、カルヴァンの注解の英訳（『共観福音書注解』19世紀、『ヨハネ福音書注解』1847年、『ローマ書注解』1849年、『使徒行伝注解』1844年、『コリント書注解』1848年。パブリックドメイン）。各資料の著者・団体が内容を保証するものではありません。この注解は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a> で利用できます。</div>
+                <div class="ld-com-note">AIが書いた注解です（未校閲）。次の資料と照合し、内容の一部を取り入れて要約しました: <a href="https://www.unfoldingword.org/" target="_blank" rel="noopener">unfoldingWord® Translation Notes</a>（CC BY-SA 4.0）、<a href="https://tyndaleopenresources.com/" target="_blank" rel="noopener">Tyndale Open Study Notes</a>（CC BY-SA 4.0）、カルヴァンの注解の英訳（『共観福音書注解』19世紀、『ヨハネ福音書注解』1847年、『ローマ書注解』1849年、『使徒行伝注解』1844年、『コリント書注解』1848年、『ガラテヤ・エペソ書注解』1854年、『ピリピ・コロサイ書注解』1851年。パブリックドメイン）。各資料の著者・団体が内容を保証するものではありません。この注解は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a> で利用できます。</div>
               </div>
             </details>
 
@@ -2426,7 +2426,7 @@
     }
 
     // ===== 節ごとの注解（bible/com_<書>.js。元は tools/commentary_<書>.txt） =====
-    const COM_BOOKS = new Set(["mat", "mrk", "luk", "jhn", "act", "rom", "1cor", "2cor"]);
+    const COM_BOOKS = new Set(["mat", "mrk", "luk", "jhn", "act", "rom", "1cor", "2cor", "gal", "eph", "phil", "col"]);
     const COM_LABELS = ["この段落について", "語句と文法", "訳の分かれ目", "背景と文脈", "解釈の違い", "カルヴァンの注解から"];
     const COM_OPEN_KEY = "logos_dabar_com_open";
     const _comTried = new Set();
@@ -6885,7 +6885,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '715591425a49';
+  window.LD_APP_VERSION = '173dd6396f8d';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
