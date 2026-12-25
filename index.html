@@ -23,6 +23,22 @@
           + '\n読み込めたもの: ' + (got.join(', ') || 'なし')
           + '\nエラー: ' + (errs.join(' | ') || 'なし')
           + '\n' + navigator.userAgent;
+        // 保存した部品(キャッシュ)だけを捨てて開き直す。メモ・私訳・単語帳は別の場所(localStorage)にあり、消えない
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '部品を読み込み直す（メモや私訳は消えません）';
+        btn.style.cssText = 'display:block;width:100%;margin-top:10px;padding:12px;font-size:16px;font-weight:bold;color:#fff;background:#725c39;border:0;border-radius:8px';
+        btn.onclick = function () {
+          btn.disabled = true;
+          btn.textContent = '読み込み直しています…';
+          var go = function () { location.reload(); };
+          setTimeout(go, 5000);
+          var jobs = [];
+          try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+          try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
+          Promise.all(jobs).then(go, go);
+        };
+        box.appendChild(btn);
         (document.body || document.documentElement).appendChild(box);
       }, 20000);
     })();
@@ -4117,17 +4133,33 @@
     function loadBibleScript(key, src) {
       if (_bibleLoads.has(key)) return _bibleLoads.get(key);
       const p = new Promise((resolve, reject) => {
-        LD_BIBLE.waiters.set(key, resolve);
-        const s = document.createElement("script");
-        s.src = src;
-        s.async = true;
-        s.onerror = () => {
-          _bibleLoads.delete(key);
-          LD_BIBLE.waiters.delete(key);
-          s.remove();
-          reject(new Error(src));
+        // 失敗したときと、返事がないまま待たされたとき(iPadのSafariで起きる)は、
+        // 保存済みの部品を通さずに取り直す。先に届いたほうを使う
+        const WAITS = [8000, 20000];
+        let done = false, tries = 0, open = 0, timer = 0;
+        LD_BIBLE.waiters.set(key, () => { done = true; clearTimeout(timer); resolve(); });
+        const attempt = () => {
+          if (done) return;
+          clearTimeout(timer);
+          const n = tries++;
+          const s = document.createElement("script");
+          s.src = n ? `${src}?ldretry=${Date.now()}` : src;
+          s.async = true;
+          open++;
+          s.onerror = () => {
+            open--;
+            s.remove();
+            if (done) return;
+            if (tries <= WAITS.length) { attempt(); return; }
+            if (open > 0) return;
+            _bibleLoads.delete(key);
+            LD_BIBLE.waiters.delete(key);
+            reject(new Error(src));
+          };
+          document.head.appendChild(s);
+          if (n < WAITS.length) timer = setTimeout(attempt, WAITS[n]);
         };
-        document.head.appendChild(s);
+        attempt();
       });
       _bibleLoads.set(key, p);
       return p;
@@ -6885,7 +6917,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'd451acbf4e22';
+  window.LD_APP_VERSION = 'e1a3b607dc78';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
@@ -6906,13 +6938,19 @@
       setTimeout(() => location.reload(), 1500);
     };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) reloadSafely(); });
-    window.addEventListener('load', () => {
+    // 部品が1つでも止まると load が来ないので、8秒たったら待たずに登録・更新確認をする
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
       navigator.serviceWorker.register('sw.js').then(reg => {
         const check = () => reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
         setInterval(check, 30 * 60 * 1000);
-      });
-    });
+      }).catch(() => {});
+    };
+    window.addEventListener('load', start);
+    setTimeout(start, 8000);
   }
 </script>
 </body>
