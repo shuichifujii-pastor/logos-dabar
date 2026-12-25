@@ -610,7 +610,7 @@
               <summary>📖 注解</summary>
               <div class="ld-com-body">
                 <div id="verseComText" class="serif-jp"></div>
-                <div class="ld-com-note">AIが書いた注解です（未校閲）。次の資料と照合し、内容の一部を取り入れて要約しました: <a href="https://www.unfoldingword.org/" target="_blank" rel="noopener">unfoldingWord® Translation Notes</a>（CC BY-SA 4.0）、<a href="https://tyndaleopenresources.com/" target="_blank" rel="noopener">Tyndale Open Study Notes</a>（CC BY-SA 4.0）、カルヴァンの注解の英訳（『共観福音書注解』19世紀、『ヨハネ福音書注解』1847年、『ローマ書注解』1849年、『使徒行伝注解』1844年、『コリント書注解』1848年、『ガラテヤ・エペソ書注解』1854年、『ピリピ・コロサイ・テサロニケ書注解』1851年、『テモテ・テトス・ピレモン書注解』1856年、『ヘブル書注解』1853年、『公同書簡注解』1855年、『創世記注解』1847・1850年、『モーセ後四書の調和注解』1852–55年。パブリックドメイン）、ヨセフスの著作（ウィストンの英訳、1737年。パブリックドメイン。節番号は <a href="https://github.com/PerseusDL/canonical-greekLit" target="_blank" rel="noopener">Perseus Digital Library</a> の版、CC BY-SA 4.0 による）、ハルナック『イエスの語録』（独語原著1907年、英訳1908年。Q資料の範囲と比較）。各資料の著者・団体が内容を保証するものではありません。この注解は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a> で利用できます。</div>
+                <div class="ld-com-note">AIが書いた注解です（未校閲）。次の資料と照合し、内容の一部を取り入れて要約しました: <a href="https://www.unfoldingword.org/" target="_blank" rel="noopener">unfoldingWord® Translation Notes</a>（CC BY-SA 4.0）、<a href="https://tyndaleopenresources.com/" target="_blank" rel="noopener">Tyndale Open Study Notes</a>（CC BY-SA 4.0）、カルヴァンの注解の英訳（『共観福音書注解』19世紀、『ヨハネ福音書注解』1847年、『ローマ書注解』1849年、『使徒行伝注解』1844年、『コリント書注解』1848年、『ガラテヤ・エペソ書注解』1854年、『ピリピ・コロサイ・テサロニケ書注解』1851年、『テモテ・テトス・ピレモン書注解』1856年、『ヘブル書注解』1853年、『公同書簡注解』1855年、『創世記注解』1847・1850年、『モーセ後四書の調和注解』1852–55年。パブリックドメイン）、ヨセフスの著作（ウィストンの英訳、1737年。パブリックドメイン。節番号は <a href="https://github.com/PerseusDL/canonical-greekLit" target="_blank" rel="noopener">Perseus Digital Library</a> の版、CC BY-SA 4.0 による）、ハルナック『イエスの語録』（独語原著1907年、英訳1908年。Q資料の範囲と比較）、モファット『新約聖書文学入門』（第3版1918年）、ハリソン『牧会書簡の問題』（1921年。どちらも著者をめぐる議論）。各資料の著者・団体が内容を保証するものではありません。この注解は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a> で利用できます。</div>
               </div>
             </details>
 
@@ -2443,7 +2443,7 @@
 
     // ===== 節ごとの注解（bible/com_<書>.js。元は tools/commentary_<書>.txt） =====
     const COM_BOOKS = new Set(["gen", "exo", "lev", "num", "deut", "mat", "mrk", "luk", "jhn", "act", "rom", "1cor", "2cor", "gal", "eph", "phil", "col", "1th", "2th", "1tim", "2tim", "tit", "phm", "heb", "jas", "1pet", "2pet", "1jn", "2jn", "3jn", "jude", "rev"]);
-    const COM_LABELS = ["この段落について", "語句と文法", "訳の分かれ目", "背景と文脈", "解釈の違い", "カルヴァンの注解から", "Q資料とされる箇所（仮説）"];
+    const COM_LABELS = ["この段落について", "語句と文法", "訳の分かれ目", "背景と文脈", "解釈の違い", "カルヴァンの注解から", "Q資料とされる箇所（仮説）", "著者をめぐる議論"];
     const COM_OPEN_KEY = "logos_dabar_com_open";
     const _comTried = new Set();
     let _comShown = "";
@@ -2476,10 +2476,10 @@
         const p = document.createElement("p");
         renderLinkedRefs(p, text);
         target.append(h, p);
-        if (label === 6) {
+        if (label >= 6) {
           const q = document.createElement("p");
           q.className = "ld-com-note";
-          q.textContent = "Q資料は、マタイとルカに共通しマルコにない言葉の元になったと考えられている、仮説上の文書です。写本は見つかっていません。ルカがマタイを直接使ったと見て、Qの存在を認めない学者もいます。比較はハルナック『イエスの語録』（1907年）を主に参照しました。ハルナックはマタイの言葉を元に近いと見ることが多く、今の研究では判断が分かれる箇所もあります。";
+          q.textContent = label === 7 ? "著者については、今も見方が分かれています。ここでは、パウロの執筆ではないと見る立場としてモファット『新約聖書文学入門』（第3版1918年）とハリソン『牧会書簡の問題』（1921年）の議論を要約し、パウロの執筆と見る立場からの答えもあわせて記しました。約百年前の議論で、その後の研究は反映していません。" : "Q資料は、マタイとルカに共通しマルコにない言葉の元になったと考えられている、仮説上の文書です。写本は見つかっていません。ルカがマタイを直接使ったと見て、Qの存在を認めない学者もいます。比較はハルナック『イエスの語録』（1907年）を主に参照しました。ハルナックはマタイの言葉を元に近いと見ることが多く、今の研究では判断が分かれる箇所もあります。";
           target.append(q);
         }
       });
@@ -6926,7 +6926,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '7e7b1ba6c90d';
+  window.LD_APP_VERSION = '1e5287f20681';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
