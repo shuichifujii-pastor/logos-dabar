@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Logos &amp; Dabar 修復</title>
+<style>
+body{font-family:sans-serif;max-width:34em;margin:0 auto;padding:20px;line-height:1.7;color:#1e212b;background:#f7f5f1}
+button,a.go{display:block;box-sizing:border-box;width:100%;padding:14px;margin:12px 0;font-size:17px;font-weight:bold;text-align:center;border:0;border-radius:8px;color:#fff;background:#725c39;text-decoration:none}
+button.sub{background:#56534f}
+textarea{width:100%;height:7em;box-sizing:border-box}
+#log{white-space:pre-wrap;background:#fff;border:1px solid #cdc7bc;border-radius:8px;padding:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">聖書アプリの修復</h1>
+<p>アプリが「読み込み中」のまま開かないときに使います。端末に残った古い版の部品だけを取り除きます。<b>単語帳・私訳・メモは消しません。</b></p>
+<p id="count"></p>
+<button class="sub" id="copy" type="button">念のため、書いたものの控えをコピーする</button>
+<textarea id="text" readonly hidden></textarea>
+<button id="fix" type="button">古い版を取り除く</button>
+<div id="log" hidden></div>
+<a class="go" id="open" href="./" hidden>アプリを開く</a>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function size(v) { return v ? (Array.isArray(v) ? v.length : Object.keys(v).length) : 0; }
+  $('count').textContent = 'この画面から見える書いたもの: 単語帳 ' + size(read('logos_dabar_saved_v1'))
+    + '件、私訳 ' + size(read('logos_dabar_mytr_v1')) + '件、研究メモ ' + size(read('logos_dabar_memo_v1')) + '件';
+  $('copy').onclick = function () {
+    var out = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (/^(logos_dabar_|ld_)/.test(k)) out[k] = localStorage.getItem(k);
+      }
+    } catch (e) {}
+    var t = $('text');
+    t.value = JSON.stringify(out);
+    t.hidden = false;
+    t.select();
+    var ok = function () { $('copy').textContent = 'コピーしました（メモ帳などに貼り付けて保存できます）'; };
+    var ng = function () { $('copy').textContent = '下の枠の文字を長押しして、コピーしてください'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, ng); else ng();
+  };
+  // 返事がないまま止まっても先へ進めるように、待つ時間に上限をつける
+  function limit(p) {
+    return Promise.race([
+      p.then(function (n) { return n; }, function (e) { return 'エラー ' + e.message; }),
+      new Promise(function (r) { setTimeout(function () { r('返事なし'); }, 8000); })
+    ]);
+  }
+  function mine(url) { return url.indexOf(new URL('./', location.href).href) === 0; }
+  $('fix').onclick = function () {
+    $('fix').disabled = true;
+    $('fix').textContent = '取り除いています…';
+    var sw = navigator.serviceWorker ? limit(navigator.serviceWorker.getRegistrations().then(function (rs) {
+      rs = rs.filter(function (r) { return mine(r.scope); });
+      return Promise.all(rs.map(function (r) { return r.unregister(); })).then(function () { return rs.length + '件'; });
+    })) : Promise.resolve('なし');
+    var cs = window.caches ? limit(caches.keys().then(function (ks) {
+      ks = ks.filter(function (k) { return k.indexOf('logos-dabar-') === 0; });
+      return Promise.all(ks.map(function (k) { return caches.delete(k); })).then(function () { return ks.length + '件'; });
+    })) : Promise.resolve('なし');
+    Promise.all([sw, cs]).then(function (r) {
+      $('log').hidden = false;
+      $('log').textContent = '終わりました。\n古い版の仕組み: ' + r[0] + '\n古い部品の保存: ' + r[1];
+      $('fix').hidden = true;
+      $('open').hidden = false;
+    });
+  };
+})();
+</script>
+</body>
+</html>

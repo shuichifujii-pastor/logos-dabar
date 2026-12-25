@@ -1,34 +1,31 @@
 // オフラインで動かすための仕組み(Service Worker)。make_pwa.py が pwa/sw.js を作ります。
-const CACHE = 'logos-dabar-e1a3b607dc78';
+const CACHE = 'logos-dabar-d02400451646';
+// 新しい版への切り替えが止まらないように、ここでは小さい部品だけを保存する。
+// 辞書などの大きい部品は、アプリが開いたあとに使ったものから保存される
 const APP_FILES = [
-  './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
-  // 聖書全巻の目次と辞書。各書のデータ(bible/gen.js など)は開いたときに保存されます
-  './bible/books.js',
-  './bible/lexicon.js',
-  './bible/usage_H.js',
-  './bible/usage_G.js',
 ];
 
+function wait(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(APP_FILES.map((u) => new Request(u, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
+  self.skipWaiting();
+  // 1つ保存できなくても、10秒たっても、切り替えは進める
+  event.waitUntil(Promise.race([
+    caches.open(CACHE).then((cache) => Promise.all(APP_FILES.map((u) =>
+      cache.add(new Request(u, { cache: 'reload' })).catch(() => {})))),
+    wait(10000),
+  ]).catch(() => {}));
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  const clean = caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .catch(() => {});
+  event.waitUntil(Promise.race([clean, wait(5000)]).then(() => self.clients.claim()));
 });
 
 // 保存済みの部品を探す。4秒たっても返事がなければ、ないものとしてネットから取る
@@ -52,8 +49,23 @@ self.addEventListener('fetch', (event) => {
   // 取り直し(アプリ側の loadBibleScript)は保存済みの部品を通さない
   if (req.url.includes('ldretry=')) return;
 
+  // 修復用のページは、いつもネットから開く
+  if (req.url.includes('repair.html')) return;
+
   if (req.mode === 'navigate') {
-    event.respondWith(fromCache('./index.html').then((hit) => hit || fetch(req)));
+    // まずネットの最新版。5秒で届かなければ(オフラインなど)保存したものを開く
+    const net = fetch(req).then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const copy = res.clone();
+      caches.open(CACHE).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+      return res;
+    });
+    net.catch(() => {});
+    const saved = () => fromCache('./index.html');
+    event.respondWith(
+      Promise.race([net, wait(5000)]).catch(() => undefined)
+        .then((res) => res || saved()).then((res) => res || net)
+    );
     return;
   }
 

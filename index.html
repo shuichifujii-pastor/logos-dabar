@@ -4171,9 +4171,11 @@
     }
 
     function ensureBibleBook(code) {
-      const ready = LD_BIBLE.books.has(code) && LD_BIBLE.lexicon;
+      const ready = LD_BIBLE.books.has(code) && LD_BIBLE.lexicon && LD_BIBLE.index;
       if (!ready) setFullStatus("読み込み中…");
+      // 目次もそろうまで待つ。辞書と書だけで描き直すと、目次が最後に届いたとき描き直しが止まらなくなる
       return Promise.all([
+        loadBibleScript("index", "bible/books.js"),
         loadBibleScript("lexicon", "bible/lexicon.js"),
         loadBibleScript("book:" + code, `bible/${code}.js`)
       ]).then(() => setFullStatus(""), (err) => {
@@ -4762,7 +4764,8 @@
       const { code } = parseFullId(id);
       const meta = bibleBookMeta(code);
       ensureBibleBook(code).then(() => {
-        if (currentVerseId === id) renderCurrentVerse();
+        // 部品がそろっても節を作れないときは描き直さない(無限の繰り返しを防ぐ)
+        if (currentVerseId === id && buildFullVerse(id)) renderCurrentVerse();
       }, () => {});
       return {
         id,
@@ -6917,7 +6920,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'e1a3b607dc78';
+  window.LD_APP_VERSION = 'd02400451646';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
@@ -6950,6 +6953,13 @@
       }).catch(() => {});
     };
     window.addEventListener('load', start);
+    // オフラインでも使えるように、開いて落ち着いてから大きい部品を保存しておく
+    window.addEventListener('load', () => setTimeout(async () => {
+      if (!navigator.serviceWorker.controller) return;
+      for (const f of ['books', 'lexicon', 'usage_H', 'usage_G']) {
+        try { await fetch('bible/' + f + '.js'); } catch (e) {}
+      }
+    }, 10000));
     setTimeout(start, 8000);
   }
 </script>
