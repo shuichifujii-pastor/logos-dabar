@@ -315,6 +315,12 @@
     .ld-autogrow { resize: none; overflow: hidden; }
     /* 節ごとの研究メモと「私訳・メモ」一覧 */
     .ld-memo-box { background: #f3f1f5; border: 1px solid #d9d4e0; border-radius: 8px; padding: 12px; }
+    /* 日本語訳と英訳の囲み */
+    .ld-tr-box { padding: 12px; border: 1px solid; border-radius: 8px; }
+    .ld-tr-ja { background: #fcf4f1; border-color: #e8d0c7; }
+    .ld-tr-en { background: #f5f4f9; border-color: #d6d2e3; }
+    .ld-tr-ja .ld-tr-label { color: #7d4a3a; }
+    .ld-tr-en .ld-tr-label { color: #565072; }
     .ld-com { background: #fbf8f1; border: 1px solid #e3d7bd; border-radius: 8px; }
     .ld-com > summary { cursor: pointer; padding: 10px 12px; font-size: 13px; font-weight: 600; color: #5a492f; }
     .ld-com-body { padding: 0 12px 12px; }
@@ -627,9 +633,9 @@
             </div>
 
             <!-- Japanese Translation -->
-            <div id="verseJapaneseBox" class="space-y-1">
+            <div id="verseJapaneseBox" class="space-y-1 ld-tr-box ld-tr-ja">
               <div class="flex items-center justify-between gap-2">
-                <div id="verseJapaneseLabel" class="text-xs font-semibold text-stone-400 uppercase">日本語訳（口語・直訳対照）</div>
+                <div id="verseJapaneseLabel" class="text-xs font-semibold ld-tr-label">日本語訳（口語・直訳対照）</div>
                 <div class="shrink-0 flex items-center gap-1.5">
                   <select class="ld-read-rate rounded-full border border-sky-300 bg-white text-sky-900 text-xs font-semibold px-2 py-1.5" aria-label="読み上げの速さ" title="読み上げの速さ"></select>
                   <button id="japaneseReadBtn" type="button" aria-pressed="false" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-800 text-white">▶ 続けて読む</button>
@@ -639,8 +645,8 @@
             </div>
 
             <!-- 英訳（Berean Standard Bible） -->
-            <div id="verseEnglishBox" class="hidden space-y-1">
-              <div class="text-xs font-semibold text-stone-400">英訳（Berean Standard Bible・パブリックドメイン）</div>
+            <div id="verseEnglishBox" class="hidden space-y-1 ld-tr-box ld-tr-en">
+              <div class="text-xs font-semibold ld-tr-label">英訳（Berean Standard Bible・パブリックドメイン）</div>
               <div id="verseEnglishText" lang="en" class="text-sm sm:text-base text-stone-700 leading-relaxed"></div>
             </div>
 
@@ -7796,7 +7802,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '032fac75a398';
+  window.LD_APP_VERSION = '4f23c50bcee9';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
