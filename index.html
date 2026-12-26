@@ -324,6 +324,9 @@
     .ld-com-body p { font-size: 15px; line-height: 1.85; color: #2a2d37; }
     .ld-com-note { margin-top: 12px; font-size: 11px; line-height: 1.6; color: #75716b; }
     .ld-com-note a { text-decoration: underline; }
+    .ld-com-srcbtn { margin-left: 4px; padding: 5px 10px; border: 1px solid #d3c4a3; border-radius: 6px; background: #fff; color: #5a492f; font-size: 11px; font-weight: 600; }
+    .ld-com-srcbtn:hover { background: #f3ead6; }
+    #comSource { margin-top: 6px; }
     .ld-memo-title { font-size: 12px; font-weight: 600; color: #4d4460; }
     .ld-memo-btn { border: 1px solid #c9c2d4; background: #f3f1f5; color: #4d4460; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; }
     .ld-memo-save { background: #5d5272; color: #fff; border-radius: 6px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
@@ -641,7 +644,10 @@
               <summary>📖 注解</summary>
               <div class="ld-com-body">
                 <div id="verseComText" class="serif-jp"></div>
-                <div class="ld-com-note">AIが書いた注解です（未校閲）。次の資料と照合し、内容の一部を取り入れて要約しました: <a href="https://www.unfoldingword.org/" target="_blank" rel="noopener">unfoldingWord® Translation Notes</a>（CC BY-SA 4.0）、<a href="https://tyndaleopenresources.com/" target="_blank" rel="noopener">Tyndale Open Study Notes</a>（CC BY-SA 4.0）、カルヴァンの注解の英訳（『共観福音書注解』19世紀、『ヨハネ福音書注解』1847年、『ローマ書注解』1849年、『使徒行伝注解』1844年、『コリント書注解』1848年、『ガラテヤ・エペソ書注解』1854年、『ピリピ・コロサイ・テサロニケ書注解』1851年、『テモテ・テトス・ピレモン書注解』1856年、『ヘブル書注解』1853年、『公同書簡注解』1855年、『創世記注解』1847・1850年、『モーセ後四書の調和注解』1852–55年。パブリックドメイン）、ヨセフスの著作（ウィストンの英訳、1737年。パブリックドメイン。節番号は <a href="https://github.com/PerseusDL/canonical-greekLit" target="_blank" rel="noopener">Perseus Digital Library</a> の版、CC BY-SA 4.0 による）、ハルナック『イエスの語録』（独語原著1907年、英訳1908年。Q資料の範囲と比較）、モファット『新約聖書文学入門』（第3版1918年）、ハリソン『牧会書簡の問題』（1921年）、ホート『ローマ書・エペソ書序説』（1895年）、ヒッチコックの牧会書簡の語彙についての論文（1929年。結びの1ページのみ参照）、ロバートソン『Word Pictures in the New Testament』第4巻（1931年。以上は著者をめぐる議論）。各資料の著者・団体が内容を保証するものではありません。この注解は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a> で利用できます。</div>
+                <div class="ld-com-note">AIが書いた注解です（未校閲）。
+                  <button id="comSourceBtn" type="button" class="ld-com-srcbtn" aria-expanded="false" aria-controls="comSource">出典を表示</button>
+                  <div id="comSource" class="hidden">次の資料と照合し、内容の一部を取り入れて要約しました: <a href="https://www.unfoldingword.org/" target="_blank" rel="noopener">unfoldingWord® Translation Notes</a>（CC BY-SA 4.0）、<a href="https://tyndaleopenresources.com/" target="_blank" rel="noopener">Tyndale Open Study Notes</a>（CC BY-SA 4.0）、カルヴァンの注解の英訳（『共観福音書注解』19世紀、『ヨハネ福音書注解』1847年、『ローマ書注解』1849年、『使徒行伝注解』1844年、『コリント書注解』1848年、『ガラテヤ・エペソ書注解』1854年、『ピリピ・コロサイ・テサロニケ書注解』1851年、『テモテ・テトス・ピレモン書注解』1856年、『ヘブル書注解』1853年、『公同書簡注解』1855年、『創世記注解』1847・1850年、『モーセ後四書の調和注解』1852–55年。パブリックドメイン）、ヨセフスの著作（ウィストンの英訳、1737年。パブリックドメイン。節番号は <a href="https://github.com/PerseusDL/canonical-greekLit" target="_blank" rel="noopener">Perseus Digital Library</a> の版、CC BY-SA 4.0 による）、ハルナック『イエスの語録』（独語原著1907年、英訳1908年。Q資料の範囲と比較）、モファット『新約聖書文学入門』（第3版1918年）、ハリソン『牧会書簡の問題』（1921年）、ホート『ローマ書・エペソ書序説』（1895年）、ヒッチコックの牧会書簡の語彙についての論文（1929年。結びの1ページのみ参照）、ロバートソン『Word Pictures in the New Testament』第4巻（1931年。以上は著者をめぐる議論）。各資料の著者・団体が内容を保証するものではありません。この注解は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a> で利用できます。</div>
+                </div>
               </div>
             </details>
 
@@ -2683,6 +2689,22 @@
         }
       });
     }
+    // 注解の出典は、ボタンで表示・非表示を切り替える（選んだ状態は次に開いたときも続く）
+    (function setupCommentarySource() {
+      const KEY = "logos_dabar_com_source";
+      const btn = document.getElementById("comSourceBtn"), src = document.getElementById("comSource");
+      const show = on => {
+        src.classList.toggle("hidden", !on);
+        btn.textContent = on ? "出典を隠す" : "出典を表示";
+        btn.setAttribute("aria-expanded", String(on));
+      };
+      try { show(localStorage.getItem(KEY) === "1"); } catch (e) {}
+      btn.addEventListener("click", () => {
+        const on = src.classList.contains("hidden");
+        show(on);
+        try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
+      });
+    })();
     (function setupCommentary() {
       const box = document.getElementById("verseComBox");
       try { box.open = localStorage.getItem(COM_OPEN_KEY) === "1"; } catch (e) {}
@@ -3868,6 +3890,7 @@
           entry.strong.toLowerCase().includes(query) ||
           entry.lemma.toLowerCase().includes(query) ||
           entry.lemmaTranslit.toLowerCase().includes(query) ||
+          (/^[a-z][a-z'.\- ]{2,}$/.test(query) && romanKey(entry.lemmaTranslit, entry.lang === "Hebrew").startsWith(romanKey(query, entry.lang === "Hebrew"))) ||
           entry.gloss.toLowerCase().includes(query) ||
           entry.definition.toLowerCase().includes(query)
         );
@@ -4664,6 +4687,21 @@
         .toLowerCase();
     }
 
+    // ローマ字の比較用: 区切りの点・長音記号を外し、書き方の違い（ruach / rûaḥ、hesed / chesed、psyche / psuchē など）をそろえる
+    function romanKey(s, isHeb) {
+      let t = String(s || "").toLowerCase().normalize("NFC");
+      if (isHeb) t = t.replace(/š/g, "sh").replace(/ṣ/g, "ts").replace(/ḥ/g, "ch");
+      t = t.normalize("NFD").replace(/[^a-z]/g, "").replace(/ph/g, "f");
+      if (isHeb) {
+        if (/^(yahweh|yhwh|yhvh|jehovah)$/.test(t)) t = "yehovah";
+        t = t.replace(/tz/g, "ts").replace(/[ck]h/g, "h").replace(/bh/g, "v").replace(/th/g, "t")
+          .replace(/w/g, "v").replace(/j/g, "y").replace(/[qc]/g, "k");
+      } else {
+        t = t.replace(/uhi/g, "hui").replace(/kh/g, "ch").replace(/y/g, "u").replace(/c(?!h)/g, "k");
+      }
+      return t.replace(/(.)\1+/g, "$1");
+    }
+
     let _lexSearchRows = null;
     const _lexTermCache = new Map();
     // 1語に当たる辞書項目（日本語の意味・原語・音訳）
@@ -4671,20 +4709,24 @@
       if (_lexTermCache.has(term)) return _lexTermCache.get(term);
       if (!_lexSearchRows) {
         _lexSearchRows = Object.entries(LD_BIBLE.lexicon).map(([k, e]) => [
-          k, e[4] || "", foldOriginal(e[0]), (e[1] || "").toLowerCase()
+          k, e[4] || "", foldOriginal(e[0]), romanKey(e[1], k[0] === "H"), k[0] === "H"
         ]);
       }
       const keys = new Set();
       const folded = foldOriginal(term);
-      const latin = /^[a-z][a-z'\- ]*$/.test(folded);
+      const latin = folded.length >= 3 && /^[a-z][a-z'.\- ]*$/.test(folded);
       const original = /[Ͱ-Ͽἀ-῿֐-׿]/.test(term);
-      _lexSearchRows.forEach(([k, ja, lemma, translit]) => {
-        if (ja.includes(term)
-          || (original && lemma.includes(folded))
-          || (latin && folded.length >= 3 && translit.includes(folded))) {
-          keys.add(k);
-        }
+      const heb = latin && romanKey(term, true), grk = latin && romanKey(term, false);
+      // ローマ字は、ちょうど合う語 → その言葉で始まる語 → 途中に含む語。ちょうど合う語があれば、途中に含むだけの語は出さない
+      const exact = [], starts = [], inside = [];
+      _lexSearchRows.forEach(([k, ja, lemma, roman, isHeb]) => {
+        if (ja.includes(term) || (original && lemma.includes(folded))) { keys.add(k); return; }
+        if (!latin) return;
+        const t = isHeb ? heb : grk;
+        if (t.length < 2 || !roman.includes(t)) return;
+        (roman === t ? exact : roman.startsWith(t) ? starts : inside).push(k);
       });
+      [exact, starts, exact.length ? [] : inside].forEach(a => a.forEach(k => keys.add(k)));
       _lexTermCache.set(term, keys);
       return keys;
     }
@@ -7501,7 +7543,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '409c2023d9b7';
+  window.LD_APP_VERSION = '50cd97080230';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
