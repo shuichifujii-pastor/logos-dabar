@@ -412,6 +412,11 @@
   .ow-conc-ref { display: block; font-size: 12px; font-weight: 700; color: #425a6e; }
   .ow-conc-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 13px; line-height: 1.6; color: #44403c; }
   html, body { overscroll-behavior-x: none; }
+  .ow-ref { color: #425a6e; text-decoration: underline dotted; cursor: pointer; padding: 0 1px; border-radius: 3px; font: inherit; }
+  .ow-cw { cursor: pointer; text-decoration: underline dotted #b9a27a 1px; text-underline-offset: 3px; border-radius: 3px; }
+  .ow-cw:hover, .ow-cw:focus-visible { background: rgba(192, 168, 116, .28); outline: none; }
+  .ow-heb { font-size: 1.25em; padding: 0 3px; }
+  .ow-ref:hover, .ow-ref:focus-visible { background: rgba(103, 133, 156, .18); outline: none; }
   @media (max-width: 640px) {
     header > div { padding-top: 6px !important; padding-bottom: 6px !important; row-gap: 6px !important; }
     header h1 > span, header h1 ~ p { display: none; }
@@ -427,8 +432,6 @@
     .ld-nav-row .ld-nav-book { flex: 1 1 0; }
     .ld-nav-row .ld-nav-num { flex: 0 0 auto; width: 76px; }
     #fullBibleStatus:empty { display: none; }
-    .ow-ref { color: #425a6e; text-decoration: underline dotted; cursor: pointer; padding: 0 1px; border-radius: 3px; font: inherit; }
-  .ow-ref:hover, .ow-ref:focus-visible { background: rgba(103, 133, 156, .18); outline: none; }
   #wordPopover .ow-head button { padding-left: 7px; padding-right: 7px; }
     #verseOriginalFull { padding: 8px !important; }
   }
@@ -2675,11 +2678,12 @@
       _comShown = pos.code + ref;
       const target = document.getElementById("verseComText");
       target.textContent = "";
+      const linkWords = comWordLinker(cur.verse, pos.code);
       notes.forEach(([label, text]) => {
         const h = document.createElement("h4");
         h.textContent = COM_LABELS[label];
         const p = document.createElement("p");
-        renderLinkedRefs(p, text);
+        renderLinkedRefs(p, text, linkWords);
         target.append(h, p);
         if (label >= 6) {
           const q = document.createElement("p");
@@ -2703,6 +2707,72 @@
         const on = src.classList.contains("hidden");
         show(on);
         try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
+      });
+    })();
+    // ===== 注解に出るギリシア語・ヘブライ語を押すと、辞書を開く =====
+    // tools/comment_words.py の WORD と同じ
+    const COM_WORD_RE = /[\u0370-\u03e1\u1f00-\u1fff\u0300-\u036f]+|[\u0591-\u05bd\u05bf\u05c1-\u05c7\u05d0-\u05ea\ufb1d-\ufb4f]+/g;
+    const isHebText = s => /[\u05d0-\u05ea\ufb1d-\ufb4f]/.test(s);
+    // 比べるための形。strict: アクセントと気息記号まで（重アクセントは鋭アクセントにそろえる）
+    function comForm(s, strict) {
+      if (isHebText(s)) return s.normalize("NFKD").replace(/[^\u05b0-\u05bc\u05c1\u05c2\u05c7\u05d0-\u05ea]/g, "");
+      const t = s.toLowerCase().normalize("NFD").replace(/ς/g, "σ").replace(/\u0300/g, "\u0301");
+      return t.replace(strict ? /[^α-ω\u0301\u0308\u0313\u0314\u0342\u0345]/g : /[^α-ω]/g, "");
+    }
+    // この節の注解で、原語を押せる形にして入れる関数を作る
+    function comWordLinker(verse, code) {
+      const strict = new Map(), loose = new Map();
+      verse.words.forEach((w, i) => {
+        const a = comForm(w.surface, true), b = comForm(w.surface, false);
+        if (!w.key) return;
+        if (!strict.has(a)) strict.set(a, i);
+        if (!loose.has(b)) loose.set(b, i);
+      });
+      const more = (LD_BIBLE.comWords || {})[code] || {};
+      return (parent, text) => {
+        let pos = 0;
+        for (const m of text.matchAll(COM_WORD_RE)) {
+          const form = comForm(m[0], false);
+          let i = strict.get(comForm(m[0], true));
+          if (i === undefined) i = loose.get(form);
+          const key = more[m[0]];
+          if (!form || (i === undefined && !LD_BIBLE.lexicon[key])) continue;
+          parent.appendChild(document.createTextNode(text.slice(pos, m.index)));
+          // 文を選んで写せるように、ボタンでなく span にする
+          const b = document.createElement("span");
+          b.className = "ow-cw";
+          b.tabIndex = 0;
+          b.setAttribute("role", "button");
+          b.lang = isHebText(m[0]) ? "he" : "el";
+          b.textContent = m[0];
+          if (i !== undefined) b.dataset.i = i; else b.dataset.key = key;
+          parent.appendChild(b);
+          pos = m.index + m[0].length;
+        }
+        parent.appendChild(document.createTextNode(text.slice(pos)));
+      };
+    }
+    function comWordAt(n) { return document.querySelectorAll("#verseComText .ow-cw")[n]; }
+    function openComWord(b) {
+      const n = Array.from(document.querySelectorAll("#verseComText .ow-cw")).indexOf(b);
+      if (b.dataset.i !== undefined) { // 本文にある語: 本文の単語を押したときと同じ内容
+        activateOriginalWord(getVerseById(currentVerseId), Number(b.dataset.i), b);
+        if (_owSel) _owSel.com = n;
+        return;
+      }
+      const k = b.dataset.key, e = LD_BIBLE.lexicon[k];
+      openDictPopover({ strong: k, lang: k[0] === "H" ? "Hebrew" : "Greek", lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }, b, n);
+    }
+    (function setupComWords() {
+      const box = document.getElementById("verseComText");
+      box.addEventListener("click", (ev) => {
+        const b = ev.target.closest(".ow-cw");
+        if (b && !String(window.getSelection())) openComWord(b);
+      });
+      box.addEventListener("keydown", (ev) => {
+        if ((ev.key !== "Enter" && ev.key !== " ") || !ev.target.closest(".ow-cw")) return;
+        ev.preventDefault();
+        openComWord(ev.target.closest(".ow-cw"));
       });
     })();
     (function setupCommentary() {
@@ -3122,6 +3192,7 @@
       if (pop._commitMemo) { pop._commitMemo(); pop._commitMemo = null; }
       clearTimeout(_owHideTimer);
       _owDict = w.dict ? w : null;
+      pop._word = w;
       pop._vw = document.documentElement.clientWidth;
       if (pop._placeBox && pop._placeBox._ldMap) { try { pop._placeBox._ldMap.remove(); } catch (e) {} }
       pop.textContent = "";
@@ -3143,6 +3214,15 @@
 
       // 見出し（常に見える部分）
       const head = el(pop, "div", "ow-head");
+      if (w.from) { // 説明に引かれた語を開いているとき
+        const back = button(head, "", "bg-stone-100 text-stone-700 mb-2", () => {
+          showWordPopover(w.from.w, popAnchor(w));
+          pop.querySelector(".ow-body").scrollTop = w.from.y;
+        });
+        back.append("← ");
+        el(back, "bdi", "font-bold", w.from.w.lemma);
+        back.append(" に戻る");
+      }
       const words = el(head, "div", "flex items-start justify-between gap-3");
       const left = el(words, "div", "");
       el(left, "div", "text-[10px] text-stone-400", w.dict ? "辞書の見出し語（原形）" : "本文中の語形");
@@ -3165,14 +3245,14 @@
           pop._commitMemo = null;
           toggleSaveWord(w);
           renderLexiconView();
-          showWordPopover(w, dictAnchor(w) || anchor);
+          showWordPopover(w, popAnchor(w) || anchor);
           return;
         }
         const sel = _owSel;
         mainBookmark.click(); // 節が描き直されるので、同じ単語の吹き出しを開き直す
         const span = sel && Array.from(document.querySelectorAll("#verseOriginalFull .orig-word"))
           .find(x => x.dataset.vid === sel.id && Number(x.dataset.idx) === sel.idx);
-        if (span) showWordPopover(w, span);
+        if (span) showWordPopover(w, (sel.com !== undefined && comWordAt(sel.com)) || span);
       });
       const memoOf = () => (savedWords.find(item => item.strong === w.strong) || {}).note || "";
       const memoBtn = button(row, memoOf() ? "📝 メモあり" : "📝 メモ", "bg-sky-100 text-sky-900", () => {
@@ -3200,6 +3280,14 @@
         return box;
       };
       el(section(w.dict ? "意味" : "直訳（グロス）"), "div", "text-sm font-bold text-stone-900", w.gloss);
+      if (w.cands && w.cands.length > 1) {
+        const list = el(section(`「${w.cited}」と同じつづりの語（${w.cands.length}語。用例の多い順）`), "div", "flex flex-wrap gap-1 mt-1");
+        w.cands.forEach(k => {
+          const e = LD_BIBLE.lexicon[k], on = k === w.key;
+          const b = button(list, `${k} ${shortJaGloss(e[4] || e[2] || "")}`, on ? "bg-amber-600 text-white" : "bg-stone-100 text-stone-700", () => { if (!on) openHebWord(w.cited, k, w.from); });
+          b.setAttribute("aria-pressed", String(on));
+        });
+      }
       if (w.morph) el(section(w.dict ? "品詞" : "品詞・文法パース"), "div", "text-xs font-bold text-sky-900", w.morph);
       el(section("Strong's 番号"), "div", "text-xs text-stone-700", `${w.strong} (${isHebrew ? "ヘブライ語辞書" : "ギリシア語辞書"})`);
       const help = document.getElementById("inspGrammarHelp");
@@ -3210,7 +3298,7 @@
         copy.innerHTML = document.getElementById("inspGrammarHelpBody").innerHTML;
       }
       renderLinkedRefs(el(section("原義・語源・神学的ニュアンス"), "div", "text-xs text-stone-700 leading-relaxed whitespace-pre-line"),
-        w.dict ? w.definition : document.getElementById("inspDefinition").textContent);
+        w.dict ? w.definition : document.getElementById("inspDefinition").textContent, appendHebLinks);
       pop._placeBox = el(body, "div", "hidden mt-2");
       if (window.LD_places) window.LD_places.show(pop._placeBox, w.strong);
       renderUsages(el(section("この原語の用例"), "div", "text-xs text-stone-700"), w);
@@ -3265,6 +3353,7 @@
 
     function placeWordPopover(pop, anchor) {
       pop.style.display = "flex";
+      if (!anchor || !anchor.isConnected) return; // 元の単語が画面にないときは、いまの場所のまま
       const vw = document.documentElement.clientWidth;
       if (vw < 640) { // スマホは画面下から出す
         pop.style.position = "fixed";
@@ -3364,9 +3453,14 @@
       return out;
     }
 
-    function renderLinkedRefs(parent, text) {
+    // plain: 聖書箇所のほかの文の入れ方（辞書の中のヘブライ語や、注解の原語を押せるようにする）
+    function renderLinkedRefs(parent, text, plain) {
       splitRefs(String(text || "")).forEach(seg => {
-        if (!seg.code) { parent.appendChild(document.createTextNode(seg.text)); return; }
+        if (!seg.code) {
+          if (plain) plain(parent, seg.text);
+          else parent.appendChild(document.createTextNode(seg.text));
+          return;
+        }
         const b = document.createElement("button");
         b.type = "button";
         b.className = "ow-ref";
@@ -3375,6 +3469,119 @@
         b.addEventListener("click", () => jumpToRef(seg));
         parent.appendChild(b);
       });
+    }
+
+    // ===== 辞書の説明に引かれたヘブライ語（と H6870 のような番号）を押すと、その語の辞書を開く =====
+    const HEB_WORD_RE = /[\u05d0-\u05ea\ufb1d-\ufb4f][\u0591-\u05bd\u05bf\u05c1-\u05c7\u05d0-\u05ea\ufb1d-\ufb4f]*(?:\u05be[\u0591-\u05bd\u05bf\u05c1-\u05c7\u05d0-\u05ea\ufb1d-\ufb4f]+)*/g;
+    // 見出し語と形が違うもの（複数形で引かれる語など）
+    const HEB_ALIAS = { "בני": "H1121", "פנים": "H6440", "לפני": "H6440", "מים": "H4325", "שמים": "H8064", "ירושלם": "H3389", "ירושלים": "H3389", "לוץ": "H3887", "מעולם": "H5769", "לבד": "H0905" };
+    // 比べるための形。1: 母音記号まで / 2: 母音を表すヴァヴ・ヨッドと強点の有無を無視 / 3: 子音だけ
+    function hebForm(s, level) {
+      let t = String(s || "").normalize("NFKD").replace(/[\u0591-\u05af\u05bd\u05bf\u05c4\u05c5]/g, "")
+        .replace(/\u05ba/g, "\u05b9").replace(/\u05be/g, " ").replace(/[^\u05b0-\u05c7\u05d0-\u05ea ]/g, "").trim();
+      if (level === 2) t = t.replace(/\u05d5\u05b9/g, "\u05b9").replace(/\u05d5\u05bc/g, "\u05bb").replace(/([\u05b4\u05b5])\u05d9(?![\u05b0-\u05bb])/g, "$1").replace(/\u05bc/g, "");
+      if (level === 3) t = t.replace(/[^\u05d0-\u05ea]/g, "");
+      return t;
+    }
+    const DEF_NUM_RE = /\b[HG]\d{3,5}[A-Z]?\b/g; // 説明の中の「H6870」のような番号
+    let _hebIndex = null;
+    const _hebFound = new Map();
+    // その綴りに当たる辞書項目。見つからなければ空
+    function hebKeysFor(word) {
+      if (_hebFound.has(word)) return _hebFound.get(word);
+      const byNo = strongKeysForTerm(word);
+      if (byNo) return _hebFound.set(word, [...byNo]).get(word);
+      if (!_hebIndex) {
+        _hebIndex = [null, new Map(), new Map(), new Map()];
+        Object.keys(LD_BIBLE.lexicon).forEach(k => {
+          if (k[0] !== "H" || k.startsWith("H9")) return;
+          [1, 2, 3].forEach(n => {
+            const f = hebForm(LD_BIBLE.lexicon[k][0], n), m = _hebIndex[n];
+            if (f) m.has(f) ? m.get(f).push(k) : m.set(f, [k]);
+          });
+        });
+      }
+      const cons = hebForm(word, 3);
+      let keys = [];
+      if (cons.length >= 2) { // 1文字だけのものは、写本の記号などなので対象外
+        const alias = HEB_ALIAS[cons];
+        if (alias) keys = [...strongKeysForTerm(alias)];
+        const bare = !/[\u05b0-\u05bb\u05c7]/.test(hebForm(word, 1)); // 母音記号がない
+        for (let n = 1; n <= 3 && !keys.length; n++) {
+          keys = _hebIndex[n].get(hebForm(word, n)) || [];
+          if (n < 3) continue;
+          // 子音だけの一致: シンとスィンの点が違う語は別の語。母音の合わない短い人名・地名も取り違えやすいので除く
+          const dots = s => hebForm(s, 1).replace(/[^\u05c1\u05c2]/g, "");
+          const want = dots(word);
+          keys = keys.filter(k => {
+            const e = LD_BIBLE.lexicon[k];
+            return (!want || dots(e[0]) === want) && (bare || cons.length > 4 || !/（(人名|地名)/.test(e[4] || ""));
+          });
+        }
+        // 母音記号のない形は、動詞の語根を示す書き方なので、動詞があれば動詞に絞る
+        if (!alias && bare) {
+          const verbs = keys.filter(k => /^to /i.test(LD_BIBLE.lexicon[k][2] || ""));
+          if (verbs.length) keys = verbs;
+        }
+      }
+      _hebFound.set(word, keys);
+      return keys;
+    }
+    function appendHebLinks(parent, text) {
+      let pos = 0;
+      const self = document.getElementById("wordPopover")._word, bare = k => String(k || "").replace(/[A-Z]$/, "");
+      const found = LD_BIBLE.lexicon ? [...text.matchAll(HEB_WORD_RE), ...text.matchAll(DEF_NUM_RE)].sort((a, b) => a.index - b.index) : [];
+      for (const m of found) {
+        // 「(שָׁלוֹם "peace" H7965)」のように番号が添えてあれば、その番号の語にする
+        const no = /^[^()（）]{0,60}?\b(H\d{4}[A-Z]?)[)）]/.exec(text.slice(m.index + m[0].length));
+        const to = no && isHebText(m[0]) && hebKeysFor(no[1]).length ? no[1] : m[0];
+        const keys = hebKeysFor(to);
+        // 見つからない語と、いま開いている語そのものは、押せる形にしない
+        if (!keys.length || keys.every(k => bare(k) === bare(self && self.key))) continue;
+        parent.appendChild(document.createTextNode(text.slice(pos, m.index)));
+        const b = document.createElement("button");
+        b.type = "button";
+        const isNo = /^[HG]\d/.test(m[0]);
+        b.className = isNo ? "ow-ref ow-defno" : "ow-ref ow-heb";
+        if (!isNo) b.lang = "he";
+        b.textContent = m[0];
+        b.title = "この語の辞書を開く";
+        b.addEventListener("click", () => openHebWord(to));
+        parent.appendChild(b);
+        pos = m.index + m[0].length;
+      }
+      parent.appendChild(document.createTextNode(text.slice(pos)));
+    }
+    // 引かれた語の辞書を、同じポップアップの中で開く。from: 戻り先（押した語のポップアップ）
+    function openHebWord(word, key, from) {
+      const pop = document.getElementById("wordPopover");
+      from = from || { w: pop._word, sel: _owSel ? { ..._owSel } : null, y: pop.querySelector(".ow-body").scrollTop };
+      const lang = (key || hebKeysFor(word)[0])[0]; // H か G
+      loadBibleScript("usage:" + lang, `bible/usage_${lang}.js`).then(() => {
+        const count = k => ((LD_BIBLE.usage[lang] || {})[k] || [0])[0];
+        // 同じ番号の細かい区分は、用例の一番多いもので代表させる
+        const best = new Map();
+        [...hebKeysFor(word)].sort((a, b) => count(b) - count(a)).forEach(k => {
+          const base = k.replace(/[A-Za-z]$/, "");
+          if (!best.has(base)) best.set(base, k);
+        });
+        const cands = [...best.values()], k = key || cands[0], e = LD_BIBLE.lexicon[k];
+        return dictWord({ strong: k, lang: lang === "H" ? "Hebrew" : "Greek", lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }).then(w => {
+          if (pop.style.display === "none") return;
+          Object.assign(w, { from, cited: word, cands });
+          showWordPopover(w, popAnchor(w));
+        });
+      }).catch(() => showToast("辞書を読み込めませんでした（通信を確認してください）"));
+    }
+    // ポップアップの元になっている単語（本文の単語、または辞書検索の枠）の、いまの画面での場所
+    function popAnchor(w) {
+      let root = w, sel = null;
+      while (root.from) { sel = root.from.sel; root = root.from.w; }
+      if (root.com !== undefined) return comWordAt(root.com);
+      if (root.dict) return dictAnchor(root);
+      if (sel && sel.com !== undefined && comWordAt(sel.com)) return comWordAt(sel.com);
+      return sel && Array.from(document.querySelectorAll("#verseOriginalFull .orig-word"))
+        .find(x => x.dataset.vid === sel.id && Number(x.dataset.idx) === sel.idx);
     }
 
     // 辞書の聖書箇所を押したとき: 吹き出しは出さず、その節へ直接移る。戻るときは元の単語の吹き出しも開き直す
@@ -3393,7 +3600,7 @@
         });
         return;
       }
-      const sel = _owSel && _owSel.id === currentVerseId ? { id: _owSel.id, idx: _owSel.idx, conc } : null;
+      const sel = _owSel && _owSel.id === currentVerseId ? { id: _owSel.id, idx: _owSel.idx, com: _owSel.com, conc } : null;
       // 吹き出しを開いていた単語。移った先の節で、同じ原語を選んだ状態にする
       const from = _owSel && buildFullVerse(_owSel.id);
       const word = from && from.words[_owSel.idx];
@@ -3646,20 +3853,28 @@
       return Array.from(document.querySelectorAll("#lexiconGrid .ld-lex-open")).find(b => b.dataset.strong === w.strong);
     }
     let _dictNo = 0;
-    function openDictPopover(entry, anchor) {
+    // com: 注解の中の語から開いたときの、その語の順番
+    function openDictPopover(entry, anchor, com) {
       const no = ++_dictNo;
       dictWord(entry).then(w => {
         if (no !== _dictNo) return;
-        const at = anchor.isConnected ? anchor : dictAnchor(w);
+        if (com !== undefined) w.com = com;
+        const at = anchor.isConnected ? anchor : popAnchor(w);
         if (at && at.getClientRects().length) showWordPopover(w, at);
       }).catch(() => showToast("辞書を読み込めませんでした（通信を確認してください）"));
     }
     function reopenDictPopover({ w, conc }) {
-      switchTab("lexicon");
-      const at = dictAnchor(w);
+      let root = w, sel = null;
+      while (root.from) { sel = root.from.sel; root = root.from.w; }
+      if (root.dict && root.com === undefined) switchTab("lexicon");
+      const at = popAnchor(w);
       if (!at) return; // 検索の言葉を変えたあとなど
       _popHold = at;
       at.scrollIntoView({ block: "center" });
+      if (!root.dict) {
+        activateOriginalWord(getVerseById(currentVerseId), sel.idx, at, true);
+        if (sel.com !== undefined) _owSel.com = sel.com;
+      }
       showWordPopover(w, at);
       if (conc) document.getElementById("wordPopover")._setConc(true, conc);
     }
@@ -3713,9 +3928,11 @@
         const span = Array.from(document.querySelectorAll("#verseOriginalFull .orig-word"))
           .find(x => x.dataset.vid === entry.popup.id && Number(x.dataset.idx) === entry.popup.idx);
         if (verse && span) {
-          _popHold = span;
-          span.scrollIntoView({ block: "center" });
-          activateOriginalWord(verse, entry.popup.idx, span, true);
+          const com = entry.popup.com, at = (com !== undefined && comWordAt(com)) || span;
+          _popHold = at;
+          at.scrollIntoView({ block: "center" });
+          activateOriginalWord(verse, entry.popup.idx, at, true);
+          if (at !== span) _owSel.com = com;
           if (entry.popup.conc) document.getElementById("wordPopover")._setConc(true, entry.popup.conc);
         }
       });
@@ -4571,7 +4788,7 @@
       receivePhrases(code, data) { (this.phrases = this.phrases || {})[code] = data; this._done("phr:" + code); },
       receiveBsb(code, data) { (this.bsb = this.bsb || {})[code] = data; this._done("bsb:" + code); },
       receiveLiteral(code, data) { (this.literal = this.literal || {})[code] = data; this._done("lit:" + code); },
-      receiveCommentary(code, data) { (this.commentary = this.commentary || {})[code] = data; this._done("com:" + code); },
+      receiveCommentary(code, data, words) { (this.commentary = this.commentary || {})[code] = data; (this.comWords = this.comWords || {})[code] = words || {}; this._done("com:" + code); },
       receiveSearch(data) { receiveSearchRows(data); this._done("search"); },
       receiveUsage(lang, data) { (this.usage = this.usage || {})[lang] = data; this._done("usage:" + lang); },
       receiveBook(code, rows) {
@@ -7543,7 +7760,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '50cd97080230';
+  window.LD_APP_VERSION = '52539879b57a';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
