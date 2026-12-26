@@ -55,7 +55,7 @@
     button { background-color: transparent; background-image: none; cursor: pointer; }
     .serif-jp { font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif; }
     .hebrew-text { font-family: 'Noto Sans Hebrew', 'SBL Hebrew', 'Ezra SIL', 'Arial Hebrew', 'Times New Roman', serif; direction: rtl; }
-    .greek-text { font-family: 'Times New Roman', Georgia, serif; }
+    .greek-text { font-family: 'Times New Roman', Georgia, 'Noto Sans Coptic', 'Segoe UI Historic', serif; }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .token-chip { transition: all 0.16s ease; }
     .token-chip:hover { transform: translateY(-2px); }
@@ -602,6 +602,14 @@
             <!-- Original Full Sentence -->
             <div id="verseOriginalFull" class="p-3.5 rounded-lg bg-stone-900 text-amber-100 text-xl sm:text-2xl leading-relaxed tracking-wide greek-text text-left"></div>
 
+            <!-- トマスによる福音書: 同じ言葉のコプト語とギリシア語断片を並べる -->
+            <div id="verseParallelBox" class="hidden space-y-1 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+              <div id="verseParallelHead" class="text-xs font-bold text-emerald-900"></div>
+              <div id="verseParallelText" class="greek-text text-lg leading-relaxed text-stone-900"></div>
+              <div id="verseParallelJa" class="serif-jp text-sm leading-relaxed text-stone-800"></div>
+              <button id="verseParallelOpen" type="button" class="text-xs px-2.5 py-1 rounded-md bg-emerald-800 text-white font-medium"></button>
+            </div>
+
             <!-- 文法に基づく直訳（新約のみ。用意できた節だけ表示） -->
             <div id="verseLiteralBox" class="hidden space-y-1 p-3 rounded-lg bg-sky-50/70 border border-sky-200/80">
               <div class="float-right ml-2 mb-1 flex items-center gap-1.5">
@@ -814,7 +822,7 @@
               <span id="verseCommentaryLabel" class="font-semibold text-amber-900">出典・注記：</span>
               <span id="verseCommentary"></span>
             </div>
-        <p class="text-[10px] text-stone-400">原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 句の構文: MACULA Greek Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-greek）と MACULA Hebrew Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-hebrew）をもとに調整、訳と注は独自 ／ 第二正典: 本文はラールフス版（ギリシア語版ウィキソース、CC BY-SA 3.0）、解析は GLAUx（CC BY-SA 4.0、github.com/alekkeersmaekers/glaux） ／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
+        <p class="text-[10px] text-stone-400">トマスによる福音書: 本文と解析 Coptic Scriptorium（CC BY 4.0）、辞書番号 Comprehensive Coptic Lexicon（CC BY-SA 4.0）／ 原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 句の構文: MACULA Greek Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-greek）と MACULA Hebrew Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-hebrew）をもとに調整、訳と注は独自 ／ 第二正典: 本文はラールフス版（ギリシア語版ウィキソース、CC BY-SA 3.0）、解析は GLAUx（CC BY-SA 4.0、github.com/alekkeersmaekers/glaux） ／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
       </div>
 
       <!-- 発音・移動コントロール（一番下段） -->
@@ -946,9 +954,10 @@
         </div>
         <div class="flex items-center gap-2">
           <select id="lexiconLangFilter" class="rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
-            <option value="ALL">全言語（ヘブライ語・ギリシア語）</option>
+            <option value="ALL">すべての言語</option>
             <option value="Hebrew">ヘブライ語（H番号）のみ</option>
             <option value="Greek">ギリシア語（G番号）のみ</option>
+            <option value="Coptic">コプト語（C番号）のみ</option>
           </select>
         </div>
       </div>
@@ -1104,8 +1113,13 @@
     let cachedVoices = [];
 
     // Transliteration -> Japanese Katakana Phonetic Guide (for visual display & optional kana_guide mode)
+    // 辞書の番号の頭文字 H…・G…・C…（コプト語）と言語名の対応
+    const langOfKey = k => k[0] === "H" ? "Hebrew" : k[0] === "C" ? "Coptic" : "Greek";
+    const letterOfLang = lang => lang === "Hebrew" ? "H" : lang === "Coptic" ? "C" : "G";
+    const LANG_JA = { Hebrew: "ヘブライ語", Greek: "ギリシア語", Coptic: "コプト語" };
+
     function translitToKatakana(translit, lang) {
-      if (!translit) return "";
+      if (!translit || lang === "Coptic") return "";
       let s = translit
         .replace(/YHWH\s*\(Adonai\)/gi, "アドナイ")
         .replace(/YHWH/gi, "アドナイ")
@@ -1340,7 +1354,7 @@
 
     // Split scholarly transliteration into pronounceable syllables with stress detection
     function splitTranslitIntoSyllables(translit, lang) {
-      if (!translit) return [];
+      if (!translit || lang === "Coptic") return [];
       const rawTokens = translit
         .replace(/YHWH\s*\(Adonai\)/gi, "Adonai")
         .replace(/YHWH/gi, "Adonai")
@@ -1832,6 +1846,11 @@
     // Core realistic speech dispatcher (supports clause-level prosody & neural voice selection)
     function speakBiblicalText({ originalText, translitText, lang, label, onEnd, pitchOffset = 0 }) {
       if (window.ldMuted) return;
+      if (lang === "Coptic") { // 発音の復元が確かでないので読み上げない
+        showToast("コプト語の読み上げはありません");
+        if (onEnd) onEnd();
+        return;
+      }
       stopLiteralReading();
       const modeEl = document.getElementById("voiceModeSelect");
       const customVoiceEl = document.getElementById("customVoiceSelect");
@@ -2000,7 +2019,7 @@
       const verse = getVerseById(currentVerseId);
       if (!verse) return;
       const isHeb = verse.testament === "OT";
-      const lang = isHeb ? "Hebrew" : "Greek";
+      const lang = isHeb ? "Hebrew" : (verse.words[0] || {}).lang || "Greek";
 
       const stopBtn = document.getElementById("stopAudioBtn");
       if (stopBtn) {
@@ -2393,10 +2412,11 @@
         intro: [
           "イエスや使徒たちに関わる初期キリスト教の文書のうち、新約聖書の27書に入らなかったものです。福音書・行伝・手紙・黙示録の形をとり、多くは2世紀以降に書かれました。使徒の名が付いていても、本人が書いたとは考えられていません。",
           "旧約の「第二正典」とは別のもので、主要な教会で正典としている所はありません。内容もさまざまで、教会の信仰に近いもの、物語を補うもの、グノーシス主義の考えを伝えるものがあります。聖書と同じ権威をもつ書としてではなく、初期のキリスト教の広がりと多様さを知る資料として読まれます。",
-          "日本語訳は、AIがギリシア語の原文・直訳・文法の解析をもとに作った「AI訳」で、未校閲です。大切な箇所は、原文や出版された翻訳でもお確かめください。"
+          "日本語訳は、AIがギリシア語やコプト語の原文・直訳・文法の解析をもとに作った「AI訳」で、未校閲です。大切な箇所は、原文や出版された翻訳でもお確かめください。"
         ],
         works: [
-          ["パウロとテクラの行伝", "2世紀後半に小アジアで書かれたと考えられる物語で、「パウロの行伝」の一部として伝わりました。イコニオムのおとめテクラが、パウロの語る言葉を聞いて婚約者と別れ、火刑や野獣の刑から救われ、神の言葉を教える者となります。3章のパウロの姿の描写がよく知られています。200年ごろの教父テルトゥリアヌスは、アジアのある長老がパウロへの愛から書いたもので、その長老は職を退いたと伝え、女性が教えバプテスマを授ける根拠にこの書を用いることに反対しました。結婚を退けるような禁欲の教えなど、パウロの手紙（1コリント7章など）とは異なる点もあります。東方の教会では、テクラは聖人として広く敬われてきました。「別の結び」は一部の写本にある長い結末で、セレウキアの近くの洞穴で過ごしたテクラの晩年を伝えます。節の番号は、このアプリで文ごとに付けたものです。", [["thc", "本文"], ["thx", "別の結び"]]]
+          ["パウロとテクラの行伝", "2世紀後半に小アジアで書かれたと考えられる物語で、「パウロの行伝」の一部として伝わりました。イコニオムのおとめテクラが、パウロの語る言葉を聞いて婚約者と別れ、火刑や野獣の刑から救われ、神の言葉を教える者となります。3章のパウロの姿の描写がよく知られています。200年ごろの教父テルトゥリアヌスは、アジアのある長老がパウロへの愛から書いたもので、その長老は職を退いたと伝え、女性が教えバプテスマを授ける根拠にこの書を用いることに反対しました。結婚を退けるような禁欲の教えなど、パウロの手紙（1コリント7章など）とは異なる点もあります。東方の教会では、テクラは聖人として広く敬われてきました。「別の結び」は一部の写本にある長い結末で、セレウキアの近くの洞穴で過ごしたテクラの晩年を伝えます。節の番号は、このアプリで文ごとに付けたものです。", [["thc", "本文"], ["thx", "別の結び"]]],
+          ["トマスによる福音書", "イエスの言葉114を、物語なしに並べた文書です。1945年にエジプトのナグ・ハマディで見つかった4世紀のコプト語写本に全体が残り、その前から知られていたオクシリンコスのギリシア語断片（200年ごろ〜3世紀）と同じ文書だと分かりました。もとはギリシア語で書かれたと考えられ、成立の時期は1世紀後半から2世紀後半まで意見が分かれます。半分ほどの言葉は、からし種（言葉20）、種をまく人（言葉9）、隅の石（言葉66）など、共観福音書とよく似ています。福音書より古い形を残すと見る人も、福音書を知って書かれたと見る人もいます。十字架と復活の出来事は語られず、自分自身を知って命を見いだすこと、二つのものが一つになることが説かれます。グノーシス主義の文書と一緒に見つかりましたが、この書そのものをグノーシス主義と呼べるかは議論があります。十二使徒のトマスが書いたとは考えられていません。言葉114のように、今日の読者がとまどう言葉もあります。同じ名の「トマスによるイエスの幼時物語」とは別の書です。", [["gth", "コプト語の全文（序と114の言葉）"], ["gtg", "ギリシア語断片（残っているところだけ）"]]]
         ]
       },
       ps: {
@@ -2458,6 +2478,31 @@
       text.textContent = "";
       renderLinkedRefs(text, info.note);
       box.open = book.pos.get(`${pos.c}:${pos.v}`) === 0;
+    }
+
+    // トマスによる福音書: コプト語の節にはギリシア語断片を、断片の節にはコプト語を、すぐ下に並べる
+    function updateParallel(items) {
+      const box = document.getElementById("verseParallelBox");
+      const cur = items.find(it => it.current);
+      const pos = cur && cur.pos;
+      box.classList.add("hidden");
+      if (!pos || !THOMAS.has(pos.code)) return;
+      const other = pos.code === "gth" ? "gtg" : "gth";
+      ensureBibleBook(other).then(() => {
+        if (currentVerseId !== cur.verse.id) return;
+        const book = LD_BIBLE.books.get(other);
+        const idx = book && book.pos.get(`${pos.c}:${pos.v}`);
+        if (idx === undefined) return;
+        const row = book.rows[idx];
+        document.getElementById("verseParallelHead").textContent = other === "gtg"
+          ? "ギリシア語断片（別の写本。［ ］は失われた字の補い）" : "コプト語（全文が残る写本）";
+        document.getElementById("verseParallelText").textContent = row[3].map(w => w[0]).join(" ");
+        document.getElementById("verseParallelJa").textContent = row[2];
+        const open = document.getElementById("verseParallelOpen");
+        open.textContent = other === "gtg" ? "ギリシア語の解析と訳を開く" : "コプト語の解析と訳を開く";
+        open.onclick = () => openFullVerse(other, pos.c, pos.v);
+        box.classList.remove("hidden");
+      }, () => {});
     }
 
     function openFatherChapter(code, c) {
@@ -2771,7 +2816,7 @@
         return;
       }
       const k = b.dataset.key, e = LD_BIBLE.lexicon[k];
-      openDictPopover({ strong: k, lang: k[0] === "H" ? "Hebrew" : "Greek", lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }, b, n);
+      openDictPopover({ strong: k, lang: langOfKey(k), lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }, b, n);
     }
     (function setupComWords() {
       const box = document.getElementById("verseComText");
@@ -2806,7 +2851,7 @@
     const LIT_SPELLING = [["言葉", "ことば"], ["命", "いのち"], ["闇", "やみ"], ["者", "もの"], ["僕", "しもべ"], ["羊飼い", "牧者"], ["贖", "あがな"], ["憐れ", "あわれ"], ["喜", "よろこ"], ["全て", "すべて"]];
 
     function literalKeys(w) {
-      const strong = (w.strong || "").replace(/^([HG])0+/, "$1");
+      const strong = (w.strong || "").replace(/^([HGC])0+/, "$1");
       const keys = new Map(); // 訳語 → 活用語尾まで含めるか
       (LIT_FIXED[strong] || []).forEach(k => keys.set(k, /[ぁ-ん]$/.test(k) || /^(言|語|行|造|作|与え|渡|置|来|入|連れ|歩|見|聞|愛|信じ|起こ|生じ)$/.test(k)));
       const source = (w.ja !== undefined ? w.ja : String(w.gloss || "").split(/[（(]/)[0]) || "";
@@ -3021,7 +3066,7 @@
         span.textContent = w.surface;
         // 動詞（分詞・不定詞を含む）は赤字にする（旧約・新約共通）
         if (/(^|＋ |アラム語・)動詞/.test(w.morph || "")) span.classList.add("is-verb");
-        span.dataset.kana = translitToKatakana(w.surfaceTranslit, w.lang); // 単語の読み
+        span.dataset.kana = w.lang === "Coptic" ? w.surfaceTranslit : translitToKatakana(w.surfaceTranslit, w.lang); // 単語の読み
         span.dataset.ja = shortJaGloss(w.gloss); // 単語の下の小さな訳（CSS で表示するので本文の文字列は変わらない）
         const posEl = document.createElement("i");
         posEl.className = "ow-pos";
@@ -3063,7 +3108,7 @@
     }
 
     // ===== 句ごとの表示（単語のつながりを踏まえた解析と訳。用意できた書だけ） =====
-    const PHRASE_BOOKS = new Set(["did", "1cl", "2cl", "ige", "igm", "igt", "igr", "igph", "igs", "igp", "pol", "brn", "hmv", "hmm", "hms", "1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "exo", "lev", "num", "deut", "josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth", "job", "ps", "prov", "eccl", "song", "isa", "jer", "lam", "ezek", "dan", "hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal", "tob", "jdt", "1ma", "2ma", "wis", "bar", "epj", "sir", "estg", "pra", "sus", "bel", "pss", "thc", "thx"]);
+    const PHRASE_BOOKS = new Set(["gth", "gtg", "did", "1cl", "2cl", "ige", "igm", "igt", "igr", "igph", "igs", "igp", "pol", "brn", "hmv", "hmm", "hms", "1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "exo", "lev", "num", "deut", "josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth", "job", "ps", "prov", "eccl", "song", "isa", "jer", "lam", "ezek", "dan", "hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal", "tob", "jdt", "1ma", "2ma", "wis", "bar", "epj", "sir", "estg", "pra", "sus", "bel", "pss", "thc", "thx"]);
     const _phrTried = new Set();
     // この節の句のデータ。データがないときは null
     function phrasesFor(pos) {
@@ -3095,7 +3140,8 @@
       const m = /^(.*?)→(\d+)$/.exec(func);
       const fn = add(group, "span", "ph-fn", m ? m[1] : func);
       if (m) add(fn, "span", "ph-target", " → " + clean(Number(m[2]) - 1));
-      // 枠（単語と「注」以外のところ）を押すと、その句を読み上げる
+      // 枠（単語と「注」以外のところ）を押すと、その句を読み上げる（コプト語には読み上げがない）
+      if (verse.words[0].lang !== "Coptic" && verse.words.slice(from - 1, to).some(w => w.surfaceTranslit)) {
       const say = add(fn, "button", "ph-notebtn ph-say", "🔊");
       say.type = "button";
       say.title = "この句を読み上げる";
@@ -3105,6 +3151,7 @@
         if (String(window.getSelection())) return; // 文字を選択しているときは読まない
         speakPhrase(verse.words.slice(from - 1, to), group);
       });
+      }
       if (note) {
         const b = add(fn, "button", "ph-notebtn", "注");
         b.type = "button";
@@ -3162,7 +3209,7 @@
       const autoSpeak = document.getElementById("toggleAutoSpeak");
       const stopBtn = document.getElementById("stopAudioBtn");
       const reading = stopBtn && !stopBtn.classList.contains("hidden"); // 朗読中は割り込まない
-      if (autoSpeak && autoSpeak.checked && !reading && !noSpeak) speakOneWord(w);
+      if (autoSpeak && autoSpeak.checked && !reading && !noSpeak && w.lang !== "Coptic") speakOneWord(w);
     }
 
     function showWordPopover(w, anchor) {
@@ -3221,6 +3268,8 @@
       };
       const isHebrew = w.lang === "Hebrew";
       const font = isHebrew ? "hebrew-text" : "greek-text";
+      const silent = w.lang === "Coptic";
+      const kanaNote = t => { const k = translitToKatakana(t, w.lang); return k ? `（${k}）` : ""; };
 
       // 見出し（常に見える部分）
       const head = el(pop, "div", "ow-head");
@@ -3237,16 +3286,16 @@
       const left = el(words, "div", "");
       el(left, "div", "text-[10px] text-stone-400", w.dict ? "辞書の見出し語（原形）" : "本文中の語形");
       el(left, "div", `text-2xl font-bold text-stone-900 ${font}`, w.surface);
-      el(left, "div", "text-xs text-stone-500", `${w.surfaceTranslit}（${translitToKatakana(w.surfaceTranslit, w.lang)}）`);
+      el(left, "div", "text-xs text-stone-500", w.surfaceTranslit + kanaNote(w.surfaceTranslit));
       if (!w.dict) {
         const right = el(words, "div", "text-right");
         el(right, "div", "text-[10px] text-stone-400", "辞書の見出し語（原形）");
         el(right, "div", `text-2xl font-bold text-amber-700 ${font}`, w.lemma);
-        el(right, "div", "text-xs text-amber-800", `${w.lemmaTranslit}（${translitToKatakana(w.lemmaTranslit, w.lang)}）`);
+        el(right, "div", "text-xs text-amber-800", w.lemmaTranslit + kanaNote(w.lemmaTranslit));
       }
       const row = el(head, "div", "flex flex-wrap gap-1.5 mt-2");
-      button(row, "🔊 発音", "bg-amber-600 text-white", () => speakOneWord(w));
-      if (!w.dict) button(row, "🔊 原形", "bg-amber-100 text-amber-900", () =>
+      if (!silent) button(row, "🔊 発音", "bg-amber-600 text-white", () => speakOneWord(w));
+      if (!w.dict && !silent) button(row, "🔊 原形", "bg-amber-100 text-amber-900", () =>
         speakBiblicalText({ originalText: w.lemma, translitText: w.lemmaTranslit, lang: w.lang }));
       const mainBookmark = document.getElementById("bookmarkWordBtn");
       const isSaved = () => savedWords.some(item => item.strong === w.strong);
@@ -3299,7 +3348,7 @@
         });
       }
       if (w.morph) el(section(w.dict ? "品詞" : "品詞・文法パース"), "div", "text-xs font-bold text-sky-900", w.morph);
-      el(section("Strong's 番号"), "div", "text-xs text-stone-700", `${w.strong} (${isHebrew ? "ヘブライ語辞書" : "ギリシア語辞書"})`);
+      el(section(silent ? "辞書の番号" : "Strong's 番号"), "div", "text-xs text-stone-700", `${w.strong} (${LANG_JA[w.lang]}辞書)`);
       const help = document.getElementById("inspGrammarHelp");
       if (!w.dict && help && !help.classList.contains("hidden")) {
         const box = el(body, "div", "mt-2 p-2 rounded-lg bg-amber-50 border border-amber-200");
@@ -3493,7 +3542,7 @@
       if (level === 3) t = t.replace(/[^\u05d0-\u05ea]/g, "");
       return t;
     }
-    const DEF_NUM_RE = /\b[HG]\d{3,5}[A-Z]?\b/g; // 説明の中の「H6870」のような番号
+    const DEF_NUM_RE = /\b[HGC]\d{3,5}[A-Z]?\b/g; // 説明の中の「H6870」のような番号
     let _hebIndex = null;
     const _hebFound = new Map();
     // その綴りに当たる辞書項目。見つからなければ空
@@ -3551,7 +3600,7 @@
         parent.appendChild(document.createTextNode(text.slice(pos, m.index)));
         const b = document.createElement("button");
         b.type = "button";
-        const isNo = /^[HG]\d/.test(m[0]);
+        const isNo = /^[HGC]\d/.test(m[0]);
         b.className = isNo ? "ow-ref ow-defno" : "ow-ref ow-heb";
         if (!isNo) b.lang = "he";
         b.textContent = m[0];
@@ -3576,7 +3625,7 @@
           if (!best.has(base)) best.set(base, k);
         });
         const cands = [...best.values()], k = key || cands[0], e = LD_BIBLE.lexicon[k];
-        return dictWord({ strong: k, lang: lang === "H" ? "Hebrew" : "Greek", lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }).then(w => {
+        return dictWord({ strong: k, lang: { H: "Hebrew", G: "Greek", C: "Coptic" }[lang], lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }).then(w => {
           if (pop.style.display === "none") return;
           Object.assign(w, { from, cited: word, cands });
           showWordPopover(w, popAnchor(w));
@@ -3666,6 +3715,7 @@
       ["heb", "jas", "1pet", "2pet", "jude"],
       ["tob", "jdt", "estg", "1ma", "2ma", "wis", "sir", "bar", "epj", "pra", "sus", "bel", "pss"],
       ["thc", "thx"],
+      ["gth", "gtg"],
       ["did", "1cl", "2cl", "ige", "igm", "igt", "igr", "igph", "igs", "igp", "pol", "brn", "hmv", "hmm", "hms"]
     ];
     const USAGE_SHORT = {
@@ -3675,7 +3725,7 @@
       "1cor": "1コリ", "2cor": "2コリ", "1th": "1テサ", "2th": "2テサ", "1tim": "1テモ", "2tim": "2テモ",
       "1pet": "1ペテ", "2pet": "2ペテ", "1jn": "1ヨハ", "2jn": "2ヨハ", "3jn": "3ヨハ", "jude": "ユダ",
       "tob": "トビ", "jdt": "ユディ", "estg": "エス(ギ)", "1ma": "1マカ", "2ma": "2マカ", "wis": "知恵",
-      "sir": "シラ", "bar": "バル", "epj": "エレ手", "pra": "アザ祈", "sus": "スザ", "bel": "ベル", "pss": "ソロ詩", "thc": "テクラ", "thx": "テクラ別"
+      "sir": "シラ", "bar": "バル", "epj": "エレ手", "pra": "アザ祈", "sus": "スザ", "bel": "ベル", "pss": "ソロ詩", "thc": "テクラ", "thx": "テクラ別", "gth": "トマ福", "gtg": "トマ福ギ"
     };
     function usageRefLabel(ref) {
       let name = USAGE_SHORT[ref.code];
@@ -3718,7 +3768,7 @@
     }
 
     function renderUsages(box, w) {
-      const lang = w.lang === "Hebrew" ? "H" : "G";
+      const lang = letterOfLang(w.lang);
       const vid = w.dict ? "" : (_owSel && _owSel.id) || currentVerseId;
       const here = vid && vid.startsWith("full:") ? parseFullId(vid) : null;
       const note = text => { box.textContent = text; };
@@ -3727,7 +3777,7 @@
         const data = LD_BIBLE.usage[lang];
         if (!data) return note("用例のデータがありません");
         // 見出し番号が分からない語(見本データ)は、番号の数字が同じ項目を使う
-        const base = k => k.replace(/^([HG])0*(\d+)[A-Za-z]?$/, "$1$2");
+        const base = k => k.replace(/^([HGC])0*(\d+)[A-Za-z]?$/, "$1$2");
         const key = w.key && data[w.key] ? w.key : Object.keys(data).filter(k => base(k) === base(w.strong || ""))
           .sort((a, b) => data[b][0] - data[a][0])[0];
         const entry = key && data[key];
@@ -3838,7 +3888,7 @@
     // ===== 原典辞書・Strong検索の語を押すと、辞書の内容をポップアップで出す =====
     // 検索結果の1件を、ポップアップで使う単語の形にする。番号だけでは決まらない語は、見出し語が合うもののうち用例の一番多いものを使う
     function dictWord(entry) {
-      const lang = entry.lang === "Hebrew" ? "H" : "G";
+      const lang = letterOfLang(entry.lang);
       return Promise.all([loadBibleScript("lexicon", "bible/lexicon.js"), loadBibleScript("index", "bible/books.js"),
         loadBibleScript("usage:" + lang, `bible/usage_${lang}.js`)]).then(() => {
         const usage = LD_BIBLE.usage[lang] || {};
@@ -3993,8 +4043,9 @@
       const query = document.getElementById("quickFilterInput").value.trim().toLowerCase();
 
       document.getElementById("verseLangBadge").textContent =
-        isHebrew ? "旧約・聖書ヘブライ語" : verse.testament === "DC" ? "第二正典・ギリシア語" : verse.testament === "NA" ? "新約外典・ギリシア語" : verse.testament === "PS" ? "偽典・ギリシア語" : verse.testament === "PF" ? "初代教父・コイネー・ギリシア語" : "新約・コイネー・ギリシア語";
+        isHebrew ? "旧約・聖書ヘブライ語" : verse.testament === "DC" ? "第二正典・ギリシア語" : verse.testament === "NA" ? `新約外典・${verse.language}` : verse.testament === "PS" ? "偽典・ギリシア語" : verse.testament === "PF" ? "初代教父・コイネー・ギリシア語" : "新約・コイネー・ギリシア語";
       document.getElementById("verseTitle").textContent = verse.reference;
+      ["playFullVerseBtn", "playWordByWordBtn"].forEach(id => { document.getElementById(id).style.display = (verse.words[0] || {}).lang === "Coptic" ? "none" : ""; }); // コプト語の読み上げはない
       document.getElementById("floatVerseRef").textContent = verse.reference;
       syncFullNav();
       document.getElementById("verseDirectionHint").textContent =
@@ -4020,6 +4071,7 @@
       });
 
       updateBookIntro(items);
+      updateParallel(items);
       updateLiteral(items);
       updateVerseNotes(items);
       document.getElementById("verseJapaneseLabel").textContent =
@@ -4058,7 +4110,7 @@
       document.getElementById("inspSurfaceTranslit").textContent = `音訳: ${word.surfaceTranslit}`;
       const surfKanaEl = document.getElementById("inspSurfaceKana");
       if (surfKanaEl) {
-        surfKanaEl.textContent = `発音目安: ${translitToKatakana(word.surfaceTranslit, word.lang)}`;
+        surfKanaEl.textContent = word.lang === "Coptic" ? "" : `発音目安: ${translitToKatakana(word.surfaceTranslit, word.lang)}`;
       }
 
       const lemmaEl = document.getElementById("inspLemma");
@@ -4068,9 +4120,9 @@
       document.getElementById("inspLemmaTranslit").textContent = `原形音訳: ${word.lemmaTranslit}`;
       const lemmaKanaEl = document.getElementById("inspLemmaKana");
       if (lemmaKanaEl) {
-        lemmaKanaEl.textContent = `原形発音: ${translitToKatakana(word.lemmaTranslit, word.lang)}`;
+        lemmaKanaEl.textContent = word.lang === "Coptic" ? "" : `原形発音: ${translitToKatakana(word.lemmaTranslit, word.lang)}`;
       }
-      document.getElementById("inspStrong").textContent = `${word.strong} (${isHebrew ? "ヘブライ語辞書" : "ギリシア語辞書"})`;
+      document.getElementById("inspStrong").textContent = `${word.strong} (${LANG_JA[word.lang]}辞書)`;
       document.getElementById("inspMorph").textContent = word.morph;
       renderGrammarHelp(word);
       document.getElementById("inspGloss").textContent = word.gloss;
@@ -4165,7 +4217,7 @@
           const rawQuery = document.getElementById("lexiconSearchInput").value.trim();
           const keys = strongKeysForTerm(rawQuery) || lexKeysForTerm(rawQuery);
           const baseOf = s => {
-            const m = /^([HG])0*(\d+)/i.exec(s || "");
+            const m = /^([HGC])0*(\d+)/i.exec(s || "");
             return m ? m[1].toUpperCase() + m[2].padStart(4, "0") : s;
           };
           const have = new Set(filtered.map(e => baseOf(e.strong)));
@@ -4173,7 +4225,7 @@
           for (const k of keys) {
             if (filtered.length >= 80) break;
             const base = baseOf(k);
-            const lang = k[0] === "H" ? "Hebrew" : "Greek";
+            const lang = langOfKey(k);
             if (have.has(base) || seen.has(k)) continue;
             if (langFilter !== "ALL" && lang !== langFilter) continue;
             seen.add(k);
@@ -4218,7 +4270,7 @@
           <div class="flex items-center justify-between gap-2 mb-2">
             <span class="px-2 py-0.5 rounded text-xs font-mono font-bold ${
               isHeb ? "bg-amber-100 text-amber-900" : "bg-sky-100 text-sky-900"
-            }">${entry.strong} • ${isHeb ? "ヘブライ語" : "ギリシア語"}</span>
+            }">${entry.strong} • ${LANG_JA[entry.lang]}</span>
             <span class="text-xs text-stone-400">${entry.morph}</span>
           </div>
           <div class="flex items-baseline justify-between gap-2">
@@ -4646,7 +4698,7 @@
           `;
           chip.title = "この語だけで検索し直す";
           chip.addEventListener("click", () => {
-            speakBiblicalText({ originalText: e[0], translitText: e[1], lang: isHeb ? "Hebrew" : "Greek" });
+            speakBiblicalText({ originalText: e[0], translitText: e[1], lang: langOfKey(key) });
             inputEl.value = key;
             renderJpSearchView();
           });
@@ -4695,7 +4747,7 @@
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded text-xs font-semibold ${
               isHeb ? "bg-amber-100 text-amber-900" : "bg-sky-100 text-sky-900"
-            }">${isHeb ? "ヘブライ語" : "ギリシア語"}</span>
+            }">${isHeb ? "ヘブライ語" : meta.code === "gth" ? "コプト語" : "ギリシア語"}</span>
             <h3 class="text-base font-bold text-stone-900">${escapeHtml(searchHitLabel(h))}</h3>
           </div>
         `;
@@ -4914,7 +4966,9 @@
     // エステル記(ギリシア語)の節番号は 節×100+字母の順（101 → 1α）
     // ヘルマスの牧者は「章.節」(1304 → 13.4)
     const HERMAS_PART = { hmv: "幻", hmm: "戒め", hms: "たとえ" };
+    const THOMAS = new Set(["gth", "gtg"]); // トマスによる福音書（コプト語・ギリシア語断片）。章 = 言葉の番号
     function chapterLabel(code, c) {
+      if (THOMAS.has(code)) return c === 0 ? "序" : `言葉${c}`;
       return c === 0 ? "序文" : HERMAS_PART[code] ? `${HERMAS_PART[code]}${c}` : `${c}章`;
     }
 
@@ -4924,6 +4978,7 @@
     }
 
     function fullRefLabel(meta, c, v) {
+      if (THOMAS.has(meta.code) && c === 0) return `${meta.name} 序`;
       return c === 0 ? `${meta.name} 序文` : `${meta.name} ${c}:${v === 0 ? "表題" : verseNo(meta.code, v)}`;
     }
 
@@ -4976,7 +5031,7 @@
       const keys = new Set();
       const folded = foldOriginal(term);
       const latin = folded.length >= 3 && /^[a-z][a-z'.\- ]*$/.test(folded);
-      const original = /[Ͱ-Ͽἀ-῿֐-׿]/.test(term);
+      const original = /[Ͱ-Ͽἀ-῿֐-׿Ⲁ-⳿]/.test(term);
       const heb = latin && romanKey(term, true), grk = latin && romanKey(term, false);
       // ローマ字は、ちょうど合う語 → その言葉で始まる語 → 途中に含む語。ちょうど合う語があれば、途中に含むだけの語は出さない
       const exact = [], starts = [], inside = [];
@@ -4994,7 +5049,7 @@
 
     // "H7965" "g26" "G0026A" → 一致する辞書項目
     function strongKeysForTerm(term) {
-      const m = /^([hg])0*(\d{1,5})([a-z]?)$/i.exec(term);
+      const m = /^([hgc])0*(\d{1,5})([a-z]?)$/i.exec(term);
       if (!m) return null;
       const base = m[1].toUpperCase() + m[2].padStart(4, "0");
       const suffix = m[3].toUpperCase();
@@ -5461,14 +5516,37 @@
       return masc ? "彼" : fem ? "彼女" : "彼・それ";
     }
 
+    // コプト語は、いくつもの語が一つにつながって書かれる。「文法」にはその部品を順に示す
+    const COP_GRAMMAR_HELP = {
+      "所有冠詞": "「わたしの・彼の」などを表す冠詞です。形は後ろの名詞の性と数、持ち主の人称で変わります。",
+      "定冠詞": "「その〜」と特定の人や物を指す冠詞で、名詞の前にくっつきます。男性単数・女性単数・複数の別があります。",
+      "不定冠詞": "「ある〜・一つの〜」にあたる冠詞で、名詞の前にくっつきます。",
+      "独立代名詞": "一語で立つ代名詞です。主語を強めたり、「わたしは〜である」の主語になったりします。",
+      "主語の代名詞": "動詞の前にくっついて、だれがするのかを表します。",
+      "過去の否定": "「〜しなかった」を表します。", "習慣の否定": "「（ふつう）〜しない」を表します。", "否定の願望": "「〜してはならない・〜することのないように」を表します。",
+      "過去の状況": "「〜していた・〜であった」と、過去の状況を表します。",
+      "過去": "「〜した」と、過去の出来事を表すしるしです。主語の前に付きます。", "未来": "「〜するであろう」と、これから起こることを表すしるしです。動詞の前に付きます。",
+      "習慣": "「（ふつう）〜する」と、いつものことを表すしるしです。",
+      "接続形": "前の動詞の時や意味を引き継いで、「そして〜する」と続ける形です。",
+      "条件": "「もし〜なら・〜するとき」を表すしるしです。", "願望・命令": "「〜するように・〜するがよい」を表すしるしです。", "使役・不定詞": "「〜させる」、または「だれが〜すること」を表す形です。",
+      "先行": "「〜したとき」と、先に起こったことを表します。", "限度": "「〜するまで」を表します。", "未完了": "「まだ〜していない・〜する前に」を表します。", "禁止": "「〜してはならない」を表します。",
+      "関係詞": "「〜するところの」と、前の名詞を説明する文を導きます。冠詞が付くと「〜する者・〜するもの」になります。",
+      "状況節": "「〜しながら・〜していて」と、そのときの様子を添える文のしるしです。", "焦点化": "「〜なのは…だ」と、文の後ろの部分に重みを置く形です。",
+      "動詞（状態形）": "動作の結果としての状態（〜している・〜である）を表す動詞の形です。", "動詞（命令形）": "「〜しなさい」を表す、命令専用の形です。",
+      "特別な動詞": "主語が動詞の後ろに付く、少数の動詞です。「〜は言った」など。", "コピュラ": "主語と述語をつないで「〜である」を表す語です。",
+      "存在・所有の語": "「〜がある・〜を持っている」、または「〜がない」を表します。",
+      "前置詞": "名詞や代名詞の前に付いて、場所・相手・目的などを表します。目的語のしるしにもなります。",
+      "欠損": "写本が傷んで、字が読めないところです。"
+    };
+
     function explainGrammar(morph, lang) {
       if (!morph) return null;
       let text = morph;
       GRAMMAR_ALIASES.forEach(([re, rep]) => { text = text.replace(re, rep); });
-      const help = lang === "Hebrew" ? HEB_GRAMMAR_HELP : GRK_GRAMMAR_HELP;
+      const help = lang === "Hebrew" ? HEB_GRAMMAR_HELP : lang === "Coptic" ? COP_GRAMMAR_HELP : GRK_GRAMMAR_HELP;
       const summary = [];
       text.split(/[＋+]/).forEach(seg => {
-        const who = subjectPronoun(seg);
+        const who = lang !== "Coptic" && subjectPronoun(seg);
         if (!who) return;
         const pgn = seg.match(/[123]人称|男性|女性|通性|中性|単数|複数|双数/g).join("・");
         if (/接尾辞/.test(seg)) {
@@ -5523,11 +5601,11 @@
 
     function buildFullWord(w, lang) {
       const [surface, translit, strongs, morph, gloss] = w;
-      const keys = strongs.match(/[HG]\d+[A-Za-z]?/g) || [];
-      const braced = /\{([HG]\d+[A-Za-z]?)\}/.exec(strongs);
+      const keys = strongs.match(/[HGC]\d+[A-Za-z]?/g) || [];
+      const braced = /\{([HGC]\d+[A-Za-z]?)\}/.exec(strongs);
       const main = braced ? braced[1] : (keys[keys.length - 1] || "");
       const lex = LD_BIBLE.lexicon[main] || ["", "", "", "", ""];
-      const strong = main.replace(/^([HG])0*(\d+)[A-Za-z]?$/, "$1$2");
+      const strong = main.replace(/^([HGC])0*(\d+)[A-Za-z]?$/, "$1$2");
       const ja = lex[4] || "";
       const engGloss = gloss.replace(/\/\s*/g, " / ");
       const defParts = [];
@@ -5550,7 +5628,7 @@
         key: main,
         lang,
         ja,
-        morph: lang === "Hebrew" ? decodeHebrewMorph(morph) : decodeGreekMorph(morph),
+        morph: lang === "Hebrew" ? decodeHebrewMorph(morph) : /^欠損|^[ぁ-んァ-ヶ一-龥「]/.test(morph) ? morph : decodeGreekMorph(morph),
         gloss: ja ? (engGloss ? `${ja}（${engGloss.replace("<obj.>", "obj.")}）` : ja) : engGloss.replace("<obj.>", "（目的語の標識）"),
         definition: defParts.join(" ／ ")
       };
@@ -5570,7 +5648,8 @@
       const isPS = meta.t === "PS";
       const isNA = meta.t === "NA";
       const isDC = meta.t === "DC" || isPS || isNA;
-      const lang = isOT ? "Hebrew" : "Greek";
+      const isCop = code === "gth";
+      const lang = isOT ? "Hebrew" : isCop ? "Coptic" : "Greek";
       const reference = fullRefLabel(meta, c, v);
       const words = row[3].map(w => ({ ...buildFullWord(w, lang), usages: [reference] }));
       const originalFull = words.reduce((acc, w) => acc + (acc && !acc.endsWith("־") ? " " : "") + w.surface, "");
@@ -5582,6 +5661,16 @@
         notes.push(isNA ? "原文: ギリシア語（ギリシア語版ウィキソース、CC BY-SA 3.0。明らかな書き誤りは直した）。章の番号は底本のもので、節の番号はこのアプリで文ごとに付けたものです。" : "原文: ギリシア語（ラールフス版1935年、ギリシア語版ウィキソース、CC BY-SA 3.0" + ({ tob: "。トビト記は長い方のシナイ写本系本文", estg: "。付加部分を含むギリシア語版の全体。字母の付く節が付加部分", pra: "。テオドティオン訳ダニエル書3:24–90", sus: "。テオドティオン訳", bel: "。テオドティオン訳", pss: "。もとはヘブライ語で書かれたと考えられるが、残るのはギリシア語訳とシリア語訳" }[meta.code] || "") + "）");
         notes.push("語の解析: GLAUx（CC BY-SA 4.0、github.com/alekkeersmaekers/glaux）による自動解析をもとに調整。誤りを含むことがあります。句ごとの訳と注は独自（このデータは CC BY-SA 4.0）。");
       }
+      if (isCop) {
+        notes.length = 0;
+        notes.push("原文: コプト語（ナグ・ハマディ写本第II巻、4世紀）。本文と語の解析は Coptic Scriptorium v6.2.0（Paul Dilley 編、CC BY 4.0、urn:cts:copticLit:nh.thomas.NHAM02:0-114）をもとに、語の区切りと表示を調整。［ ］は失われた字の補い、⟨ ⟩は書き誤りの直し、上の線は写本のもの。言葉の番号は一般に使われるもの、節の番号はこのアプリで文ごとに付けたもので、出版された訳の節番号とは合わないことがあります。");
+        notes.push("辞書の番号 C… は Comprehensive Coptic Lexicon（KELLIA、CC BY-SA 4.0、doi.org/10.17169/refubium-27566）のもの。日本語の意味・説明、句ごとの訳・直訳は独自。");
+      }
+      if (code === "gtg") {
+        notes.length = 0;
+        notes.push("原文: ギリシア語。エジプトのオクシリンコスで見つかった、別々の写本の断片（P.Oxy. 654＝序と言葉1〜7、P.Oxy. 1＝言葉26〜33と77の一部、P.Oxy. 655＝言葉37の初めだけ）。字は H. G. Evelyn White, The Sayings of Jesus from Oxyrhynchus（1920年、著作権保護期間満了）による。［ ］は失われた字の補い、［…］は補わなかったところ。補いは、のちに見つかったコプト語や決まった言い回しから確かなところだけに、このアプリで絞った。節の番号はコプト語の節に合わせたもの。P.Oxy. 655 のほかの部分（言葉24・36〜39）は、この本に本文がないため載せていない。");
+        notes.push("語の解析・句ごとの訳・直訳は独自。");
+      }
       const isPF = meta.t === "PF";
       if (isPF) {
         notes.length = 0;
@@ -5589,12 +5678,12 @@
       }
       if (row[4]) notes.push("この節はネストレ・アーラント本文にはないため、公認本文（TR）の語を表示しています。");
       if (!row[2] && !isDC && !isPF) notes.push("口語訳ではこの節は前後の節に含まれています。");
-      notes.push((isDC ? "日本語訳: 口語訳聖書にはない書のため、AIが原文の文法と直訳をもとに訳したもので、未校閲です。" : isPF ? "" : "日本語訳: 口語訳聖書。") + "辞書の説明は STEPBible の辞書データで、よく出る約2,000語は日本語訳、それ以外は英語です。");
+      notes.push((isDC ? "日本語訳: 口語訳聖書にはない書のため、AIが原文の文法と直訳をもとに訳したもので、未校閲です。" : isPF ? "" : "日本語訳: 口語訳聖書。") + (isCop ? "" : "辞書の説明は STEPBible の辞書データで、よく出る約2,000語は日本語訳、それ以外は英語です。"));
       const verse = {
         id,
         isFullBible: true,
         testament: meta.t,
-        language: isOT ? "ヘブライ語" : "ギリシア語",
+        language: LANG_JA[lang],
         reference,
         originalFull,
         japanese: row[2] || (isNA ? "（訳は原文の句の下をご覧ください）" : isPS ? "（口語訳に偽典はありません。訳は原文の句の下をご覧ください）" : isDC ? "（口語訳に第二正典はありません。訳は原文の句の下をご覧ください）" : "（口語訳ではこの節は前後の節に含まれています）"),
@@ -5617,7 +5706,7 @@
         id,
         isFullBible: true,
         testament: meta ? meta.t : "OT",
-        language: meta && meta.t !== "OT" ? "ギリシア語" : "ヘブライ語",
+        language: code === "gth" ? "コプト語" : meta && meta.t !== "OT" ? "ギリシア語" : "ヘブライ語",
         reference: "読み込み中…",
         originalFull: "",
         japanese: "",
@@ -5642,7 +5731,7 @@
     function fillBookSelect() {
       const bookSel = document.getElementById("fullBookSelect");
       bookSel.innerHTML = "";
-      [["OT", "旧約聖書（ヘブライ語・アラム語）"], ["NT", "新約聖書（ギリシア語）"], ["DC", "第二正典（ギリシア語）"], ["NA", "新約外典（ギリシア語）"], ["PS", "偽典（ギリシア語）"], ["PF", "初代教父著書（ギリシア語）"]].forEach(([t, label]) => {
+      [["OT", "旧約聖書（ヘブライ語・アラム語）"], ["NT", "新約聖書（ギリシア語）"], ["DC", "第二正典（ギリシア語）"], ["NA", "新約外典（ギリシア語・コプト語）"], ["PS", "偽典（ギリシア語）"], ["PF", "初代教父著書（ギリシア語）"]].forEach(([t, label]) => {
         const group = document.createElement("optgroup");
         group.label = label;
         LD_BIBLE.index.filter(b => b.t === t).forEach(b => {
@@ -5705,7 +5794,7 @@
         currentWordIndex = 0;
         if (focusKeys && focusKeys.length) {
           const row = book.rows[book.pos.get(`${c}:${v}`)];
-          const idx = row[3].findIndex(w => (w[2].match(/[HG]\d+[A-Za-z]?/g) || []).some(k => focusKeys.includes(k)));
+          const idx = row[3].findIndex(w => (w[2].match(/[HGC]\d+[A-Za-z]?/g) || []).some(k => focusKeys.includes(k)));
           if (idx >= 0) currentWordIndex = idx;
         }
         renderCurrentVerse();
@@ -6571,9 +6660,9 @@
 
       // "H1035G" "H9003/H1035G" "H430" → 地名データの番号
       function findPlace(places, strong) {
-        var keys = String(strong || "").match(/[HG]\d+[A-Za-z]?/g) || [];
+        var keys = String(strong || "").match(/[HGC]\d+[A-Za-z]?/g) || [];
         for (var i = 0; i < keys.length; i++) {
-          var m = /^([HG])0*(\d+)([A-Za-z]?)$/.exec(keys[i]);
+          var m = /^([HGC])0*(\d+)([A-Za-z]?)$/.exec(keys[i]);
           if (!m) continue;
           var base = m[1] + m[2].padStart(4, "0");
           if (/^H90/.test(base)) continue; // 接頭辞（そして・その・～の中で など）
@@ -7806,7 +7895,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '8d8ab8db0cd3';
+  window.LD_APP_VERSION = 'e6f488d5aba7';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
@@ -7842,7 +7931,7 @@
     // オフラインでも使えるように、開いて落ち着いてから大きい部品を保存しておく
     window.addEventListener('load', () => setTimeout(async () => {
       if (!navigator.serviceWorker.controller) return;
-      for (const f of ['books', 'lexicon', 'usage_H', 'usage_G']) {
+      for (const f of ['books', 'lexicon', 'usage_H', 'usage_G', 'usage_C']) {
         try { await fetch('bible/' + f + '.js'); } catch (e) {}
       }
     }, 10000));
