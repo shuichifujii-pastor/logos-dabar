@@ -2784,6 +2784,7 @@
 
     // ===== 節の表示 =====
     let _targetWords = null;    // 聖句へ移ってきたときに目立たせる語 { id: 節, hits: [番号] }。描き直しても残す
+    let _owDict = null;         // 辞書検索から開いたポップアップの単語
     let _owSel = null;          // 詳細を表示している単語 { id: 節, idx }
     let _owSelBase = "";        // _owSel を選んだときの指定節
     let _ctxRetry = 0;
@@ -3070,7 +3071,7 @@
         pop.addEventListener("pointerenter", () => clearTimeout(_owHideTimer));
         pop.addEventListener("pointerleave", (ev) => {
           // メモ欄などを操作中は閉じない
-          if (ev.pointerType === "mouse" && !pop.contains(document.activeElement)) scheduleHideWordPopover();
+          if (ev.pointerType === "mouse" && !_owDict && !pop.contains(document.activeElement)) scheduleHideWordPopover();
         });
         document.body.appendChild(pop);
         pop.addEventListener("click", (ev) => {
@@ -3084,7 +3085,12 @@
         });
         document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") hideWordPopover(); });
         // メモ入力中はキーボードの表示で画面の高さが変わるので閉じない
-        window.addEventListener("resize", () => { if (!pop.contains(document.activeElement)) hideWordPopover(); });
+        window.addEventListener("resize", () => {
+          // スマホで検索欄のキーボードが閉じて高さだけが変わったときは、閉じない
+          const vw = document.documentElement.clientWidth;
+          if (vw < 640 && vw === pop._vw) return;
+          if (!pop.contains(document.activeElement)) hideWordPopover();
+        });
         // パソコン幅では、ページを動かしたら閉じる（スマホの下からの表示は残す）
         window.addEventListener("scroll", () => {
           if (_popHold) { if (_popHold.isConnected && pop.style.display !== "none") placeWordPopover(pop, _popHold); return; }
@@ -3092,6 +3098,9 @@
         }, { passive: true });
       }
       if (pop._commitMemo) { pop._commitMemo(); pop._commitMemo = null; }
+      clearTimeout(_owHideTimer);
+      _owDict = w.dict ? w : null;
+      pop._vw = document.documentElement.clientWidth;
       if (pop._placeBox && pop._placeBox._ldMap) { try { pop._placeBox._ldMap.remove(); } catch (e) {} }
       pop.textContent = "";
       const el = (parent, tag, cls, text) => {
@@ -3114,20 +3123,29 @@
       const head = el(pop, "div", "ow-head");
       const words = el(head, "div", "flex items-start justify-between gap-3");
       const left = el(words, "div", "");
-      el(left, "div", "text-[10px] text-stone-400", "本文中の語形");
+      el(left, "div", "text-[10px] text-stone-400", w.dict ? "辞書の見出し語（原形）" : "本文中の語形");
       el(left, "div", `text-2xl font-bold text-stone-900 ${font}`, w.surface);
       el(left, "div", "text-xs text-stone-500", `${w.surfaceTranslit}（${translitToKatakana(w.surfaceTranslit, w.lang)}）`);
-      const right = el(words, "div", "text-right");
-      el(right, "div", "text-[10px] text-stone-400", "辞書の見出し語（原形）");
-      el(right, "div", `text-2xl font-bold text-amber-700 ${font}`, w.lemma);
-      el(right, "div", "text-xs text-amber-800", `${w.lemmaTranslit}（${translitToKatakana(w.lemmaTranslit, w.lang)}）`);
+      if (!w.dict) {
+        const right = el(words, "div", "text-right");
+        el(right, "div", "text-[10px] text-stone-400", "辞書の見出し語（原形）");
+        el(right, "div", `text-2xl font-bold text-amber-700 ${font}`, w.lemma);
+        el(right, "div", "text-xs text-amber-800", `${w.lemmaTranslit}（${translitToKatakana(w.lemmaTranslit, w.lang)}）`);
+      }
       const row = el(head, "div", "flex flex-wrap gap-1.5 mt-2");
       button(row, "🔊 発音", "bg-amber-600 text-white", () => speakOneWord(w));
-      button(row, "🔊 原形", "bg-amber-100 text-amber-900", () =>
+      if (!w.dict) button(row, "🔊 原形", "bg-amber-100 text-amber-900", () =>
         speakBiblicalText({ originalText: w.lemma, translitText: w.lemmaTranslit, lang: w.lang }));
       const mainBookmark = document.getElementById("bookmarkWordBtn");
       const isSaved = () => savedWords.some(item => item.strong === w.strong);
       const save = button(row, isSaved() ? "✓ 保存済み" : "＋ 単語帳", "bg-stone-800 text-amber-200", () => {
+        if (w.dict) { // 辞書検索から開いたとき
+          pop._commitMemo = null;
+          toggleSaveWord(w);
+          renderLexiconView();
+          showWordPopover(w, dictAnchor(w) || anchor);
+          return;
+        }
         const sel = _owSel;
         mainBookmark.click(); // 節が描き直されるので、同じ単語の吹き出しを開き直す
         const span = sel && Array.from(document.querySelectorAll("#verseOriginalFull .orig-word"))
@@ -3159,22 +3177,25 @@
         el(box, "div", "text-[11px] font-semibold text-stone-400", label);
         return box;
       };
-      el(section("直訳（グロス）"), "div", "text-sm font-bold text-stone-900", w.gloss);
-      el(section("品詞・文法パース"), "div", "text-xs font-bold text-sky-900", w.morph);
+      el(section(w.dict ? "意味" : "直訳（グロス）"), "div", "text-sm font-bold text-stone-900", w.gloss);
+      if (w.morph) el(section(w.dict ? "品詞" : "品詞・文法パース"), "div", "text-xs font-bold text-sky-900", w.morph);
       el(section("Strong's 番号"), "div", "text-xs text-stone-700", `${w.strong} (${isHebrew ? "ヘブライ語辞書" : "ギリシア語辞書"})`);
       const help = document.getElementById("inspGrammarHelp");
-      if (help && !help.classList.contains("hidden")) {
+      if (!w.dict && help && !help.classList.contains("hidden")) {
         const box = el(body, "div", "mt-2 p-2 rounded-lg bg-amber-50 border border-amber-200");
         el(box, "div", "text-[11px] font-semibold text-amber-900", "🔰 やさしい文法解説");
         const copy = el(box, "div", "text-xs text-stone-700 leading-relaxed space-y-1");
         copy.innerHTML = document.getElementById("inspGrammarHelpBody").innerHTML;
       }
       renderLinkedRefs(el(section("原義・語源・神学的ニュアンス"), "div", "text-xs text-stone-700 leading-relaxed whitespace-pre-line"),
-        document.getElementById("inspDefinition").textContent);
+        w.dict ? w.definition : document.getElementById("inspDefinition").textContent);
       pop._placeBox = el(body, "div", "hidden mt-2");
       if (window.LD_places) window.LD_places.show(pop._placeBox, w.strong);
       renderUsages(el(section("この原語の用例"), "div", "text-xs text-stone-700"), w);
-      button(body, "引用コピー", "bg-stone-200 text-stone-800 mt-3 w-full", () => document.getElementById("copyWordInfoBtn").click());
+      button(body, "引用コピー", "bg-stone-200 text-stone-800 mt-3 w-full", () => {
+        if (w.dict) copyTextSafe(`【原典辞書】${w.lemma}（${w.lemmaTranslit} | Strong: ${w.strong}）\n意味: ${w.gloss}\n解説: ${w.definition}`, "辞書の内容をコピーしました");
+        else document.getElementById("copyWordInfoBtn").click();
+      });
 
       // この原語の研究メモ（書くと自動で保存し、単語帳になければ追加する）
       const memo = el(body, "div", "ow-memo mt-2" + (memoOf() ? "" : " hidden"));
@@ -3184,7 +3205,7 @@
       area.placeholder = "気づきや説教のメモ";
       area.value = memoOf();
       const status = el(memo, "div", "text-[10px] text-emerald-700 h-3");
-      const info = window._currentInspectedWord; // このメモの単語を固定しておく
+      const info = w.dict ? w : window._currentInspectedWord; // このメモの単語を固定しておく
       const commit = () => {
         clearTimeout(area._timer);
         const note = area.value.trim();
@@ -3196,6 +3217,7 @@
           renderSavedView();
         } else {
           toggleSaveWord(info, note, true);
+          if (w.dict) renderLexiconView();
           save.textContent = "✓ 保存済み";
         }
         memoBtn.textContent = note ? "📝 メモあり" : "📝 メモ";
@@ -3335,6 +3357,20 @@
 
     // 辞書の聖書箇所を押したとき: 吹き出しは出さず、その節へ直接移る。戻るときは元の単語の吹き出しも開き直す
     function jumpToRef(ref, conc) {
+      if (_owDict) { // 辞書検索から開いたポップアップ。「戻る」で辞書検索に戻って開き直す
+        const w = _owDict, same = currentVerseId === `full:${ref.code}:${ref.c}:${ref.v}`;
+        hideWordPopover();
+        switchTab("reader");
+        _navHistory.push({ id: currentVerseId, popup: null, dict: { w, conc } });
+        if (_navHistory.length > NAV_HISTORY_MAX) _navHistory.shift();
+        updateBackButton();
+        _navSkip = !same;
+        openFullVerse(ref.code, ref.c, ref.v).then(() => {
+          _navSkip = false;
+          if (!selectSameWord(w.key)) window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        return;
+      }
       const sel = _owSel && _owSel.id === currentVerseId ? { id: _owSel.id, idx: _owSel.idx, conc } : null;
       // 吹き出しを開いていた単語。移った先の節で、同じ原語を選んだ状態にする
       const from = _owSel && buildFullVerse(_owSel.id);
@@ -3442,7 +3478,7 @@
 
     function renderUsages(box, w) {
       const lang = w.lang === "Hebrew" ? "H" : "G";
-      const vid = (_owSel && _owSel.id) || currentVerseId;
+      const vid = w.dict ? "" : (_owSel && _owSel.id) || currentVerseId;
       const here = vid && vid.startsWith("full:") ? parseFullId(vid) : null;
       const note = text => { box.textContent = text; };
       note("用例を読み込み中…");
@@ -3481,7 +3517,7 @@
     // ===== ポップアップのコンコーダンス: 同じ原語を使っている全部の節（bible/search.js から） =====
     const CONC_PAGE = 100;
     function renderConcordance(box, w, state) {
-      const vid = (_owSel && _owSel.id) || currentVerseId;
+      const vid = w.dict ? "" : (_owSel && _owSel.id) || currentVerseId;
       const here = vid && vid.startsWith("full:") ? parseFullId(vid) : null;
       const view = { code: "ALL", limit: CONC_PAGE, ...state };
       box.textContent = "一覧を読み込み中…（初回は少し時間がかかります）";
@@ -3555,6 +3591,55 @@
       if (!pop) return;
       if (pop._commitMemo) pop._commitMemo();
       pop.style.display = "none";
+      _owDict = null;
+    }
+
+    // ===== 原典辞書・Strong検索の語を押すと、辞書の内容をポップアップで出す =====
+    // 検索結果の1件を、ポップアップで使う単語の形にする。番号だけでは決まらない語は、見出し語が合うもののうち用例の一番多いものを使う
+    function dictWord(entry) {
+      const lang = entry.lang === "Hebrew" ? "H" : "G";
+      return Promise.all([loadBibleScript("lexicon", "bible/lexicon.js"), loadBibleScript("index", "bible/books.js"),
+        loadBibleScript("usage:" + lang, `bible/usage_${lang}.js`)]).then(() => {
+        const usage = LD_BIBLE.usage[lang] || {};
+        let key = LD_BIBLE.lexicon[entry.strong] ? entry.strong : "";
+        if (!key) {
+          const all = [...(strongKeysForTerm(entry.strong) || [])];
+          const same = all.filter(k => foldOriginal(LD_BIBLE.lexicon[k][0]) === foldOriginal(entry.lemma));
+          key = (same.length ? same : all).sort((a, b) => ((usage[b] || [0])[0]) - ((usage[a] || [0])[0]))[0] || entry.strong;
+        }
+        const e = LD_BIBLE.lexicon[key] || [];
+        const own = !LD_BIBLE.lexicon[entry.strong]; // 主な神学用語（独自の説明がある）
+        const parts = own ? [entry.definition] : [];
+        if (e[5]) parts.push((own ? "辞書: " : "") + e[5]);
+        else if (e[3] || e[2]) parts.push(`辞書（英語）: ${e[2]}${e[3] ? " — " + e[3] : ""}`);
+        const translit = normFullTranslit(entry.lemmaTranslit, entry.lang);
+        return {
+          dict: true, strong: entry.strong, key, lang: entry.lang, surface: entry.lemma, surfaceTranslit: translit,
+          lemma: entry.lemma, lemmaTranslit: translit, gloss: entry.gloss, morph: entry.morph || "",
+          definition: parts.filter(Boolean).join("\n"), verseRef: "原典辞書", linkedVerseId: null, linkedWordIndex: null
+        };
+      });
+    }
+    function dictAnchor(w) {
+      return Array.from(document.querySelectorAll("#lexiconGrid .ld-lex-open")).find(b => b.dataset.strong === w.strong);
+    }
+    let _dictNo = 0;
+    function openDictPopover(entry, anchor) {
+      const no = ++_dictNo;
+      dictWord(entry).then(w => {
+        if (no !== _dictNo) return;
+        const at = anchor.isConnected ? anchor : dictAnchor(w);
+        if (at && at.getClientRects().length) showWordPopover(w, at);
+      }).catch(() => showToast("辞書を読み込めませんでした（通信を確認してください）"));
+    }
+    function reopenDictPopover({ w, conc }) {
+      switchTab("lexicon");
+      const at = dictAnchor(w);
+      if (!at) return; // 検索の言葉を変えたあとなど
+      _popHold = at;
+      at.scrollIntoView({ block: "center" });
+      showWordPopover(w, at);
+      if (conc) document.getElementById("wordPopover")._setConc(true, conc);
     }
 
     // ===== 節の移動履歴（吹き出し・検索・単語帳などで別の節へ移ったとき、元の節に戻れる） =====
@@ -3599,6 +3684,7 @@
       _navSkip = true;
       openFullVerse(code, c, v).then(() => {
         _navSkip = false;
+        if (entry.dict) { reopenDictPopover(entry.dict); return; }
         if (!entry.popup) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
         // 元の単語の吹き出し（辞書の説明）を開き直す
         const verse = getVerseById(currentVerseId);
@@ -3834,13 +3920,14 @@
       if (!query) {
         const note = document.createElement("p");
         note.className = "col-span-full text-xs text-stone-500";
-        note.textContent = "主な神学用語を表示しています。上の欄で検索すると、全聖書の辞書から探せます。";
+        note.textContent = "主な神学用語を表示しています。上の欄で検索すると、全聖書の辞書から探せます。語を押すと、辞書の内容が開きます。";
         frag.appendChild(note);
       }
       filtered.forEach(entry => {
         const isHeb = entry.lang === "Hebrew";
         const card = document.createElement("div");
-        card.className = "bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex flex-col justify-between space-y-3 hover:border-amber-400 transition";
+        card.className = "bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex flex-col justify-between space-y-3 hover:border-amber-400 transition cursor-pointer";
+        card.title = "押すと、辞書の内容が開きます";
 
         const top = document.createElement("div");
         top.innerHTML = `
@@ -3851,13 +3938,20 @@
             <span class="text-xs text-stone-400">${entry.morph}</span>
           </div>
           <div class="flex items-baseline justify-between gap-2">
-            <div class="text-2xl font-bold text-stone-900 ${isHeb ? "hebrew-text" : "greek-text"}">${entry.lemma}</div>
+            <button type="button" class="ld-lex-open text-left text-2xl font-bold text-stone-900 underline decoration-dotted decoration-1 underline-offset-4 ${isHeb ? "hebrew-text" : "greek-text"}" data-strong="${entry.strong}">${entry.lemma}</button>
             <div class="text-xs font-mono text-amber-700 font-semibold">${entry.lemmaTranslit}</div>
           </div>
           <div class="text-sm font-bold text-stone-800 mt-1">${entry.gloss}</div>
           <p class="text-xs text-stone-600 leading-relaxed mt-1.5">${entry.definition}</p>
         `;
         if (window.LD_places) window.LD_places.decorate(top, entry.strong);
+        // カードのどこを押しても（ボタンと地図のほかは）辞書を開く
+        card.addEventListener("click", (ev) => {
+          const open = card.querySelector(".ld-lex-open");
+          if (ev.target.closest("button, a, .leaflet-container") && !ev.target.closest(".ld-lex-open")) return;
+          if (String(window.getSelection())) return;
+          openDictPopover(entry, open);
+        });
 
         const bottom = document.createElement("div");
         bottom.className = "pt-3 border-t border-stone-100 flex items-center justify-between gap-2";
@@ -7407,7 +7501,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'f23f95a94511';
+  window.LD_APP_VERSION = '409c2023d9b7';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
