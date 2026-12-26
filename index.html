@@ -468,6 +468,15 @@
           <span>私訳・メモ</span>
           <span id="notesCountBadge" class="px-1.5 py-0.2 text-[11px] rounded-full bg-stone-700 text-amber-300">0</span>
         </button>
+        <button id="tabBtnDc" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
+          <span>第二正典</span>
+        </button>
+        <button id="tabBtnNta" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
+          <span>新約外典</span>
+        </button>
+        <button id="tabBtnPs" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
+          <span>偽典</span>
+        </button>
         <button id="tabBtnFathers" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
           <span>初代教父著書</span>
         </button>
@@ -562,6 +571,12 @@
                 <span id="verseDirectionHint" class="text-xs text-stone-500 bg-stone-100 px-2.5 py-1 rounded-md">原文語順: 左から右 (LTR) ⟶</span>
               </div>
             </div>
+
+            <!-- 第二正典・偽典などの書の解説(書の最初の節では開いて表示) -->
+            <details id="bookIntroBox" class="hidden ld-com">
+              <summary id="bookIntroHead"></summary>
+              <div class="ld-com-body"><p id="bookIntroText" class="serif-jp"></p></div>
+            </details>
 
             <!-- Original Full Sentence -->
             <div id="verseOriginalFull" class="p-3.5 rounded-lg bg-stone-900 text-amber-100 text-xl sm:text-2xl leading-relaxed tracking-wide greek-text text-left"></div>
@@ -898,6 +913,16 @@
       </div>
 
       <div id="lexiconGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- 第二正典・新約外典・偽典の解説と目次。中身は SHELVES から作る -->
+    <section id="viewShelf" class="hidden space-y-3">
+      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-2">
+        <h2 id="shelfTitle" class="text-base font-bold text-stone-900"></h2>
+        <div id="shelfIntro" class="serif-jp space-y-2 text-sm text-stone-700 leading-relaxed"></div>
+      </div>
+      <div id="shelfList" class="space-y-2"></div>
+      <p class="text-[11px] text-stone-400">解説はAIが資料を参照してまとめた短い案内で、未校閲です。年代や著者には異なる見方があります。</p>
     </section>
 
     <!-- 初代教父の著書の目次。本文は節リーダーで開く -->
@@ -2249,6 +2274,100 @@
       ["バルナバの手紙", "1世紀末〜2世紀前半ごろ。旧約聖書の読み方と「二つの道」を説きます。", [["brn", ""]]],
       ["ヘルマスの牧者", "2世紀前半ごろ。幻・戒め・たとえの三部からなります。たとえの終わりの部分はギリシア語本文が一部しか残っていません。", [["hmv", "幻"], ["hmm", "戒め"], ["hms", "たとえ"]]]
     ];
+    // ----- 「第二正典」「新約外典」「偽典」の解説と目次 -----
+    // works は FATHER_WORKS と同じ形。文書を加えるときは、ここに [見出し, 解説, [[書コード, 小見出し]]] を足す
+    const SHELVES = {
+      dc: {
+        title: "第二正典",
+        intro: [
+          "カトリック教会や正教会などが旧約聖書の一部として読む書のうち、ヘブライ語聖書には含まれないものです。多くは紀元前3〜1世紀ごろにユダヤ教徒が書き、ギリシア語訳旧約聖書（七十人訳）を通して伝えられました。",
+          "「第二」は価値が劣るという意味ではなく、正典としての地位が後から確認されたことを表します。カトリック教会は1546年のトリエント公会議で正典と宣言しました。プロテスタントは正典に数えず「旧約外典（アポクリファ）」と呼びますが、ルターは有益な書として自分の訳した聖書に収めました。",
+          "旧約と新約の間の時代の信仰と歴史を知る、大切な手がかりです。正教会などは、ここにある書のほかにも数書を加えています。"
+        ],
+        works: [
+          ["トビト記", "紀元前3世紀末〜2世紀初めごろ。アッシリアの都ニネベに移された信仰深いトビトは、善い行いの後に視力を失います。息子トビアは天使ラファエルに伴われて旅をし、悪霊に苦しむサラを助けて妻に迎え、父の目もいやされます。祈り、施し、家族への忠実を教える物語です。もとはアラム語かヘブライ語で、死海写本からも断片が見つかっています。", [["tob", ""]]],
+          ["ユディト記", "紀元前2〜1世紀ごろ。町を包囲した敵の将軍ホロフェルネスを、やもめのユディトが知恵と勇気で倒し、民を救う物語です。アッシリアの王をネブカドネツァルとするなど史実と合わない点があり、多くの研究者は、信仰を励ますための物語と見ています。もとの言語はヘブライ語とする見方が多いものの、ギリシア語とする説もあります。", [["jdt", ""]]],
+          ["エステル記（ギリシア語）", "ヘブライ語のエステル記をギリシア語に訳し、六つの付加部分を加えたものです。紀元前2世紀末〜1世紀ごろに成立したと考えられます。ヘブライ語本文には神の名が出てきませんが、付加部分にはモルデカイとエステルの祈りなどがあり、神の導きがはっきり語られます。このアプリでは、字母の付いた節が付加部分です。", [["estg", ""]]],
+          ["マカバイ記一", "紀元前2世紀末ごろ。シリアの王アンティオコス四世の迫害に対し、祭司マタティアと息子たちが立ち上がった戦いと、ユダヤが独立へ向かう約40年（紀元前175〜134年ごろ）を記す歴史書です。紀元前164年の神殿の清めは、今のハヌカ祭の起こりで、ヨハ10:22の「宮きよめの祭」に当たります。もとはヘブライ語と考えられ、ギリシア語訳で残っています。", [["1ma", ""]]],
+          ["マカバイ記二", "紀元前2世紀後半〜1世紀初めごろ。マカバイ記一の続きではなく、同じ時代の前半を別の視点から描きます。キレネ人ヤソンの五巻の書を要約したもので、初めからギリシア語で書かれました。七人の兄弟とその母の殉教、体の復活の希望、死者のための祈りを語ることで知られます。", [["2ma", ""]]],
+          ["知恵の書", "紀元前1世紀〜紀元1世紀初めごろ。エジプトのアレクサンドリアのユダヤ人が、ソロモン王の名に託してギリシア語で書いたと考えられます。正しい人の魂は神の手の中にあると語り、神の知恵をたたえ、偶像礼拝の愚かさと出エジプトの恵みを説きます。ローマ1章の偶像批判と似た言葉があることでも注目されます。", [["wis", ""]]],
+          ["シラ書", "紀元前2世紀初めごろ、エルサレムの教師ベン・シラがヘブライ語で書き、孫が同じ世紀の終わりごろギリシア語に訳しました。孫の書いた序文も残っています。友情、言葉、家庭、貧しい人への配慮など、箴言に似た教えを集め、終わりの部分では信仰の先祖たちをたたえます。「集会の書」とも呼ばれます。", [["sir", ""]]],
+          ["バルク書", "預言者エレミヤの書記バルクの名による書です。紀元前2〜1世紀ごろにまとめられたと考えられます。捕囚の民の罪の告白と祈り、知恵は律法にあるという詩、エルサレムへの慰めから成ります。", [["bar", ""]]],
+          ["エレミヤの手紙", "バビロンへ移される民に、エレミヤが宛てた形の文書です。実際の著者は分かっておらず、紀元前4世紀末〜2世紀ごろの作と考えられます。偶像は自分を守ることも語ることもできないと繰り返し、恐れるなと勧めます。カトリックの聖書では、バルク書の6章に当たります。", [["epj", ""]]],
+          ["アザルヤの祈りと三人の若者の賛歌", "ギリシア語のダニエル書で、3章23節の後に入る付加部分です。紀元前2〜1世紀ごろの作と考えられます。燃える炉に投げ込まれたアザルヤ（アベデネゴ）が民の罪を告白して祈り、三人が、すべての造られたものに主をほめたたえよと呼びかけます。賛歌は教会の礼拝でも歌われてきました。", [["pra", ""]]],
+          ["スザンナ", "ギリシア語のダニエル書への付加部分です。紀元前2〜1世紀ごろの作と考えられます。二人の長老に偽りの罪を着せられたスザンナが神に叫び、若いダニエルが長老たちを別々に問いただして、その無実を明らかにします。", [["sus", ""]]],
+          ["ベルと竜", "ギリシア語のダニエル書への付加部分です。紀元前2〜1世紀ごろの作と考えられます。ダニエルは、供え物を食べるとされた偶像ベルの偽りを暴き、拝まれていた竜を倒します。獅子の穴に入れられますが、神に守られます。生ける神と偶像の違いを語る物語です。", [["bel", ""]]]
+        ]
+      },
+      nta: {
+        title: "新約外典",
+        intro: [
+          "イエスや使徒たちに関わる初期キリスト教の文書のうち、新約聖書の27書に入らなかったものです。福音書・行伝・手紙・黙示録の形をとり、多くは2世紀以降に書かれました。使徒の名が付いていても、本人が書いたとは考えられていません。",
+          "旧約の「第二正典」とは別のもので、主要な教会で正典としている所はありません。内容もさまざまで、教会の信仰に近いもの、物語を補うもの、グノーシス主義の考えを伝えるものがあります。聖書と同じ権威をもつ書としてではなく、初期のキリスト教の広がりと多様さを知る資料として読まれます。"
+        ],
+        empty: "文書はまだ入っていません。トマスによる福音書などを、これから加えていく予定です。",
+        works: []
+      },
+      ps: {
+        title: "偽典",
+        intro: [
+          "おもに紀元前3世紀〜紀元後3世紀ごろのユダヤ教の宗教文書のうち、ヘブライ語聖書にも第二正典にも入らないものをまとめた呼び名です。エノクやソロモンなど、昔の人物の名を借りた書が多いので、こう呼ばれます。後にキリスト教徒の手が加わったものもあります。",
+          "「偽」は内容がすべて偽りという意味ではありません。メシアへの期待、終末、天使、復活など、新約聖書の背景にある考えを知る手がかりになります。ユダの手紙14–15節は、偽典のエノク書の言葉を引いています。なお、どの書を偽典と呼ぶかは教会によって異なり、エチオピア正教会はエノク書を正典としています。"
+        ],
+        works: [
+          ["ソロモンの詩篇", "紀元前1世紀半ばごろの、18篇の詩の集まりです。ソロモンの名が付いていますが、実際の著者は分かっていません。ローマの将軍ポンペイウスが紀元前63年にエルサレムを占領した出来事を背景に、罪の悔い改めと神の正しい裁きを歌います。17篇と18篇は、ダビデの子である王、メシアの到来を待ち望む詩として、新約聖書の背景を知るうえで重要です。もとはヘブライ語と考えられますが、残っているのはギリシア語訳とシリア語訳です。", [["pss", ""]]]
+        ]
+      }
+    };
+    const BOOK_INTRO = {};
+    Object.values(SHELVES).forEach(s => s.works.forEach(([title, note, parts]) => parts.forEach(([code]) => { BOOK_INTRO[code] = { title, note }; })));
+
+    const shelfBtnId = key => "tabBtn" + key[0].toUpperCase() + key.slice(1);
+    function renderShelfView(key) {
+      const shelf = SHELVES[key];
+      const list = document.getElementById("shelfList");
+      document.getElementById("shelfTitle").textContent = shelf.title;
+      const intro = document.getElementById("shelfIntro");
+      intro.textContent = "";
+      list.textContent = "";
+      list.dataset.shelf = key;
+      shelf.intro.forEach(t => {
+        const p = document.createElement("p");
+        p.textContent = t;
+        intro.appendChild(p);
+      });
+      if (!shelf.works.length) {
+        const p = document.createElement("p");
+        p.className = "bg-white rounded-xl border border-dashed border-stone-300 px-4 py-6 text-sm text-stone-500 text-center";
+        p.textContent = shelf.empty;
+        list.appendChild(p);
+        return;
+      }
+      loadBibleScript("index", "bible/books.js").then(() => {
+        if (list.dataset.shelf === key && !list.childElementCount) appendWorks(list, shelf.works);
+      });
+    }
+
+    // 本文の画面に、その書の解説を出す。書の最初の節では開き、ほかの節では閉じておく
+    let _introShown = "";
+    function updateBookIntro(items) {
+      const box = document.getElementById("bookIntroBox");
+      const cur = items.find(it => it.current);
+      const pos = cur && cur.pos;
+      const info = pos && BOOK_INTRO[pos.code];
+      box.classList.toggle("hidden", !info);
+      const book = info && LD_BIBLE.books.get(pos.code);
+      if (!book) { _introShown = ""; return; }
+      const key = `${pos.code}:${pos.c}:${pos.v}`;
+      if (_introShown === key) return;
+      _introShown = key;
+      document.getElementById("bookIntroHead").textContent = `📜 ${info.title}について`;
+      const text = document.getElementById("bookIntroText");
+      text.textContent = "";
+      renderLinkedRefs(text, info.note);
+      box.open = book.pos.get(`${pos.c}:${pos.v}`) === 0;
+    }
+
     function openFatherChapter(code, c) {
       switchTab("reader");
       openFullVerse(code, c, 1).then(() => window.scrollTo(0, 0));
@@ -2257,15 +2376,19 @@
       const list = document.getElementById("fathersList");
       if (!list || list.childElementCount) return;
       loadBibleScript("index", "bible/books.js").then(() => {
-        if (list.childElementCount) return;
-        FATHER_WORKS.forEach(([title, note, parts]) => {
+        if (!list.childElementCount) appendWorks(list, FATHER_WORKS);
+      });
+    }
+    // 書名を押すと、解説と章の一覧が開く
+    function appendWorks(list, works) {
+        works.forEach(([title, note, parts]) => {
           const box = document.createElement("details");
           box.className = "bg-white rounded-xl border border-stone-200 px-4 py-3 shadow-sm";
           const head = document.createElement("summary");
           head.className = "text-base font-bold text-stone-900 cursor-pointer";
           head.textContent = title;
           const desc = document.createElement("p");
-          desc.className = "text-xs text-stone-500 mt-2";
+          desc.className = works === FATHER_WORKS ? "text-xs text-stone-500 mt-2" : "serif-jp text-sm text-stone-700 leading-relaxed mt-2";
           desc.textContent = note;
           box.append(head, desc);
           parts.forEach(([code, sub]) => {
@@ -2278,7 +2401,8 @@
               box.appendChild(h);
             }
             const grid = document.createElement("div");
-            grid.className = code === "did" ? "flex flex-col mt-1" : "grid grid-cols-6 sm:grid-cols-10 gap-1 mt-1";
+            const single = meta.chapters.length === 1;
+            grid.className = single ? "mt-2" : code === "did" ? "flex flex-col mt-1" : "grid grid-cols-6 sm:grid-cols-10 gap-1 mt-1";
             meta.chapters.forEach(([c]) => {
               const b = document.createElement("button");
               b.type = "button";
@@ -2287,7 +2411,8 @@
                 b.textContent = `第${c}章　${DIDACHE_CHAPTERS[c - 1]}`;
               } else {
                 b.className = "py-1.5 rounded border border-stone-200 text-sm text-stone-800";
-                b.textContent = c === 0 ? "序" : c;
+                b.textContent = single ? "本文を開く" : c === 0 ? "序" : c;
+                if (single) b.className += " px-4";
               }
               b.setAttribute("aria-label", `${meta.name} ${chapterLabel(code, c)}`);
               b.addEventListener("click", () => openFatherChapter(code, c));
@@ -2297,7 +2422,6 @@
           });
           list.appendChild(box);
         });
-      });
     }
 
     // ----- 「私訳・メモ」一覧 -----
@@ -2404,6 +2528,7 @@
       });
       document.getElementById("tabBtnNotes").addEventListener("click", () => switchTab("notes"));
       document.getElementById("tabBtnFathers").addEventListener("click", () => switchTab("fathers"));
+      Object.keys(SHELVES).forEach(k => document.getElementById(shelfBtnId(k)).addEventListener("click", () => switchTab(k)));
       document.getElementById("notesFilter").addEventListener("change", renderNotesView);
       document.getElementById("notesCopyBtn").addEventListener("click", copyNotes);
       document.getElementById("notesLoginBtn").addEventListener("click", () => document.getElementById("cloudLoginBtn").click());
@@ -3364,6 +3489,7 @@
         });
       });
 
+      updateBookIntro(items);
       updateLiteral(items);
       updateVerseNotes(items);
       document.getElementById("verseJapaneseLabel").textContent =
@@ -4104,6 +4230,9 @@
       if (fathersSec) fathersSec.classList.toggle("hidden", tabName !== "fathers");
       if (btnFathers) btnFathers.className = tabName === "fathers" ? activeClass : inactiveClass;
       if (tabName === "fathers") renderFathersView();
+      document.getElementById("viewShelf").classList.toggle("hidden", !SHELVES[tabName]);
+      Object.keys(SHELVES).forEach(k => { document.getElementById(shelfBtnId(k)).className = tabName === k ? activeClass : inactiveClass; });
+      if (SHELVES[tabName]) renderShelfView(tabName);
       requestAnimationFrame(() => document.querySelectorAll(".ld-autogrow").forEach(autoGrowTextarea));
     }
 
@@ -6928,7 +7057,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'fda156077a26';
+  window.LD_APP_VERSION = '11632442477c';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
