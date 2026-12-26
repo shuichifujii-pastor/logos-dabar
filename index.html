@@ -371,6 +371,7 @@
   .lit-word:hover, .lit-word:focus-visible { background: rgba(192, 168, 116, .35); outline: none; }
   .ow-verse { padding: 3px 6px; border-radius: 6px; }
   .ow-verse + .ow-verse { margin-top: 4px; }
+  #verseOriginalFull { background: #1f4a39; } /* 原語表示の背景（濃い緑）。句の枠はそれより暗い緑と青緑 */
   #verseOriginalFull .ow-verse.is-current { background: rgba(255, 255, 255, .09); }
   #verseJapaneseText .ow-verse.is-current, #verseLiteralText .ow-verse.is-current { background: rgba(192, 168, 116, .16); }
   .ow-num { font: 600 11px/1.6 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; padding: 0 6px; margin-inline-end: 8px; border-radius: 4px; background: rgba(117, 113, 107, .18); color: inherit; opacity: .85; vertical-align: middle; cursor: pointer; }
@@ -379,8 +380,8 @@
   #verseOriginalFull .ow-pos { order: 3; display: block; font-style: normal; }
   #verseOriginalFull .ow-pos::before { content: attr(data-pos); display: block; direction: ltr; unicode-bidi: isolate; margin-top: 1px; font: 400 10px/13px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #adc1d0; white-space: pre; user-select: none; }
   #verseOriginalFull.hide-pos .ow-pos { display: none; }
-  .ph-group { display: inline-block; vertical-align: top; max-width: 100%; box-sizing: border-box; margin: 0 6px 16px; padding: 6px 10px 8px; border-radius: 10px; background: #2d313d; border: 1px solid #555a69; border-top: 4px solid #c0a874; box-shadow: 0 3px 8px rgba(0, 0, 0, .35); }
-  .ph-group:nth-of-type(even) { background: #283540; border-color: #4d6274; border-top-color: #86a2b7; }
+  .ph-group { display: inline-block; vertical-align: top; max-width: 100%; box-sizing: border-box; margin: 0 6px 16px; padding: 6px 10px 8px; border-radius: 10px; background: #18352a; border: 1px solid #4c7562; border-top: 4px solid #c0a874; box-shadow: 0 3px 8px rgba(0, 0, 0, .35); }
+  .ph-group:nth-of-type(even) { background: #18353c; border-color: #4a7079; border-top-color: #86a2b7; }
   .ph-group.is-open { min-width: min(100%, 260px); }
   .ph-group { cursor: pointer; }
   .ph-group.is-speaking { border-color: #e3cc9a; box-shadow: 0 0 0 2px #e3cc9a; }
@@ -388,7 +389,7 @@
   .ph-ja, .ph-fn, .ph-note { display: block; direction: ltr; text-align: left; letter-spacing: 0; }
   .ph-ja { margin-top: 3px; padding-top: 3px; border-top: 2px solid rgba(213, 194, 155, .45); font: 400 15px/1.55 "Yu Gothic UI", "Meiryo", ui-sans-serif, system-ui, sans-serif; color: #fff; }
   .ph-fn { font: 400 11px/1.5 ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; color: #adc1d0; }
-  .ph-target { color: #a29d94; }
+  .ph-target { color: #b3aea4; }
   .ph-notebtn { margin-left: 6px; padding: 0 7px; font-size: 11px; line-height: 16px; border-radius: 9px; border: 1px solid #d5c29b; color: #d5c29b; vertical-align: middle; }
   .ph-notebtn[aria-expanded="true"] { background: #d5c29b; color: #1e212b; }
   .ph-note { width: 0; min-width: 100%; box-sizing: border-box; margin-top: 3px; padding: 4px 8px; border-left: 2px solid #d5c29b; font: 400 13px/1.6 "Yu Gothic UI", "Meiryo", ui-sans-serif, system-ui, sans-serif; color: #e3d7bd; }
@@ -500,6 +501,7 @@
 
       <div class="ld-headbtns flex items-center gap-2">
         <button id="navBackBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100" title="前に見ていた節に戻る">↩ 戻る</button>
+        <button id="navForwardBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100" title="戻る前に見ていた節に進む">進む ↪</button>
         <button id="muteToggleBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100">🔊 音あり</button>
       </div>
     </div>
@@ -3590,6 +3592,7 @@
         const w = _owDict, same = currentVerseId === `full:${ref.code}:${ref.c}:${ref.v}`;
         hideWordPopover();
         switchTab("reader");
+        _navForward.length = 0;
         _navHistory.push({ id: currentVerseId, popup: null, dict: { w, conc } });
         if (_navHistory.length > NAV_HISTORY_MAX) _navHistory.shift();
         updateBackButton();
@@ -3881,6 +3884,7 @@
 
     // ===== 節の移動履歴（吹き出し・検索・単語帳などで別の節へ移ったとき、元の節に戻れる） =====
     const _navHistory = [];
+    const _navForward = [];     // 「戻る」で離れた節。{ id: 進む先, entry: 戻るときに使った履歴, key: 目立たせる原語 }。新しい移動をしたら消す
     let _navShownId = null;     // 直前に表示していた節
     let _navSkip = false;       // 前後の節への移動や「戻る」では履歴に積まない
     let _navHistoryOn = false;  // 起動時の自動表示では履歴に積まない
@@ -3896,13 +3900,22 @@
         const pos = parseFullId(last.id), meta = bibleBookMeta(pos.code);
         b.title = `${meta ? meta.name : pos.code} ${pos.c}:${verseNo(pos.code, pos.v)} に戻る${last.popup ? "（単語の吹き出しも開き直します）" : ""}`;
       }
+      const f = document.getElementById("navForwardBtn"), next = _navForward[_navForward.length - 1];
+      f.classList.toggle("hidden", !next);
+      f.textContent = `進む${_navForward.length > 1 ? "（" + _navForward.length + "）" : ""} ↪`;
+      if (next) {
+        const pos = parseFullId(next.id), meta = bibleBookMeta(pos.code);
+        f.title = `${meta ? meta.name : pos.code} ${pos.c}:${verseNo(pos.code, pos.v)} に進む`;
+      }
     }
 
     function trackNavHistory() {
       if (_navShownId && _navShownId !== currentVerseId) {
-        if (_navSkip) {
+        const skipped = _navSkip;
+        if (skipped) {
           _navSkip = false;
-        } else if (_navHistoryOn && !(_navHistory.length && _navHistory[_navHistory.length - 1].id === _navShownId)) {
+        } else if (_navHistoryOn) _navForward.length = 0;
+        if (!skipped && _navHistoryOn && !(_navHistory.length && _navHistory[_navHistory.length - 1].id === _navShownId)) {
           _navHistory.push({ id: _navShownId, popup: _navPendingPopup });
           if (_navHistory.length > NAV_HISTORY_MAX) _navHistory.shift();
         }
@@ -3912,11 +3925,33 @@
       updateBackButton();
     }
 
+    // 「戻る」で離れた節へ、もう一度進む
+    function navGoForward() {
+      const next = _navForward.pop();
+      if (!next) return;
+      _navHistory.push(next.entry);
+      if (_navHistory.length > NAV_HISTORY_MAX) _navHistory.shift();
+      updateBackButton();
+      hideWordPopover();
+      switchTab("reader");
+      const { code, c, v } = parseFullId(next.id);
+      _navSkip = true;
+      openFullVerse(code, c, v).then(() => {
+        _navSkip = false;
+        if (!selectSameWord(next.key)) window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
     function navGoBack() {
       const entry = _navHistory.pop();
+      if (!entry || !entry.id.startsWith("full:")) { updateBackButton(); return; }
+      if (currentVerseId && currentVerseId.startsWith("full:")) {
+        const from = entry.popup && buildFullVerse(entry.popup.id), word = from && from.words[entry.popup.idx];
+        _navForward.push({ id: currentVerseId, entry, key: entry.dict ? entry.dict.w.key : word ? word.key : "" });
+      }
       updateBackButton();
-      if (!entry || !entry.id.startsWith("full:")) return;
       hideWordPopover();
+      switchTab("reader");
       const { code, c, v } = parseFullId(entry.id);
       _navSkip = true;
       openFullVerse(code, c, v).then(() => {
@@ -5804,6 +5839,7 @@
       window._logosDabarInitialized = true;
       initVerseSwipe();
       document.getElementById("navBackBtn").addEventListener("click", navGoBack);
+      document.getElementById("navForwardBtn").addEventListener("click", navGoForward);
       const enToggle = document.getElementById("toggleShowEn");
       enToggle.checked = showEnglish();
       enToggle.addEventListener("change", () => {
@@ -7760,7 +7796,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '52539879b57a';
+  window.LD_APP_VERSION = '032fac75a398';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
