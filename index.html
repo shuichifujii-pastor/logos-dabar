@@ -2444,7 +2444,7 @@
 
     // ===== 節ごとの注解（bible/com_<書>.js。元は tools/commentary_<書>.txt） =====
     const COM_BOOKS = new Set(["gen", "exo", "lev", "num", "deut", "mat", "mrk", "luk", "jhn", "act", "rom", "1cor", "2cor", "gal", "eph", "phil", "col", "1th", "2th", "1tim", "2tim", "tit", "phm", "heb", "jas", "1pet", "2pet", "1jn", "2jn", "3jn", "jude", "rev"]);
-    const COM_LABELS = ["この段落について", "語句と文法", "訳の分かれ目", "背景と文脈", "解釈の違い", "カルヴァンの注解から", "Q資料とされる箇所（仮説）", "著者をめぐる議論"];
+    const COM_LABELS = ["この段落について", "語句と文法", "訳の分かれ目", "背景と文脈", "解釈と適用", "カルヴァンの注解から", "Q資料とされる箇所（仮説）", "著者をめぐる議論"];
     const COM_OPEN_KEY = "logos_dabar_com_open";
     const _comTried = new Set();
     let _comShown = "";
@@ -6928,7 +6928,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '9529b6e4d0c0';
+  window.LD_APP_VERSION = 'fda156077a26';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
