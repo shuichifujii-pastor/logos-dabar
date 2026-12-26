@@ -516,7 +516,7 @@
           <!-- Quick Search Input -->
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="quickFilterInput" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">聖書全巻を検索（口語訳・日本語の意味・原語・Strong番号）</label>
+              <label for="quickFilterInput" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">聖書全巻を検索（日本語訳・日本語の意味・原語・Strong番号）</label>
               <button id="openFullJpSearchBtn" type="button" class="text-[11px] font-semibold text-amber-700 hover:underline">🔍 全文一覧検索へ →</button>
             </div>
             <div class="relative">
@@ -609,8 +609,11 @@
             </div>
 
             <!-- Japanese Translation -->
-            <div class="space-y-1">
-              <div id="verseJapaneseLabel" class="text-xs font-semibold text-stone-400 uppercase">日本語訳（口語・直訳対照）</div>
+            <div id="verseJapaneseBox" class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div id="verseJapaneseLabel" class="text-xs font-semibold text-stone-400 uppercase">日本語訳（口語・直訳対照）</div>
+                <button id="japaneseReadBtn" type="button" aria-pressed="false" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-800 text-white">▶ 続けて読む</button>
+              </div>
               <div id="verseJapaneseText" class="serif-jp text-base sm:text-lg text-stone-800 leading-relaxed"></div>
             </div>
 
@@ -843,8 +846,8 @@
           <div class="md:col-span-4">
             <label for="jpSearchScope" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">検索対象の範囲</label>
             <select id="jpSearchScope" class="w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
-              <option value="JP_AND_GLOSS" selected>口語訳の本文 ＋ 各単語の日本語の意味・原語・Strong番号</option>
-              <option value="JP_ONLY">口語訳の本文のみ（厳密検索）</option>
+              <option value="JP_AND_GLOSS" selected>日本語訳の本文 ＋ 各単語の日本語の意味・原語・Strong番号</option>
+              <option value="JP_ONLY">日本語訳の本文のみ（厳密検索）</option>
               <option value="ALL_FIELDS">上記 ＋ 英語の辞書の説明</option>
             </select>
           </div>
@@ -1584,16 +1587,24 @@
     });
     setTimeout(updateMuteButton, 0);
 
-    // ===== 直訳の続けて読み上げ（今の節から次の節へ。もう一度押すと止まる） =====
-    let _litRead = null;   // 読み上げ中の状態 { id: 読んでいる節, moving: 次の節へ移動中 }
+    // ===== 直訳・日本語訳の続けて読み上げ（今の節から次の節へ。もう一度押すと止まる） =====
+    let _litRead = null;   // 読み上げ中の状態 { kind: 読む欄（READ_KINDS）, id: 読んでいる節, moving: 次の節へ移動中 }
+
+    const READ_KINDS = {
+      lit: { btn: "literalReadBtn", box: "verseLiteralBox" },
+      ja: { btn: "japaneseReadBtn", box: "verseJapaneseBox" }
+    };
 
     function updateLiteralReadButton() {
-      const b = document.getElementById("literalReadBtn");
-      if (!b) return;
-      b.textContent = _litRead ? "■ ストップ" : "▶ 続けて読む";
-      b.setAttribute("aria-pressed", String(!!_litRead));
-      b.classList.toggle("bg-red-700", !!_litRead);
-      b.classList.toggle("bg-sky-800", !_litRead);
+      Object.keys(READ_KINDS).forEach(kind => {
+        const b = document.getElementById(READ_KINDS[kind].btn);
+        if (!b) return;
+        const on = !!_litRead && _litRead.kind === kind;
+        b.textContent = on ? "■ ストップ" : "▶ 続けて読む";
+        b.setAttribute("aria-pressed", String(on));
+        b.classList.toggle("bg-red-700", on);
+        b.classList.toggle("bg-sky-800", !on);
+      });
     }
 
     function stopLiteralReading() {
@@ -1607,11 +1618,19 @@
       updateLiteralReadButton();
     }
 
-    function literalSpeechChunks() {
+    function japaneseForReading() {
+      const verse = getVerseById(currentVerseId);
+      const text = (verse && verse.japanese) || "";
+      return text.startsWith("（口語訳") ? "" : text;
+    }
+
+    function literalSpeechChunks(kind) {
       const { code, c, v } = parseFullId(currentVerseId);
       const data = LD_BIBLE.literal && LD_BIBLE.literal[code];
+      // 訳文のない節（「口語訳ではこの節は前後の節に…」の表示だけ）は、読まずに次の節へ進む
+      const raw = kind === "ja" ? japaneseForReading() : (data && data[`${c}:${v}`]) || "";
       // 〈完了〉などの文法の注は読まない。補った語の［ ］は外して読む
-      const text = ((data && data[`${c}:${v}`]) || "").replace(/〈[^〉]*〉/g, "").replace(/[［］\[\]（）()「」『』]/g, "");
+      const text = raw.replace(/〈[^〉]*〉/g, "").replace(/[［］\[\]（）()「」『』]/g, "");
       // 長い文は途中で切れる端末があるので、句点ごとに分ける
       return text.match(/[^。？！]+[。？！]*/g) || [];
     }
@@ -1620,7 +1639,7 @@
     const IS_APPLE_TOUCH = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
     function readLiteralVerse(run) {
-      const chunks = literalSpeechChunks();
+      const chunks = literalSpeechChunks(run.kind);
       let i = 0;
       const speakChunk = retried => {
         if (_litRead !== run) return;
@@ -1670,33 +1689,34 @@
       const reader = document.getElementById("viewReader");
       if (!reader || reader.classList.contains("hidden")) return stopLiteralReading();
       const before = run.id;
-      const box = document.getElementById("verseLiteralBox");
+      const box = document.getElementById(READ_KINDS[run.kind].box);
       const top = box.getBoundingClientRect().top;
       const onScreen = top < window.innerHeight && box.getBoundingClientRect().bottom > 0;
       run.moving = true;
       Promise.resolve(stepVerse(1)).then(() => {
         const { code } = parseFullId(currentVerseId);
-        return loadBibleScript("lit:" + code, "bible/lit_" + code + ".js").then(() => renderCurrentVerse());
+        return loadBibleScript("lit:" + code, "bible/lit_" + code + ".js").catch(e => { if (run.kind === "lit") throw e; }).then(() => renderCurrentVerse());
       }).then(() => {
         if (_litRead !== run) return;
         run.moving = false;
         run.id = currentVerseId;
         if (run.id === before) return stopLiteralReading();
-        // 直訳の欄を画面の同じ高さに保つ
-        if (onScreen) restoreReadingAnchor({ get: () => document.getElementById("verseLiteralBox"), top });
+        // 読んでいる欄を画面の同じ高さに保つ
+        if (onScreen) restoreReadingAnchor({ get: () => document.getElementById(READ_KINDS[run.kind].box), top });
         run.timer = setTimeout(() => readLiteralVerse(run), 500);
       }).catch(() => stopLiteralReading());
     }
 
-    function toggleLiteralReading() {
-      if (_litRead) return stopLiteralReading();
+    function toggleLiteralReading(kind) {
+      // 同じ欄のボタンなら止める。もう一方の欄のボタンなら、そちらの読み上げに切り替える
+      if (_litRead && _litRead.kind === kind) return stopLiteralReading();
       if (mutedNotice()) return;
       if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
         showToast("この端末では読み上げが使えません");
         return;
       }
       stopAllAudio();
-      const run = _litRead = { id: currentVerseId, moving: false };
+      const run = _litRead = { kind, id: currentVerseId, moving: false };
       updateLiteralReadButton();
       // 読み上げ中は画面が消えないようにする（対応している端末のみ）
       if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => {
@@ -1706,7 +1726,9 @@
     }
 
     document.addEventListener("click", (ev) => {
-      if (ev.target.closest && ev.target.closest("#literalReadBtn")) toggleLiteralReading();
+      if (!ev.target.closest) return;
+      const kind = Object.keys(READ_KINDS).find(k => ev.target.closest("#" + READ_KINDS[k].btn));
+      if (kind) toggleLiteralReading(kind);
     });
 
     function stopAllAudio() {
@@ -2282,7 +2304,8 @@
         intro: [
           "カトリック教会や正教会などが旧約聖書の一部として読む書のうち、ヘブライ語聖書には含まれないものです。多くは紀元前3〜1世紀ごろにユダヤ教徒が書き、ギリシア語訳旧約聖書（七十人訳）を通して伝えられました。",
           "「第二」は価値が劣るという意味ではなく、正典としての地位が後から確認されたことを表します。カトリック教会は1546年のトリエント公会議で正典と宣言しました。プロテスタントは正典に数えず「旧約外典（アポクリファ）」と呼びますが、ルターは有益な書として自分の訳した聖書に収めました。",
-          "旧約と新約の間の時代の信仰と歴史を知る、大切な手がかりです。正教会などは、ここにある書のほかにも数書を加えています。"
+          "旧約と新約の間の時代の信仰と歴史を知る、大切な手がかりです。正教会などは、ここにある書のほかにも数書を加えています。",
+          "日本語訳は、AIがギリシア語の原文・直訳・文法の解析をもとに作った「AI訳」で、未校閲です。大切な箇所は、原文や出版された翻訳でもお確かめください。"
         ],
         works: [
           ["トビト記", "紀元前3世紀末〜2世紀初めごろ。アッシリアの都ニネベに移された信仰深いトビトは、善い行いの後に視力を失います。息子トビアは天使ラファエルに伴われて旅をし、悪霊に苦しむサラを助けて妻に迎え、父の目もいやされます。祈り、施し、家族への忠実を教える物語です。もとはアラム語かヘブライ語で、死海写本からも断片が見つかっています。", [["tob", ""]]],
@@ -2312,7 +2335,8 @@
         title: "偽典",
         intro: [
           "おもに紀元前3世紀〜紀元後3世紀ごろのユダヤ教の宗教文書のうち、ヘブライ語聖書にも第二正典にも入らないものをまとめた呼び名です。エノクやソロモンなど、昔の人物の名を借りた書が多いので、こう呼ばれます。後にキリスト教徒の手が加わったものもあります。",
-          "「偽」は内容がすべて偽りという意味ではありません。メシアへの期待、終末、天使、復活など、新約聖書の背景にある考えを知る手がかりになります。ユダの手紙14–15節は、偽典のエノク書の言葉を引いています。なお、どの書を偽典と呼ぶかは教会によって異なり、エチオピア正教会はエノク書を正典としています。"
+          "「偽」は内容がすべて偽りという意味ではありません。メシアへの期待、終末、天使、復活など、新約聖書の背景にある考えを知る手がかりになります。ユダの手紙14–15節は、偽典のエノク書の言葉を引いています。なお、どの書を偽典と呼ぶかは教会によって異なり、エチオピア正教会はエノク書を正典としています。",
+          "日本語訳は、AIがギリシア語の原文・直訳・文法の解析をもとに作った「AI訳」で、未校閲です。大切な箇所は、原文や出版された翻訳でもお確かめください。"
         ],
         works: [
           ["ソロモンの詩篇", "紀元前1世紀半ばごろの、18篇の詩の集まりです。ソロモンの名が付いていますが、実際の著者は分かっていません。ローマの将軍ポンペイウスが紀元前63年にエルサレムを占領した出来事を背景に、罪の悔い改めと神の正しい裁きを歌います。17篇と18篇は、ダビデの子である王、メシアの到来を待ち望む詩として、新約聖書の背景を知るうえで重要です。もとはヘブライ語と考えられますが、残っているのはギリシア語訳とシリア語訳です。", [["pss", ""]]]
@@ -3493,7 +3517,7 @@
       updateLiteral(items);
       updateVerseNotes(items);
       document.getElementById("verseJapaneseLabel").textContent =
-        verse.testament === "PF" ? "日本語訳（このアプリの訳・未校正）" : "日本語訳（口語・直訳対照）";
+        verse.testament === "PF" ? "日本語訳（このアプリの訳・未校正）" : verse.testament === "DC" || verse.testament === "PS" ? "日本語訳（AI訳・未校閲）" : "日本語訳（口語・直訳対照）";
       updateEnglish(items);
       updateCommentary(items);
 
@@ -4880,7 +4904,7 @@
       }
       if (row[4]) notes.push("この節はネストレ・アーラント本文にはないため、公認本文（TR）の語を表示しています。");
       if (!row[2] && !isDC && !isPF) notes.push("口語訳ではこの節は前後の節に含まれています。");
-      notes.push((isPS ? "口語訳に偽典はありません。" : isDC ? "口語訳に第二正典はありません。" : isPF ? "" : "日本語訳: 口語訳聖書。") + "辞書の説明は STEPBible の辞書データで、よく出る約2,000語は日本語訳、それ以外は英語です。");
+      notes.push((isDC ? "日本語訳: 口語訳聖書にはない書のため、AIが原文の文法と直訳をもとに訳したもので、未校閲です。" : isPF ? "" : "日本語訳: 口語訳聖書。") + "辞書の説明は STEPBible の辞書データで、よく出る約2,000語は日本語訳、それ以外は英語です。");
       const verse = {
         id,
         isFullBible: true,
@@ -7057,7 +7081,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '11632442477c';
+  window.LD_APP_VERSION = 'b7818fbcf264';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
