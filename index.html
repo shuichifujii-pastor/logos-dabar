@@ -836,7 +836,7 @@
               <span>🔍 聖書日本語訳・逆引きコンコーダンス検索</span>
               <span id="jpSearchTotalBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-900">聖書全巻対象</span>
             </h2>
-            <p class="text-xs text-stone-500 mt-0.5">口語訳の本文・各単語の日本語の意味・原語・Strong番号で聖書全巻（約3万1千節）を検索し、その言葉に当たるヘブライ語・ギリシア語を逆引きできます。スペースで区切ると、すべての語を含む節を探します。</p>
+            <p id="jpSearchScopeHint" class="text-xs text-stone-500 mt-0.5"></p>
           </div>
         </div>
 
@@ -852,16 +852,18 @@
           <div class="md:col-span-4">
             <label for="jpSearchScope" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">検索対象の範囲</label>
             <select id="jpSearchScope" class="w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
-              <option value="JP_AND_GLOSS" selected>日本語訳の本文 ＋ 各単語の日本語の意味・原語・Strong番号</option>
-              <option value="JP_ONLY">日本語訳の本文のみ（厳密検索）</option>
-              <option value="ALL_FIELDS">上記 ＋ 英語の辞書の説明</option>
+              <option value="TEXT" selected>日本語訳の本文</option>
+              <option value="GLOSS">単語辞書の日本語</option>
+              <option value="LIT">文法に基づく直訳</option>
+              <option value="COM">注解</option>
+              <option value="ALL">すべての日本語</option>
             </select>
           </div>
 
           <div class="md:col-span-3">
             <label for="jpSearchBookFilter" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">書巻・区分で絞り込み</label>
             <select id="jpSearchBookFilter" class="w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
-              <option value="ALL">すべての書巻（旧約・新約）</option>
+              <option value="ALL">すべての書巻</option>
               <option value="OT">旧約聖書すべて</option>
               <option value="NT">新約聖書すべて</option>
             </select>
@@ -894,6 +896,12 @@
       </div>
 
       <!-- Reverse Concordance Summary Box: Original Hebrew/Greek words corresponding to the searched Japanese word -->
+      <!-- 辞書の説明文で見つかった語 -->
+      <details id="jpDefsBox" class="hidden bg-white rounded-xl border border-stone-200 p-4 shadow-sm">
+        <summary id="jpDefsTitle" class="cursor-pointer text-xs font-bold text-stone-700"></summary>
+        <div id="jpDefsList" class="mt-2 space-y-1.5"></div>
+      </details>
+
       <div id="jpReverseLexiconBox" class="hidden bg-amber-50/70 rounded-xl border border-amber-200 p-4 shadow-sm space-y-2">
         <div class="text-xs font-bold text-amber-900 flex items-center justify-between">
           <span id="jpReverseLexiconTitle">この日本語に対応する原語（ヘブライ語・ギリシア語）の逆引き集計</span>
@@ -3690,7 +3698,7 @@
           loadBibleScript("lexicon", "bible/lexicon.js").then(() => renderLexiconView()).catch(() => {});
         } else {
           const rawQuery = document.getElementById("lexiconSearchInput").value.trim();
-          const keys = strongKeysForTerm(rawQuery) || lexKeysForTerm(rawQuery, false);
+          const keys = strongKeysForTerm(rawQuery) || lexKeysForTerm(rawQuery);
           const baseOf = s => {
             const m = /^([HG])0*(\d+)/i.exec(s || "");
             return m ? m[1].toUpperCase() + m[2].padStart(4, "0") : s;
@@ -4039,7 +4047,7 @@
         return;
       }
 
-      const { hits } = searchWholeBible(query, { scope: "JP_AND_GLOSS", filter: "ALL" });
+      const { hits } = searchWholeBible(query, { scope: "READER", filter: "ALL" });
       countText.textContent = `「${query}」の検索結果: 聖書全巻で ${hits.length.toLocaleString()} 節`;
       listEl.innerHTML = "";
 
@@ -4080,6 +4088,7 @@
 
     let _jpSearchLimit = 100;
     let _jpSearchLastKey = "";
+    let _jpSearchLoading = 0;   // 読み込みの通し番号。途中で条件が変わったら、古い方の表示は捨てる
 
     function renderJpSearchView() {
       const inputEl = document.getElementById("jpSearchInput");
@@ -4094,7 +4103,7 @@
 
       const rawQuery = inputEl.value.trim();
       clearBtn.classList.toggle("hidden", !rawQuery);
-      const scope = scopeEl ? scopeEl.value : "JP_AND_GLOSS";
+      const scope = scopeEl ? scopeEl.value : "TEXT";
       const filter = bookEl ? bookEl.value : "ALL";
 
       if (!searchDataReady()) {
@@ -4107,6 +4116,10 @@
         return;
       }
       fillJpSearchBookFilter();
+      document.getElementById("jpSearchScopeHint").textContent = SEARCH_SCOPES[scope].hint
+        + "スペースで区切ると、すべての語を含む節を探します。原語とStrong番号は、どの範囲でも検索できます。";
+      const loadingNo = ++_jpSearchLoading;
+      renderDefsBox(rawQuery, !!SEARCH_SCOPES[scope].defs);
 
       const searchKey = `${rawQuery}\u0000${scope}\u0000${filter}`;
       if (searchKey !== _jpSearchLastKey) {
@@ -4120,9 +4133,21 @@
         listEl.innerHTML = `
           <div class="bg-white rounded-xl border border-stone-200 p-8 text-center space-y-2">
             <div class="text-sm font-bold text-stone-700">上の検索欄に言葉を入れると、聖書全巻から探します</div>
-            <p class="text-xs text-stone-500">口語訳の本文・各単語の日本語の意味・原語（ἀγάπη, שָׁלוֹם など）・Strong番号（H7965, G26 など）で検索できます。スペースで区切ると、すべての語を含む節だけを表示します。</p>
+            <p class="text-xs text-stone-500">日本語のほか、原語（ἀγάπη, שָׁלוֹם など）やStrong番号（H7965, G26 など）でも検索できます。探す場所は「検索対象の範囲」で選べます。</p>
           </div>
         `;
+        return;
+      }
+
+      const missing = missingSearchParts(scope, filter);
+      if (missing.length) {
+        revBox.classList.add("hidden");
+        listEl.innerHTML = "";
+        const show = text => { if (loadingNo === _jpSearchLoading) badgeEl.textContent = text; };
+        show("検索データを読み込み中…");
+        loadSearchParts(missing, (done, all) => show(`検索データを読み込み中… ${done}/${all}`)).then(
+          () => { if (loadingNo === _jpSearchLoading) renderJpSearchView(); },
+          () => show("検索データの一部を読み込めませんでした。通信を確かめて、もう一度検索してください"));
         return;
       }
 
@@ -4169,11 +4194,19 @@
         return;
       }
 
-      const openHit = (h, focusKeys) => {
+      const openHit = (h, focusKeys, kind) => {
         document.getElementById("quickFilterInput").value = rawQuery;
         document.getElementById("clearQuickFilterBtn").classList.toggle("hidden", !rawQuery);
         switchTab("reader");
-        openFullVerse(h.code, h.c, h.v, focusKeys).then(() => renderReaderSearchDrawer());
+        openFullVerse(h.code, h.c, h.v, focusKeys).then(() => {
+          renderReaderSearchDrawer();
+          if (!kind) return;
+          // 直訳・注解で見つかったときは、その欄まで送る
+          const id = kind === "com" ? "verseComBox" : "verseLiteralBox";
+          if (kind === "com") document.getElementById(id).open = true;
+          const head = document.querySelector("header");
+          restoreReadingAnchor({ get: () => document.getElementById(id), top: (head ? Math.max(0, head.getBoundingClientRect().bottom) : 0) + 12 });
+        });
       };
 
       const frag = document.createDocumentFragment();
@@ -4206,6 +4239,24 @@
 
         card.appendChild(headerRow);
         card.appendChild(jpP);
+
+        // 直訳・注解の中で見つかった所。押すとその欄を開く
+        const SHOW = 4;
+        h.found.slice(0, SHOW).forEach(f => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `block w-full text-left rounded-lg border px-3 py-2 text-xs sm:text-sm text-stone-700 leading-relaxed transition ${
+            f.kind === "com" ? "border-amber-200 bg-amber-50/60 hover:bg-amber-100" : "border-sky-200 bg-sky-50/70 hover:bg-sky-100"}`;
+          b.innerHTML = `<span class="font-semibold text-stone-500">${escapeHtml(f.label)}</span>　${highlightJapaneseText(f.text, rawQuery)}`;
+          b.addEventListener("click", () => openHit(h, h.keys, f.kind));
+          card.appendChild(b);
+        });
+        if (h.found.length > SHOW) {
+          const more = document.createElement("p");
+          more.className = "text-xs text-stone-500";
+          more.textContent = `ほか${h.found.length - SHOW}か所`;
+          card.appendChild(more);
+        }
 
         // 該当した原語（辞書の見出し語・Strong番号・日本語の意味）
         if (h.keys.length) {
@@ -4426,28 +4477,26 @@
 
     let _lexSearchRows = null;
     const _lexTermCache = new Map();
-    // 1語に当たる辞書項目（日本語の意味・原語・音訳、ALL_FIELDS では英語も）
-    function lexKeysForTerm(term, withEnglish) {
-      const cacheKey = (withEnglish ? "E\u0000" : "J\u0000") + term;
-      if (_lexTermCache.has(cacheKey)) return _lexTermCache.get(cacheKey);
+    // 1語に当たる辞書項目（日本語の意味・原語・音訳）
+    function lexKeysForTerm(term) {
+      if (_lexTermCache.has(term)) return _lexTermCache.get(term);
       if (!_lexSearchRows) {
         _lexSearchRows = Object.entries(LD_BIBLE.lexicon).map(([k, e]) => [
-          k, e[4] || "", foldOriginal(e[0]), (e[1] || "").toLowerCase(), `${e[2]} ${e[3]}`.toLowerCase()
+          k, e[4] || "", foldOriginal(e[0]), (e[1] || "").toLowerCase()
         ]);
       }
       const keys = new Set();
       const folded = foldOriginal(term);
       const latin = /^[a-z][a-z'\- ]*$/.test(folded);
       const original = /[Ͱ-Ͽἀ-῿֐-׿]/.test(term);
-      _lexSearchRows.forEach(([k, ja, lemma, translit, eng]) => {
+      _lexSearchRows.forEach(([k, ja, lemma, translit]) => {
         if (ja.includes(term)
           || (original && lemma.includes(folded))
-          || (latin && folded.length >= 3 && translit.includes(folded))
-          || (withEnglish && latin && folded.length >= 3 && eng.includes(folded))) {
+          || (latin && folded.length >= 3 && translit.includes(folded))) {
           keys.add(k);
         }
       });
-      _lexTermCache.set(cacheKey, keys);
+      _lexTermCache.set(term, keys);
       return keys;
     }
 
@@ -4474,9 +4523,110 @@
       LD_BIBLE.searchCount = LD_BIBLE.search.reduce((n, b) => n + b.rows.length, 0);
     }
 
-    // scope: JP_ONLY（口語訳のみ）/ JP_AND_GLOSS（＋日本語の意味・原語・Strong番号）/ ALL_FIELDS（＋英語の辞書）
-    // filter: ALL / OT / NT / CURATED / 書コード
-    function searchWholeBible(rawQuery, { scope = "JP_AND_GLOSS", filter = "ALL" } = {}) {
+    // 検索対象の範囲。text: 日本語訳の本文 / gloss: 単語の日本語の意味
+    // defs: 辞書の日本語の説明文（節の結果に入れると、よく出る語のために何千節も並ぶので、語の一覧として示す）
+    // lit: 直訳 / com: 注解 / alt: 直訳に付けた別訳・注意
+    const SEARCH_SCOPES = {
+      TEXT: { text: true, hint: "日本語訳（口語訳。第二正典と偽典はAI訳、初代教父はこのアプリの訳）の本文を探します。" },
+      GLOSS: { gloss: true, defs: true, hint: "各単語に付いている日本語の意味を探し、その語を使っている節を表示します。辞書の説明文だけにある言葉は、「辞書の説明文」の欄に語として示します。" },
+      LIT: { lit: true, hint: "「文法に基づく直訳」の文を探します。" },
+      COM: { com: true, hint: "節ごとの注解の文を探します。注解があるのは、創世記〜申命記と新約の全書です。" },
+      ALL: { text: true, gloss: true, defs: true, lit: true, com: true, alt: true, hint: "日本語訳・単語辞書の意味と説明文・直訳と別訳の注・注解を、まとめて探します。初めは読み込みに時間がかかります。" },
+      // 節リーダーの検索欄用
+      READER: { text: true, gloss: true }
+    };
+
+    // 辞書の日本語の説明文に、すべての言葉がある語
+    function lexKeysByDefs(rawQuery) {
+      const terms = rawQuery.trim().split(/[\s　]+/).filter(Boolean);
+      if (!terms.length || !terms.every(t => /[ぁ-んァ-ヶ一-龥々]/.test(t))) return [];
+      return Object.keys(LD_BIBLE.lexicon).filter(k => {
+        const d = LD_BIBLE.lexicon[k][5];
+        return d && terms.every(t => d.includes(t));
+      });
+    }
+
+    function renderDefsBox(rawQuery, on) {
+      const box = document.getElementById("jpDefsBox"), list = document.getElementById("jpDefsList");
+      const keys = on ? lexKeysByDefs(rawQuery) : [];
+      box.classList.toggle("hidden", !keys.length);
+      list.textContent = "";
+      if (!keys.length) return;
+      document.getElementById("jpDefsTitle").textContent = `📖 辞書の説明文に「${rawQuery}」がある語: ${keys.length.toLocaleString()}語`;
+      const terms = rawQuery.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
+      const add = (from, to) => keys.slice(from, to).forEach(key => {
+        const e = LD_BIBLE.lexicon[key];
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "block w-full text-left rounded-lg border border-stone-200 bg-stone-50 hover:bg-amber-100 px-3 py-2 text-xs sm:text-sm text-stone-700 leading-relaxed transition";
+        b.title = "この語を使っている節を探す";
+        b.innerHTML = `<span class="${key[0] === "H" ? "hebrew-text" : "greek-text"} text-base font-bold text-stone-900">${escapeHtml(e[0])}</span> `
+          + `<span class="font-mono text-amber-800">${escapeHtml(key)}</span> <span class="font-semibold">${escapeHtml(e[4] || "")}</span><br>${highlightJapaneseText(searchSnippet(e[5], terms), rawQuery)}`;
+        b.addEventListener("click", () => {
+          document.getElementById("jpSearchInput").value = key;
+          renderJpSearchView();
+        });
+        list.appendChild(b);
+      });
+      add(0, 30);
+      if (keys.length > 30) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "w-full py-2 rounded-lg bg-stone-800 text-amber-200 text-xs font-semibold";
+        more.textContent = `残り${(keys.length - 30).toLocaleString()}語を表示`;
+        more.addEventListener("click", () => { more.remove(); add(30); });
+        list.appendChild(more);
+      }
+    }
+
+    function searchBooks(filter) {
+      return LD_BIBLE.search.filter(book => filter === "OT" || filter === "NT"
+        ? bibleBookMeta(book.code).t === filter
+        : filter === "ALL" || filter === book.code);
+    }
+
+    // この範囲の検索に要る、まだ読み込んでいない部品
+    function missingSearchParts(scope, filter) {
+      const sc = SEARCH_SCOPES[scope], parts = [];
+      searchBooks(filter).forEach(({ code }) => {
+        if (sc.lit && !(LD_BIBLE.literal && LD_BIBLE.literal[code])) parts.push(["lit:" + code, "bible/lit_" + code + ".js"]);
+        if (sc.com && COM_BOOKS.has(code) && !(LD_BIBLE.commentary && LD_BIBLE.commentary[code])) parts.push(["com:" + code, "bible/com_" + code + ".js"]);
+      });
+      if (sc.alt && !LD_BIBLE.alt) parts.push(["alt", "bible/alt.js"]);
+      return parts;
+    }
+
+    // 部品を同時に6つまで読み込む。1つでも失敗したら、抜けのある結果を出さないように失敗とする
+    function loadSearchParts(parts, onProgress) {
+      let next = 0, done = 0;
+      const worker = () => next >= parts.length ? Promise.resolve()
+        : loadBibleScript(...parts[next++]).then(() => { onProgress(++done, parts.length); return worker(); });
+      return Promise.all(Array.from({ length: 6 }, worker));
+    }
+
+    // 直訳から〈完了〉などの文法の注と補いの［ ］を外したもの（書ごとに一度だけ作る）
+    const _litPlain = {};
+    function plainLiteral(code) {
+      if (!_litPlain[code]) {
+        const src = LD_BIBLE.literal[code], out = {};
+        Object.keys(src).forEach(k => { out[k] = src[k].replace(/〈[^〉]*〉|[［］]/g, ""); });
+        _litPlain[code] = out;
+      }
+      return _litPlain[code];
+    }
+
+    // 言葉の前後だけを切り出す
+    function searchSnippet(text, terms) {
+      const low = text.toLowerCase();
+      const at = Math.min(...terms.map(t => low.indexOf(t)).filter(i => i >= 0));
+      const from = Math.max(0, at - 40), to = Math.min(text.length, at + 90);
+      return (from ? "…" : "") + text.slice(from, to) + (to < text.length ? "…" : "");
+    }
+
+    // scope: SEARCH_SCOPES の名前。filter: ALL / OT / NT / 書コード
+    // Strong番号と原語の文字は、どの範囲でも単語から探す
+    function searchWholeBible(rawQuery, { scope = "READER", filter = "ALL" } = {}) {
+      const sc = SEARCH_SCOPES[scope];
       const terms = rawQuery.trim().split(/[\s　]+/).filter(Boolean);
       const hits = [];
       const keyCounts = new Map();
@@ -4485,30 +4635,38 @@
         const strongKeys = strongKeysForTerm(t);
         return {
           text: strongKeys ? null : t.toLowerCase(),
-          keys: strongKeys || (scope === "JP_ONLY" ? new Set() : lexKeysForTerm(t, scope === "ALL_FIELDS")),
-          raw: t.toLowerCase()
+          keys: strongKeys || lexKeysForTerm(t),
+          // 単語が当たっただけで結果に入れるか。入れない範囲でも、逆引きの表示には使う
+          byKey: !!strongKeys || !!sc.gloss || !/[ぁ-んァ-ヶ一-龥々]/.test(t)
         };
       });
-      LD_BIBLE.search.forEach(book => {
-        const meta = bibleBookMeta(book.code);
-        if (filter === "OT" || filter === "NT") {
-          if (meta.t !== filter) return;
-        } else if (filter !== "ALL" && filter !== book.code) {
-          return;
-        }
+      const words = matchers.map(m => m.text).filter(Boolean);
+      const has = (s, t) => s.includes(t) || (/[a-z]/.test(t) && s.toLowerCase().includes(t));
+      searchBooks(filter).forEach(book => {
+        const lit = sc.lit ? plainLiteral(book.code) : null;
+        const com = sc.com && LD_BIBLE.commentary ? LD_BIBLE.commentary[book.code] : null;
+        const alt = sc.alt && LD_BIBLE.alt ? LD_BIBLE.alt[book.code] : null;
         book.rows.forEach(r => {
-          const textLow = r.text.toLowerCase();
+          const ref = r.c + ":" + r.v;
+          const l = (lit && lit[ref]) || "", a = (alt && alt[ref]) || "", notes = (com && com[ref]) || null;
           const matched = [];
           for (const m of matchers) {
-            let ok = m.text !== null && textLow.includes(m.text);
+            let ok = m.text !== null && ((sc.text && has(r.text, m.text)) || (l && has(l, m.text)) || (a && has(a, m.text))
+              || (notes && notes.some(n => has(n[1], m.text))));
             if (m.keys.size) {
               r.keys.forEach(k => {
-                if (m.keys.has(k)) { ok = true; if (!matched.includes(k)) matched.push(k); }
+                if (m.keys.has(k)) { if (m.byKey) ok = true; if (!matched.includes(k)) matched.push(k); }
               });
             }
             if (!ok) return;
           }
-          hits.push({ code: book.code, c: r.c, v: r.v, text: r.text, keys: matched });
+          // 日本語訳のほかで見つかった所
+          const found = [];
+          const hit = s => words.some(t => has(s, t));
+          if (l && hit(l)) found.push({ kind: "lit", label: "直訳", text: l });
+          if (a && hit(a)) found.push({ kind: "lit", label: "別訳・注意", text: searchSnippet(a, words) });
+          if (notes) notes.forEach(n => { if (hit(n[1])) found.push({ kind: "com", label: "注解・" + COM_LABELS[n[0]], text: searchSnippet(n[1], words) }); });
+          hits.push({ code: book.code, c: r.c, v: r.v, text: r.text, keys: matched, found });
           matched.forEach(k => keyCounts.set(k, (keyCounts.get(k) || 0) + 1));
         });
       });
@@ -5879,6 +6037,8 @@
     .ld-place-note { font-size: 11px; color: #9a3412; margin-top: 2px; }
     .ld-place-map { height: 230px; border-radius: 0.5rem; margin-top: 8px; overflow: hidden; background: #e4eaef; position: relative; z-index: 0; }
     .ld-place-map .ld-place-off { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-size: 12px; color: #475569; }
+    .leaflet-tooltip.ld-landmark { padding: 0 4px; font-size: 11px; font-weight: 600; color: #2a3947; background: rgba(255, 255, 255, .82); border: 0; box-shadow: none; }
+    .leaflet-tooltip.ld-landmark::before { display: none; }
     .ld-place-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 10px; color: #64748b; }
     .ld-place-foot a { color: #425a6e; font-weight: 600; text-decoration: underline; font-size: 12px; }
     .ld-place-btn { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 9999px; font-size: 11px; font-weight: 700; color: #2a3947; background: #e4eaef; border: 1px solid #ccd8e1; margin-top: 6px; }
@@ -5954,6 +6114,42 @@
         return lx ? (lx[4] || lx[2] || "") : "";
       }
 
+      // 見当をつけるための目印（背景の地図の地名は現地の文字なので、日本語で添える）
+      var LANDMARKS = [
+        ["エルサレム", 31.778, 35.235], ["ヨッパ", 32.054, 34.752], ["カイザリヤ", 32.500, 34.892], ["ナザレ", 32.702, 35.298],
+        ["ガリラヤ湖", 32.820, 35.590], ["死海", 31.500, 35.480], ["ガザ", 31.504, 34.464], ["ツロ", 33.270, 35.196],
+        ["ダマスコ", 33.511, 36.306], ["アンテオケ", 36.202, 36.160], ["タルソ", 36.917, 34.895], ["エペソ", 37.940, 27.341],
+        ["アテネ", 37.972, 23.726], ["コリント", 37.906, 22.878], ["ローマ", 41.892, 12.486], ["メンピス", 29.850, 31.254],
+        ["シナイ山", 28.540, 33.973], ["ニネベ", 36.359, 43.153], ["バビロン", 32.542, 44.421], ["スサ", 32.189, 48.258]
+      ];
+
+      // 目印を置き、いちばん近い目印が一緒に見える広さにする
+      function addLandmarks(L, map, p) {
+        var far = LANDMARKS.map(function (m) { return { m: m, d: Math.hypot(m[1] - p[0], (m[2] - p[1]) * 0.85) }; })
+          .filter(function (x) { return x.d > 0.12; }) // 同じ場所の目印は重なるので出さない
+          .sort(function (a, b) { return a.d - b.d; });
+        var n = far[0].m;
+        var dLat = Math.abs(n[1] - p[0]), dLon = Math.abs(n[2] - p[1]);
+        map.fitBounds([[p[0] - dLat, p[1] - dLon], [p[0] + dLat, p[1] + dLon]], { padding: [34, 34], maxZoom: 9, animate: false });
+
+        // 文字が重なる目印は、近いものを優先して間引く。拡大・縮小のたびに選び直す
+        var group = L.layerGroup().addTo(map);
+        function place() {
+          group.clearLayers();
+          var self = map.latLngToLayerPoint([p[0], p[1]]), used = [];
+          far.forEach(function (x) {
+            var pt = map.latLngToLayerPoint([x.m[1], x.m[2]]);
+            if (Math.abs(pt.x - self.x) < 50 && pt.y - self.y > -55 && pt.y - self.y < 14) return;
+            if (used.some(function (u) { return Math.abs(u.x - pt.x) < 62 && Math.abs(u.y - pt.y) < 24; })) return;
+            used.push(pt);
+            L.circleMarker([x.m[1], x.m[2]], { radius: 4, color: "#2a3947", weight: 1, fillColor: "#425a6e", fillOpacity: 0.9 })
+              .addTo(group).bindTooltip(x.m[0], { permanent: true, direction: "bottom", offset: [0, 3], className: "ld-landmark" });
+          });
+        }
+        place();
+        map.on("zoomend", place);
+      }
+
       function drawMap(box, p, label) {
         var mapEl = box.querySelector(".ld-place-map");
         if (box._ldMap) { try { box._ldMap.remove(); } catch (e) {} box._ldMap = null; }
@@ -5961,12 +6157,13 @@
         loadLeaflet().then(function (L) {
           if (!document.body.contains(mapEl)) return;
           mapEl.innerHTML = "";
-          var map = L.map(mapEl, { scrollWheelZoom: false, attributionControl: true }).setView([p[0], p[1]], p[3] ? 9 : 10);
+          var map = L.map(mapEl, { scrollWheelZoom: false, attributionControl: true }).setView([p[0], p[1]], 8);
           L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
           }).addTo(map);
           L.circleMarker([p[0], p[1]], { radius: 9, color: "#87433d", weight: 3, fillColor: "#bc665b", fillOpacity: 0.85 })
             .addTo(map).bindTooltip(label, { permanent: true, direction: "top", offset: [0, -8] });
+          addLandmarks(L, map, p);
           box._ldMap = map;
           setTimeout(function () { map.invalidateSize(); }, 60);
         }).catch(function () {
@@ -5983,7 +6180,7 @@
           '<span style="color:#64748b">現在の位置 ' + p[0].toFixed(3) + ', ' + p[1].toFixed(3) + '</span></div>' +
           (note ? '<div class="ld-place-note">※ ' + esc(note) + '</div>' : '') +
           '<div class="ld-place-map"></div>' +
-          '<div class="ld-place-foot"><span>位置: STEPBible TIPNR（CC BY 4.0）。古代の場所の特定には諸説あり、地域名は代表地点です。</span>' +
+          '<div class="ld-place-foot"><span>' + (p[4] ? '位置: STEPBible TIPNR（CC BY 4.0）と百科事典の座標をもとに補ったもの。' : '位置: STEPBible TIPNR（CC BY 4.0）。') + '古代の場所の特定には諸説あり、地域名は代表地点です。</span>' +
           '<a href="https://www.google.com/maps/search/?api=1&query=' + p[0] + ',' + p[1] + '" target="_blank" rel="noopener">Googleマップで開く ↗</a></div></div>';
         drawMap(box, p, label);
       }
@@ -7115,7 +7312,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '48ccc269a34a';
+  window.LD_APP_VERSION = '974b5a1cda18';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
