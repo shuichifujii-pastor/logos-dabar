@@ -401,6 +401,13 @@
   #wordPopover { display: none; flex-direction: column; position: absolute; z-index: 200; width: min(400px, calc(100vw - 16px)); background: #fff; border: 1px solid #a58a58; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0,.3); overflow: hidden; }
   #wordPopover .ow-head { flex: none; padding: 10px 12px 8px; border-bottom: 1px solid #e2ddd4; }
   #wordPopover .ow-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; }
+  #wordPopover .ow-body.hidden { display: none; }
+  .ow-conc-top { position: sticky; top: 0; background: #fff; padding: 8px 0 6px; }
+  .ow-conc-item { display: block; width: 100%; text-align: left; padding: 7px 4px; border-top: 1px solid #ece7de; }
+  .ow-conc-item:hover, .ow-conc-item:focus-visible { background: rgba(192, 168, 116, .18); outline: none; }
+  .ow-conc-item.is-here { background: rgba(192, 168, 116, .12); }
+  .ow-conc-ref { display: block; font-size: 12px; font-weight: 700; color: #425a6e; }
+  .ow-conc-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 13px; line-height: 1.6; color: #44403c; }
   html, body { overscroll-behavior-x: none; }
   @media (max-width: 640px) {
     header > div { padding-top: 6px !important; padding-bottom: 6px !important; row-gap: 6px !important; }
@@ -3080,6 +3087,7 @@
         window.addEventListener("resize", () => { if (!pop.contains(document.activeElement)) hideWordPopover(); });
         // パソコン幅では、ページを動かしたら閉じる（スマホの下からの表示は残す）
         window.addEventListener("scroll", () => {
+          if (_popHold) { if (_popHold.isConnected && pop.style.display !== "none") placeWordPopover(pop, _popHold); return; }
           if (document.documentElement.clientWidth >= 640 && !pop.contains(document.activeElement)) hideWordPopover();
         }, { passive: true });
       }
@@ -3131,10 +3139,21 @@
         memo.classList.toggle("hidden");
         if (!memo.classList.contains("hidden")) { autoGrowTextarea(area); memo.scrollIntoView({ block: "nearest" }); area.focus(); }
       });
+      // コンコーダンス（この語を使っている全部の節。押すと下の辞書と入れ替わる）
+      const concBtn = button(row, "📚 コンコーダンス", "bg-emerald-100 text-emerald-900", () => pop._setConc(conc.classList.contains("hidden")));
+      concBtn.setAttribute("aria-pressed", "false");
       button(row, "閉じる", "bg-stone-100 text-stone-600 ml-auto", hideWordPopover);
 
       // 原語詳細（長いときはこの中をスクロール）
       const body = el(pop, "div", "ow-body");
+      const conc = el(pop, "div", "ow-body ow-conc hidden");
+      pop._setConc = (on, state) => {
+        body.classList.toggle("hidden", on);
+        conc.classList.toggle("hidden", !on);
+        concBtn.textContent = on ? "📖 辞書に戻る" : "📚 コンコーダンス";
+        concBtn.setAttribute("aria-pressed", String(on));
+        if (on && (state || !conc.childNodes.length)) renderConcordance(conc, w, state);
+      };
       const section = (label) => {
         const box = el(body, "div", "mt-2");
         el(box, "div", "text-[11px] font-semibold text-stone-400", label);
@@ -3233,6 +3252,9 @@
     }
 
     // ===== 辞書の説明にある聖書箇所を押すと、その節を吹き出しで表示する =====
+    // 「戻る」で吹き出しを開き直した単語。人が画面を動かすまでは、表示のずれで閉じず、単語の位置に付いていく
+    let _popHold = null;
+    ["wheel", "touchmove", "pointerdown", "keydown"].forEach(t => window.addEventListener(t, () => { _popHold = null; }, { capture: true, passive: true }));
     let _navPendingPopup = null; // 吹き出しの聖句から移るとき、元の単語（戻るときに開き直す）
     // 辞書で使われる書名の略称（日本語の略称と、STEPBible の英語の略称）
     const REF_ABBR = (() => {
@@ -3312,8 +3334,8 @@
     }
 
     // 辞書の聖書箇所を押したとき: 吹き出しは出さず、その節へ直接移る。戻るときは元の単語の吹き出しも開き直す
-    function jumpToRef(ref) {
-      const sel = _owSel && _owSel.id === currentVerseId ? { id: _owSel.id, idx: _owSel.idx } : null;
+    function jumpToRef(ref, conc) {
+      const sel = _owSel && _owSel.id === currentVerseId ? { id: _owSel.id, idx: _owSel.idx, conc } : null;
       // 吹き出しを開いていた単語。移った先の節で、同じ原語を選んだ状態にする
       const from = _owSel && buildFullVerse(_owSel.id);
       const word = from && from.words[_owSel.idx];
@@ -3456,6 +3478,78 @@
       }).catch(() => note("用例を読み込めませんでした（通信を確認してください）"));
     }
 
+    // ===== ポップアップのコンコーダンス: 同じ原語を使っている全部の節（bible/search.js から） =====
+    const CONC_PAGE = 100;
+    function renderConcordance(box, w, state) {
+      const vid = (_owSel && _owSel.id) || currentVerseId;
+      const here = vid && vid.startsWith("full:") ? parseFullId(vid) : null;
+      const view = { code: "ALL", limit: CONC_PAGE, ...state };
+      box.textContent = "一覧を読み込み中…（初回は少し時間がかかります）";
+      ensureSearchData().then(() => {
+        const books = [];
+        let total = 0;
+        LD_BIBLE.search.forEach(b => {
+          const rows = b.rows.filter(r => r.keys.includes(w.key));
+          if (rows.length) { books.push({ code: b.code, rows }); total += rows.length; }
+        });
+        if (!total) { box.textContent = "この語の用例は見つかりません"; return; }
+        box.textContent = "";
+        const make = (parent, tag, cls, text) => {
+          const d = document.createElement(tag);
+          d.className = cls;
+          if (text !== undefined) d.textContent = text;
+          parent.appendChild(d);
+          return d;
+        };
+        const top = make(box, "div", "ow-conc-top");
+        make(top, "div", "text-xs font-bold text-stone-700", `この語がある節: ${total.toLocaleString()}節・${books.length}書`);
+        const sel = make(top, "select", "mt-1 w-full rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm");
+        sel.setAttribute("aria-label", "書で絞り込む");
+        const opt = (parent, value, text) => { make(parent, "option", "", text).value = value; };
+        opt(sel, "ALL", `すべての書（${total.toLocaleString()}節）`);
+        [["OT", "旧約聖書"], ["NT", "新約聖書"], ["DC", "第二正典"], ["PS", "偽典"], ["PF", "初代教父"]].forEach(([t, label]) => {
+          const mine = books.filter(b => bibleBookMeta(b.code).t === t);
+          if (!mine.length) return;
+          const g = make(sel, "optgroup", "");
+          g.label = label;
+          mine.forEach(b => opt(g, b.code, `${bibleBookMeta(b.code).name}（${b.rows.length.toLocaleString()}節）`));
+        });
+        sel.value = view.code;
+        const list = make(box, "div", "");
+        const draw = () => {
+          list.textContent = "";
+          const hits = [];
+          books.forEach(b => { if (view.code === "ALL" || view.code === b.code) b.rows.forEach(r => hits.push({ code: b.code, c: r.c, v: r.v, text: r.text })); });
+          hits.slice(0, view.limit).forEach(h => {
+            const cur = here && here.code === h.code && here.c === h.c && here.v === h.v;
+            const b = make(list, "button", "ow-conc-item" + (cur ? " is-here" : ""));
+            b.type = "button";
+            make(b, "span", "ow-conc-ref", searchHitLabel(h) + (cur ? "（いまの節）" : ""));
+            make(b, "span", "ow-conc-text", h.text || "（この訳では、前後の節に含まれています）");
+            b.addEventListener("click", () => {
+              if (cur) { hideWordPopover(); return; }
+              // 一覧の状態も渡し、「戻る」で同じ所を開き直す
+              jumpToRef(h, { code: view.code, limit: view.limit, scroll: box.scrollTop });
+            });
+          });
+          if (hits.length > view.limit) {
+            const more = make(list, "button", "mt-2 w-full py-2 rounded-lg bg-stone-800 text-amber-200 text-xs font-semibold",
+              `さらに表示（残り ${(hits.length - view.limit).toLocaleString()}節）`);
+            more.type = "button";
+            more.addEventListener("click", () => {
+              const at = box.scrollTop;
+              view.limit += CONC_PAGE;
+              draw();
+              box.scrollTop = at;
+            });
+          }
+        };
+        sel.addEventListener("change", () => { view.code = sel.value; view.limit = CONC_PAGE; draw(); box.scrollTop = 0; });
+        draw();
+        box.scrollTop = view.scroll || 0;
+      }).catch(() => { box.textContent = "一覧を読み込めませんでした（通信を確かめて、もう一度開いてください）"; });
+    }
+
     function hideWordPopover() {
       const pop = document.getElementById("wordPopover");
       if (!pop) return;
@@ -3505,15 +3599,16 @@
       _navSkip = true;
       openFullVerse(code, c, v).then(() => {
         _navSkip = false;
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        if (!entry.popup) return;
+        if (!entry.popup) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
         // 元の単語の吹き出し（辞書の説明）を開き直す
         const verse = getVerseById(currentVerseId);
         const span = Array.from(document.querySelectorAll("#verseOriginalFull .orig-word"))
           .find(x => x.dataset.vid === entry.popup.id && Number(x.dataset.idx) === entry.popup.idx);
         if (verse && span) {
+          _popHold = span;
           span.scrollIntoView({ block: "center" });
           activateOriginalWord(verse, entry.popup.idx, span, true);
+          if (entry.popup.conc) document.getElementById("wordPopover")._setConc(true, entry.popup.conc);
         }
       });
     }
@@ -7312,7 +7407,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '974b5a1cda18';
+  window.LD_APP_VERSION = 'f23f95a94511';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
