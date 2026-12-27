@@ -2447,7 +2447,8 @@
           "日本語訳は、AIがギリシア語の原文・直訳・文法の解析をもとに作った「AI訳」で、未校閲です。大切な箇所は、原文や出版された翻訳でもお確かめください。"
         ],
         works: [
-          ["ソロモンの詩篇", "紀元前1世紀半ばごろの、18篇の詩の集まりです。ソロモンの名が付いていますが、実際の著者は分かっていません。ローマの将軍ポンペイウスが紀元前63年にエルサレムを占領した出来事を背景に、罪の悔い改めと神の正しい裁きを歌います。17篇と18篇は、ダビデの子である王、メシアの到来を待ち望む詩として、新約聖書の背景を知るうえで重要です。もとはヘブライ語と考えられますが、残っているのはギリシア語訳とシリア語訳です。", [["pss", ""]]]
+          ["ソロモンの詩篇", "紀元前1世紀半ばごろの、18篇の詩の集まりです。ソロモンの名が付いていますが、実際の著者は分かっていません。ローマの将軍ポンペイウスが紀元前63年にエルサレムを占領した出来事を背景に、罪の悔い改めと神の正しい裁きを歌います。17篇と18篇は、ダビデの子である王、メシアの到来を待ち望む詩として、新約聖書の背景を知るうえで重要です。もとはヘブライ語と考えられますが、残っているのはギリシア語訳とシリア語訳です。", [["pss", ""]]],
+          ["第一エノク書（1〜32章）", "「アダムから七代目のエノク」（創世記5章21–24節、ユダの手紙14節）の名を借りた、ユダヤ教の黙示文学です。全体は108章あり、別々の時代に書かれた五つの部分が一つにまとめられています。①見張りの天使の書（1〜36章、紀元前3世紀ごろ）②たとえの書（37〜71章、紀元前1世紀〜紀元後1世紀ごろ）③天文の書（72〜82章、紀元前3世紀ごろ）④夢の幻の書（83〜90章、紀元前2世紀）⑤エノクの手紙（91〜108章、紀元前2世紀ごろ）です。\nこのアプリに収めたのは、ギリシア語の写本が残る1〜32章です。神が裁きに来られること（1〜5章）、天使たちが人間の娘をめとって巨人が生まれ、地に悪が広がること（6〜11章）、エノクが天の御座の前で、赦されない天使たちへの言葉を受けること（12〜16章）、天使に導かれて地の果て、死者の霊の待つ所、命の木、義の楽園を見て回ること（17〜32章）が語られます。創世記6章1–4節の「神の子ら」の短い記事を広げた物語です。\n新約聖書との関わりは深く、ユダの手紙14–15節は1章9節を引用しています。罪を犯した天使が縛られているという考え（ユダ6節、2ペトロ2章4節）、悪霊の由来（15章）、裁きを待つ死者の場所（22章、ルカ16章19–31節と比べられる）も、この書に見えます。収めていない「たとえの書」には、栄光の座に着いて裁きを行う「人の子」が登場し、福音書の「人の子」の背景として論じられてきました。ただし、この部分は死海写本からは見つかっておらず、福音書より前に書かれたかには議論があります。\nもとはアラム語で書かれ（たとえの書などはヘブライ語とする意見もあります）、死海写本の中にアラム語の断片が見つかっています。全体が残るのは、ギリシア語から訳されたエチオピア語（ゲエズ語）訳だけです。ここで使ったギリシア語は、エジプトのアクミーム（パノポリス）の墓で見つかった5〜6世紀ごろの写本によるもので、書き誤りや抜けが多く、3〜4章の大部分と32章6節の後半が失われています。意味の通りにくい所は、句の注に記しました。\nユダヤ教でも、ほとんどのキリスト教会でも正典ではありませんが、エチオピア正教会は旧約聖書の一部としています。古代の教父にはこれを重んじた人（テルトゥリアヌスなど）もいましたが、4世紀以降は退けられていきました。", [["1en", ""]]]
         ]
       }
     };
@@ -2497,7 +2498,7 @@
       _introShown = key;
       document.getElementById("bookIntroHead").textContent = `📜 ${info.title}について`;
       const text = document.getElementById("bookIntroText");
-      text.textContent = "";
+      text.textContent = ""; text.style.whiteSpace = "pre-line";
       if (info.partNote) {
         const part = document.createElement("span");
         part.className = "block mb-2";
@@ -2563,6 +2564,7 @@
           head.textContent = title;
           const desc = document.createElement("p");
           desc.className = "serif-jp text-sm text-stone-700 leading-relaxed mt-2";
+          desc.style.whiteSpace = "pre-line";   // 解説の中の改行を段落にする
           desc.textContent = note;
           box.append(head, desc);
           parts.forEach(([code, sub, partNote]) => {
@@ -3151,7 +3153,7 @@
     }
 
     // ===== 句ごとの表示（単語のつながりを踏まえた解析と訳。用意できた書だけ） =====
-    const PHRASE_BOOKS = new Set(["gth", "gtg", "did", "1cl", "2cl", "ige", "igm", "igt", "igr", "igph", "igs", "igp", "pol", "brn", "hmv", "hmm", "hms", "1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "exo", "lev", "num", "deut", "josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth", "job", "ps", "prov", "eccl", "song", "isa", "jer", "lam", "ezek", "dan", "hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal", "tob", "jdt", "1ma", "2ma", "wis", "bar", "epj", "sir", "estg", "pra", "sus", "bel", "pss", "thc", "thx"]);
+    const PHRASE_BOOKS = new Set(["1en", "gth", "gtg", "did", "1cl", "2cl", "ige", "igm", "igt", "igr", "igph", "igs", "igp", "pol", "brn", "hmv", "hmm", "hms", "1cor", "1jn", "1pet", "1th", "1tim", "2cor", "2jn", "2pet", "2th", "2tim", "3jn", "act", "col", "eph", "gal", "heb", "jas", "jhn", "jude", "luk", "mat", "mrk", "phil", "phm", "rev", "rom", "tit", "gen", "exo", "lev", "num", "deut", "josh", "judg", "ruth", "1sam", "2sam", "1kgs", "2kgs", "1chr", "2chr", "ezra", "neh", "esth", "job", "ps", "prov", "eccl", "song", "isa", "jer", "lam", "ezek", "dan", "hos", "joel", "amos", "obad", "jonah", "mic", "nah", "hab", "zeph", "hag", "zech", "mal", "tob", "jdt", "1ma", "2ma", "wis", "bar", "epj", "sir", "estg", "pra", "sus", "bel", "pss", "thc", "thx"]);
     const _phrTried = new Set();
     // この節の句のデータ。データがないときは null
     function phrasesFor(pos) {
@@ -3756,7 +3758,7 @@
       ["jhn", "1jn", "2jn", "3jn", "rev"],
       ["rom", "1cor", "2cor", "gal", "eph", "phil", "col", "1th", "2th", "1tim", "2tim", "tit", "phm"],
       ["heb", "jas", "1pet", "2pet", "jude"],
-      ["tob", "jdt", "estg", "1ma", "2ma", "wis", "sir", "bar", "epj", "pra", "sus", "bel", "pss"],
+      ["tob", "jdt", "estg", "1ma", "2ma", "wis", "sir", "bar", "epj", "pra", "sus", "bel", "pss", "1en"],
       ["thc", "thx"],
       ["gth", "gtg"],
       ["did", "1cl", "2cl", "ige", "igm", "igt", "igr", "igph", "igs", "igp", "pol", "brn", "hmv", "hmm", "hms"]
@@ -3768,7 +3770,7 @@
       "1cor": "1コリ", "2cor": "2コリ", "1th": "1テサ", "2th": "2テサ", "1tim": "1テモ", "2tim": "2テモ",
       "1pet": "1ペテ", "2pet": "2ペテ", "1jn": "1ヨハ", "2jn": "2ヨハ", "3jn": "3ヨハ", "jude": "ユダ",
       "tob": "トビ", "jdt": "ユディ", "estg": "エス(ギ)", "1ma": "1マカ", "2ma": "2マカ", "wis": "知恵",
-      "sir": "シラ", "bar": "バル", "epj": "エレ手", "pra": "アザ祈", "sus": "スザ", "bel": "ベル", "pss": "ソロ詩", "thc": "テクラ", "thx": "テクラ別", "gth": "トマ福", "gtg": "トマ福ギ"
+      "sir": "シラ", "bar": "バル", "epj": "エレ手", "pra": "アザ祈", "sus": "スザ", "bel": "ベル", "pss": "ソロ詩", "1en": "1エノク", "thc": "テクラ", "thx": "テクラ別", "gth": "トマ福", "gtg": "トマ福ギ"
     };
     function usageRefLabel(ref) {
       let name = USAGE_SHORT[ref.code];
@@ -5713,6 +5715,11 @@
         notes.length = 0;
         notes.push("原文: ギリシア語。エジプトのオクシリンコスで見つかった、別々の写本の断片（P.Oxy. 654＝序と言葉1〜7、P.Oxy. 1＝言葉26〜33と77の一部、P.Oxy. 655＝言葉37の初めだけ）。字は H. G. Evelyn White, The Sayings of Jesus from Oxyrhynchus（1920年、著作権保護期間満了）による。［ ］は失われた字の補い、［…］は補わなかったところ。補いは、のちに見つかったコプト語や決まった言い回しから確かなところだけに、このアプリで絞った。節の番号はコプト語の節に合わせたもの。P.Oxy. 655 のほかの部分（言葉24・36〜39）は、この本に本文がないため載せていない。");
         notes.push("語の解析・句ごとの訳・直訳は独自。");
+      }
+      if (code === "1en") {
+        notes.length = 0;
+        notes.push("原文: ギリシア語。The Online Critical Pseudepigrapha（CC BY 4.0、github.com/OnlineCriticalPseudepigrapha）の本文による。もとの写本はアクミーム（パノポリス）写本（カイロ・パピルス10759）で、6章6節は抜けがあるためシュンケロスの引用による。明らかな書き誤りの直し、重複箇所の整理、節の分け方はこのアプリで行った。［ ］は校訂者の補い、［…］は失われたところ。");
+        notes.push("語の解析・句ごとの訳・直訳・日本語訳はAIによる独自のもので、未校閲。写本に乱れが多く、解析や訳が推測にとどまる所があります。");
       }
       const isPF = meta.t === "PF";
       if (isPF) {
@@ -7938,7 +7945,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = '498734b0cc74';
+  window.LD_APP_VERSION = 'fa3d07aa773e';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
