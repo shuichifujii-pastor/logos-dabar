@@ -717,6 +717,38 @@
   .ow-tools { display: flex; flex: none; }
   @media (max-width: 640px) { #wordPopover .ow-foot { gap: 4px; padding: 6px; } #wordPopover .ow-foot .ow-act { font-size: 12.5px; padding: 4px 3px; } }
 </style>
+<style>
+  /* ===== 2026-12-30 P2 =====
+     ボタンの色: 主要＝深緑の塗り(.is-main)、補助＝白地に枠、危険＝赤い文字と枠(.is-danger)。金は「いま選んでいるもの」の印 */
+  .ld-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; min-height: 36px; padding: 4px 12px; border: 1px solid #bdb6a9; border-radius: 8px; background: #fff; color: #2a2d37; font-size: 13px; font-weight: 600; line-height: 1.4; }
+  .ld-btn.hidden { display: none; }
+  .ld-btn:hover { background: #f3efe7; }
+  .ld-btn .ld-ico { width: 16px; height: 16px; }
+  .ld-btn[aria-pressed="true"] { border-color: #1e212b; background: #1e212b; color: #fff; }
+  .ld-btn.is-main { border-color: #1f4a39; background: #1f4a39; color: #fff; }
+  .ld-btn.is-main:hover { background: #2a5c48; }
+  .ld-btn.is-danger { border-color: #d9a59c; color: #a3281c; }
+  @media (pointer: coarse) { .ld-btn { min-height: 44px; } }
+  #wordPopover .ow-act.ow-main { background: #1f4a39; border-color: #1f4a39; }
+  #introContainer .chip-btn { background: #1f4a39; }
+  #introContainer .chip-btn:hover { background: #2a5c48; }
+  #introContainer .chip-btn.chip-soft { background: #fff; color: #2a2d37; border: 1px solid #bdb6a9; }
+  .ph-say { padding: 2px 8px; }
+  .ph-say .ld-ico { width: 15px; height: 15px; vertical-align: -3px; }
+
+  /* 折り返しと余白 */
+  .ph-words.is-tight { word-spacing: -5px; }
+  .ph-words.is-tight .ow-w { font-size: .86em; letter-spacing: -.02em; }
+  .ph-words.is-tight .orig-word { min-width: 32px; padding: 1px 0; }
+
+  /* 続きから */
+  .ld-resume { display: flex; align-items: center; gap: 4px; margin: -10px 0 -16px; overflow: hidden; font-size: 13px; color: #57534e; }
+  .ld-resume.hidden { display: none; }
+  .ld-resume span { flex: none; font-size: 12px; }
+  .ld-resume button { flex: 0 1 auto; min-width: 0; min-height: 36px; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #2f475a; text-decoration: underline; text-underline-offset: 3px; }
+  @media (pointer: coarse) { .ld-resume button { min-height: 44px; } }
+  .ld-due { color: #5a492f; }
+</style>
   <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
   <meta name="theme-color" content="#1e212b" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -821,6 +853,9 @@
             </label>
       </div>
 
+      <!-- 続きから: アプリを開いた最初の画面だけに出す。節を移ると消える -->
+      <div id="ldResume" class="ld-resume hidden" role="group" aria-label="続きから"></div>
+
       <!-- Reader Content（上から順に 1 列） -->
       <div class="space-y-5">
         <!-- Verse Banner -->
@@ -834,7 +869,7 @@
               </div>
               <div class="ld-verseacts">
                 <span id="verseDirectionHint" class="text-xs text-stone-500 bg-stone-100 px-2.5 py-1 rounded-md">原文語順: 左から右 (LTR) ⟶</span>
-                <button id="stopAudioBtn" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-500 text-white text-xs font-medium transition"><span>⏹ 停止</span></button>
+                <button id="stopAudioBtn" type="button" class="hidden items-center ld-btn"><svg class="ld-ico" aria-hidden="true"><use href="#i-stop"></use></svg><span>停止</span></button>
                 <button id="playFullVerseBtn" type="button" class="ld-icobtn" title="節全体を朗読" aria-label="節全体を朗読"><svg class="ld-ico" aria-hidden="true"><use href="#i-on"></use></svg></button>
                 <button id="verseMenuBtn" type="button" class="ld-icobtn" title="私訳・メモ・URLなど" aria-label="この節の操作" aria-expanded="false" aria-controls="verseMenu"><svg class="ld-ico" aria-hidden="true"><use href="#i-dots"></use></svg></button>
                 <div id="verseMenu" class="ld-menu hidden">
@@ -862,19 +897,21 @@
               <div id="verseParallelHead" class="text-xs font-bold text-emerald-900"></div>
               <div id="verseParallelText" class="greek-text text-lg leading-relaxed text-stone-900"></div>
               <div id="verseParallelJa" class="serif-jp text-sm leading-relaxed text-stone-800"></div>
-              <button id="verseParallelOpen" type="button" class="text-xs px-2.5 py-1 rounded-md bg-emerald-800 text-white font-medium"></button>
+              <button id="verseParallelOpen" type="button" class="ld-btn"></button>
             </div>
 
             <!-- 文法に基づく直訳（新約のみ。用意できた節だけ表示） -->
             <div id="verseLiteralBox" class="hidden space-y-1 p-3 rounded-lg bg-sky-50/70 border border-sky-200/80">
-              <div class="float-right ml-2 mb-1 flex items-center gap-1.5">
-                <select class="ld-read-rate rounded-full border border-sky-300 bg-white text-sky-900 text-xs font-semibold px-2 py-1.5" aria-label="読み上げの速さ" title="読み上げの速さ"></select>
-                <button id="literalReadBtn" type="button" aria-pressed="false" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-800 text-white">▶ 続けて読む</button>
+              <div class="flex items-center justify-between gap-2"><div class="text-xs font-semibold text-sky-900">文法に基づく直訳</div>
+              <div class="shrink-0 flex items-center gap-1.5">
+                <select class="ld-read-rate ld-btn" aria-label="読み上げの速さ" title="読み上げの速さ"></select>
+                <button id="literalReadBtn" type="button" aria-pressed="false" class="ld-btn"><svg class="ld-ico" aria-hidden="true"><use href="#i-play"></use></svg>続けて読む</button>
               </div>
-              <div class="text-xs font-semibold text-sky-900">📐 文法に基づく直訳 <span class="font-normal text-sky-700">（点線の語を押すと原語の詳細。対応は辞書の意味からの自動推定。語順・時制・格を生かした訳。〈 〉は文法の注記、［ ］は補った語）</span></div>
+              </div>
+              <details class="ld-foldnote"><summary>この訳の見方</summary><p>点線の語を押すと原語の詳細。対応は辞書の意味からの自動推定。語順・時制・格を生かした訳。〈 〉は文法の注記、［ ］は補った語</p></details>
               <div id="verseLiteralText" class="serif-jp text-sm sm:text-base text-stone-800 leading-relaxed"></div>
               <div id="verseAltBox" class="hidden mt-2 pt-2 border-t border-sky-200/80">
-                <div class="text-xs font-semibold text-amber-800">⚖ 別訳・注意 <span class="font-normal text-amber-700">（訳に幅がある箇所。本訳はそのうちの一つの読み）</span></div>
+                <div class="text-xs font-semibold text-amber-800">別訳・注意 <span class="font-normal text-amber-700">（訳に幅がある箇所。本訳はそのうちの一つの読み）</span></div>
                 <p id="verseAltText" class="whitespace-pre-line serif-jp text-xs sm:text-sm text-stone-700 leading-relaxed"></p>
               </div>
             </div>
@@ -882,15 +919,15 @@
             <!-- 私訳（書いた節だけ表示） -->
             <div id="myTrBox" class="hidden space-y-1 p-3 rounded-lg bg-emerald-50/70 border border-emerald-200/80">
               <div class="flex items-center justify-between gap-2">
-                <div class="text-xs font-semibold text-emerald-900">✍️ 私訳</div>
-                <button id="myTrEditBtn" type="button" class="px-2 py-0.5 rounded border border-emerald-300 bg-white text-emerald-900 text-[11px] font-semibold">編集</button>
+                <div class="text-xs font-semibold text-emerald-900">私訳</div>
+                <button id="myTrEditBtn" type="button" class="ld-btn">編集</button>
               </div>
               <div id="myTrView" class="whitespace-pre-wrap serif-jp text-base sm:text-lg text-stone-800 leading-relaxed"></div>
               <div id="myTrEditor" class="hidden space-y-1">
                 <textarea id="myTrArea" rows="2" placeholder="この節の私訳を入力...（改行もできます）" class="ld-autogrow block w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-base leading-relaxed text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
                 <div class="flex items-center justify-between gap-2">
                   <span id="myTrStatus" class="text-[11px] text-stone-500"></span>
-                  <button id="myTrCloseBtn" type="button" class="shrink-0 px-3 py-1 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold">保存して閉じる</button>
+                  <button id="myTrCloseBtn" type="button" class="ld-btn is-main">保存して閉じる</button>
                 </div>
               </div>
             </div>
@@ -900,8 +937,8 @@
               <div class="flex items-center justify-between gap-2">
                 <div id="verseJapaneseLabel" class="text-xs font-semibold ld-tr-label">日本語訳（口語・直訳対照）</div>
                 <div class="shrink-0 flex items-center gap-1.5">
-                  <select class="ld-read-rate rounded-full border border-sky-300 bg-white text-sky-900 text-xs font-semibold px-2 py-1.5" aria-label="読み上げの速さ" title="読み上げの速さ"></select>
-                  <button id="japaneseReadBtn" type="button" aria-pressed="false" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-800 text-white">▶ 続けて読む</button>
+                  <select class="ld-read-rate ld-btn" aria-label="読み上げの速さ" title="読み上げの速さ"></select>
+                  <button id="japaneseReadBtn" type="button" aria-pressed="false" class="ld-btn"><svg class="ld-ico" aria-hidden="true"><use href="#i-play"></use></svg>続けて読む</button>
                 </div>
               </div>
               <div id="verseJapaneseText" class="serif-jp text-base sm:text-lg text-stone-800 leading-relaxed"></div>
@@ -916,11 +953,11 @@
 
             <!-- 注解（用意できた書だけ。開閉の状態は次の節へ引き継ぐ） -->
             <details id="verseComBox" class="hidden ld-com">
-              <summary>📖 注解</summary>
+              <summary>注解</summary>
               <div class="ld-com-body">
                 <div id="verseComText" class="serif-jp"></div>
                 <div class="ld-com-note">AIが書いた注解です（未校閲）。
-                  <button id="comSourceBtn" type="button" class="ld-com-srcbtn" aria-expanded="false" aria-controls="comSource">出典を表示</button>
+                  <button id="comSourceBtn" type="button" class="ld-btn" aria-expanded="false" aria-controls="comSource">出典を表示</button>
                   <div id="comSource" class="hidden">次の資料と照合し、内容の一部を取り入れて要約しました: <a href="https://www.unfoldingword.org/" target="_blank" rel="noopener">unfoldingWord® Translation Notes</a>（CC BY-SA 4.0）、<a href="https://tyndaleopenresources.com/" target="_blank" rel="noopener">Tyndale Open Study Notes</a>（CC BY-SA 4.0）、カルヴァンの注解の英訳（『共観福音書注解』19世紀、『ヨハネ福音書注解』1847年、『ローマ書注解』1849年、『使徒行伝注解』1844年、『コリント書注解』1848年、『ガラテヤ・エペソ書注解』1854年、『ピリピ・コロサイ・テサロニケ書注解』1851年、『テモテ・テトス・ピレモン書注解』1856年、『ヘブル書注解』1853年、『公同書簡注解』1855年、『創世記注解』1847・1850年、『モーセ後四書の調和注解』1852–55年。パブリックドメイン）、ヨセフスの著作（ウィストンの英訳、1737年。パブリックドメイン。節番号は <a href="https://github.com/PerseusDL/canonical-greekLit" target="_blank" rel="noopener">Perseus Digital Library</a> の版、CC BY-SA 4.0 による）、ハルナック『イエスの語録』（独語原著1907年、英訳1908年。Q資料の範囲と比較）、モファット『新約聖書文学入門』（第3版1918年）、ハリソン『牧会書簡の問題』（1921年）、ホート『ローマ書・エペソ書序説』（1895年）、ヒッチコックの牧会書簡の語彙についての論文（1929年。結びの1ページのみ参照）、ロバートソン『Word Pictures in the New Testament』第4巻（1931年。以上は著者をめぐる議論）。各資料の著者・団体が内容を保証するものではありません。この注解は <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a> で利用できます。</div>
                 </div>
               </div>
@@ -929,15 +966,15 @@
             <!-- 研究メモ（書いた節だけ、翻訳の一番下に表示） -->
             <div id="memoBox" class="hidden space-y-1 ld-memo-box">
               <div class="flex items-center justify-between gap-2">
-                <div class="ld-memo-title">📝 研究メモ</div>
-                <button id="memoEditBtn" type="button" class="ld-memo-btn">編集</button>
+                <div class="ld-memo-title">研究メモ</div>
+                <button id="memoEditBtn" type="button" class="ld-btn">編集</button>
               </div>
               <div id="memoView" class="whitespace-pre-wrap serif-jp text-sm sm:text-base text-stone-800 leading-relaxed"></div>
               <div id="memoEditor" class="hidden space-y-1">
                 <textarea id="memoArea" rows="3" placeholder="この節の研究メモを入力...（改行もできます）" class="ld-autogrow block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base leading-relaxed text-stone-800"></textarea>
                 <div class="flex items-center justify-between gap-2">
                   <span id="memoStatus" class="text-[11px] text-stone-500"></span>
-                  <button id="memoCloseBtn" type="button" class="shrink-0 ld-memo-save">保存して閉じる</button>
+                  <button id="memoCloseBtn" type="button" class="ld-btn is-main">保存して閉じる</button>
                 </div>
               </div>
             </div>
@@ -1085,7 +1122,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-2">
-              <span>🔍 聖書日本語訳・逆引きコンコーダンス検索</span>
+              <span>聖書日本語訳・逆引きコンコーダンス検索</span>
               <span id="jpSearchTotalBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-900">収録文書すべてが対象</span>
             </h2>
             <p id="jpSearchCorpus" class="text-xs font-semibold text-stone-700 mt-1"></p>
@@ -1196,7 +1233,7 @@
       <p class="text-[11px] text-stone-400">解説はAIが資料を参照してまとめた短い案内で、未校閲です。年代や著者には異なる見方があります。</p>
     </section>
 
-    <!-- 初代教父の著書の目次。本文は節リーダーで開く -->
+    <!-- 初代教父の著書の目次。本文は本文で開く -->
     <section id="viewFathers" class="hidden space-y-3">
       <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-2">
         <h2 class="text-base font-bold text-stone-900">初代教父著書</h2>
@@ -1235,20 +1272,20 @@
           <h2 class="text-base font-bold text-stone-900">保存した原典単語帳・研究メモ</h2>
           <p class="text-xs text-stone-500">この端末に自動保存されます。Googleでログインすると、どの端末からでも同じ単語帳・私訳・研究メモを入力・確認できます。クリックすると該当する節と詳細を開きます。</p>
           <div id="cloudSyncBox" class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <span id="cloudSyncStatus" class="text-stone-500">☁️ クラウド同期: 確認中…</span>
+            <span id="cloudSyncStatus" class="text-stone-500">クラウド同期: 確認中…</span>
             <button id="cloudLoginBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:bg-stone-50 font-semibold text-stone-800 shadow-sm transition">
               <span style="color:#4285F4">G</span> Googleでログイン
             </button>
-            <button id="cloudSyncNowBtn" type="button" class="hidden px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 font-semibold text-amber-900 transition">🔄 今すぐ同期</button>
+            <button id="cloudSyncNowBtn" type="button" class="hidden px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 font-semibold text-amber-900 transition">今すぐ同期</button>
             <button id="cloudLogoutBtn" type="button" class="hidden px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 font-medium text-stone-600 transition">ログアウト</button>
           </div>
           <div id="cloudSyncInfo" class="mt-1 text-[11px] text-stone-400"></div>
         </div>
         <div class="flex items-center gap-2">
-          <button id="exportNotesBtn" type="button" class="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-xs font-medium text-stone-700 transition">
+          <button id="exportNotesBtn" type="button" class="ld-btn">
             テキストをクリップボードにコピー
           </button>
-          <button id="clearSavedBtn" type="button" class="px-3 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-xs font-medium text-red-600 transition">
+          <button id="clearSavedBtn" type="button" class="ld-btn is-danger">
             すべて消去
           </button>
         </div>
@@ -1856,7 +1893,7 @@
       const kana = readingKana(originalText, translitText, lang);
       const phoneticLatin = translitToRealisticPhonetic(translitText, lang);
       if (label !== false) {
-        showToast(`🎹 内蔵WebAudio声道シンセ: ${originalText || translitText}（${translitText} / ${kana}）`);
+        showToast(`内蔵WebAudio声道シンセ: ${originalText || translitText}（${translitText} / ${kana}）`);
       }
 
       // Formant table [F1, F2, F3] in Hz for pure Mediterranean/Semitic vowels
@@ -2019,7 +2056,7 @@
         audio.onplaying = () => {
           clearTimeout(timeoutId);
           if (label !== false) {
-            showToast(`🔊 クラウド音声再生: ${originalText}（${translitText} / ${kana}）`);
+            showToast(`クラウド音声再生: ${originalText}（${translitText} / ${kana}）`);
           }
         };
         audio.onended = () => {
@@ -2116,10 +2153,8 @@
         const b = document.getElementById(READ_KINDS[kind].btn);
         if (!b) return;
         const on = !!_litRead && _litRead.kind === kind;
-        b.textContent = on ? "■ ストップ" : "▶ 続けて読む";
+        b.innerHTML = `<svg class="ld-ico" aria-hidden="true"><use href="#${on ? "i-stop" : "i-play"}"></use></svg>${on ? "ストップ" : "続けて読む"}`;
         b.setAttribute("aria-pressed", String(on));
-        b.classList.toggle("bg-red-700", on);
-        b.classList.toggle("bg-sky-800", !on);
       });
     }
 
@@ -2400,7 +2435,7 @@
 
         if (label !== false) {
           const voiceLabel = chosenVoice ? chosenVoice.name.replace(/Microsoft |Google /g, "") : targetLang;
-          showToast(`🔊 ${originalText}（${translitText} / ${kana}）[${voiceLabel}]`);
+          showToast(`${originalText}（${translitText} / ${kana}）[${voiceLabel}]`);
         }
 
         const utter = new SpeechSynthesisUtterance(textToSpeak);
@@ -2491,7 +2526,7 @@
       let cIdx = 0;
 
       const fullTranslit = words.map(w => w.surfaceTranslit).join(" ");
-      showToast(`🔊 節朗読: ${verse.reference}（${fullTranslit}）`);
+      showToast(`節朗読: ${verse.reference}（${fullTranslit}）`);
 
       function speakNextClause() {
         if (!isSequentialPlaying || cIdx >= clauses.length) {
@@ -2612,6 +2647,7 @@
     function updateSavedBadge() {
       const badge = document.getElementById("savedCountBadge");
       if (badge) { badge.textContent = String(savedWords.length); badge.hidden = !savedWords.length; }
+      if (window.ldResume) window.ldResume();
     }
 
     function showToast(msg) {
@@ -2733,8 +2769,8 @@
     // 保存の形: { "書:章:節": { x: 本文, t: 更新時刻 } }。消した節は x を空にして残し、他の端末にも削除を伝える
     // id は画面の部品の名前の頭(myTrBox, memoBox など)、prefix はクラウドの文書名の頭
     const NOTE_KINDS = {
-      myTr: { storeKey: "logos_dabar_mytr_v1", prefix: "mytr_", label: "私訳", write: "✍️ 私訳を書く", edit: "✍️ 私訳を編集" },
-      memo: { storeKey: "logos_dabar_memo_v1", prefix: "memo_", label: "研究メモ", write: "📝 研究メモを書く", edit: "📝 研究メモを編集" }
+      myTr: { storeKey: "logos_dabar_mytr_v1", prefix: "mytr_", label: "私訳", write: "私訳を書く", edit: "私訳を編集" },
+      memo: { storeKey: "logos_dabar_memo_v1", prefix: "memo_", label: "研究メモ", write: "研究メモを書く", edit: "研究メモを編集" }
     };
     const noteEl = (id, part) => document.getElementById(id + part);
     function loadNotes(id) {
@@ -2938,7 +2974,7 @@
       const key = `${pos.code}:${pos.c}:${pos.v}`;
       if (_introShown === key) return;
       _introShown = key;
-      document.getElementById("bookIntroHead").textContent = `📜 ${info.title}について`;
+      document.getElementById("bookIntroHead").textContent = `${info.title}について`;
       const text = document.getElementById("bookIntroText");
       text.textContent = ""; text.style.whiteSpace = "pre-line";
       if (info.partNote) {
@@ -3081,7 +3117,7 @@
       const signed = !!(window.LD_cloud && window.LD_cloud.signedIn());
       const canLogin = !signed && !!(window.LD_cloud && window.LD_cloud.canLogin());
       login.classList.toggle("hidden", !canLogin);
-      status.textContent = signed ? "☁️ Googleアカウントに同期しています" : "この端末に保存しています";
+      status.textContent = signed ? "Googleアカウントに同期しています" : "この端末に保存しています";
     }
     function renderNotesView() {
       const list = document.getElementById("notesList");
@@ -3657,7 +3693,7 @@
         span.setAttribute("aria-label", `${w.surfaceTranslit} ${w.gloss}`);
         const form = document.createElement("span");
         form.className = "ow-w";
-        form.textContent = cardForm(w);
+        form.textContent = (cardForm(w)).replace(/¶/g, "");
         span.appendChild(form);
         // 動詞（分詞・不定詞を含む）は赤字にする（旧約・新約共通）
         if (/(^|＋ |アラム語・)動詞/.test(w.morph || "")) span.classList.add("is-verb");
@@ -3702,6 +3738,7 @@
       });
       if (pos < text.length) line.appendChild(document.createTextNode(text.slice(pos)));
       openPhrases(verse.words.length); // 本文に見つからない語だけの句が末尾に残った場合
+      requestAnimationFrame(tightenPhrases);
     }
 
     // ===== 句ごとの表示（単語のつながりを踏まえた解析と訳。用意できた書だけ） =====
@@ -3719,6 +3756,24 @@
           .catch(() => {});
       }
       return null;
+    }
+
+    // 一語だけの行ができた句は、文字を少し詰めて一行に収まるなら詰める（収まらなければ元のまま）
+    function tightenPhrases() {
+      const groups = [...document.querySelectorAll("#verseOriginalFull .ph-words")];
+      const rowsOf = p => {
+        const rows = [];
+        let last = null;
+        p.querySelectorAll(".ow-w").forEach(w => {
+          const t = w.getBoundingClientRect().top;
+          if (last === null || Math.abs(t - last) > 14) { rows.push(0); last = t; }
+          rows[rows.length - 1]++;
+        });
+        return rows;
+      };
+      const lone = groups.filter(p => { const r = rowsOf(p); return r.length > 1 && r.includes(1); });
+      lone.forEach(p => p.classList.add("is-tight"));
+      lone.filter(p => { const r = rowsOf(p); return r.length > 1 && r.includes(1); }).forEach(p => p.classList.remove("is-tight"));
     }
 
     // 句の枠（上に単語、その下に訳、さらに下に解析）を作り、単語を入れる場所を返す
@@ -3739,7 +3794,8 @@
       if (m) add(fn, "span", "ph-target", " → " + clean(Number(m[2]) - 1));
       // 枠（単語と「注」以外のところ）を押すと、その句を読み上げる（コプト語には読み上げがない）
       if (verse.words[0].lang !== "Coptic" && verse.words.slice(from - 1, to).some(w => w.surfaceTranslit)) {
-      const say = add(fn, "button", "ph-notebtn ph-say", "🔊");
+      const say = add(fn, "button", "ph-notebtn ph-say");
+      say.innerHTML = '<svg class="ld-ico" aria-hidden="true"><use href="#i-on"></use></svg>';
       say.type = "button";
       say.title = "この句を読み上げる";
       say.setAttribute("aria-label", "この句を読み上げる");
@@ -5283,6 +5339,7 @@
           note: customNote || ""
         });
         persistSavedState();
+        markSeen(wordObj.strong);
         showToast(`${wordObj.lemma} を単語帳に追加しました。単語帳は語ごとの覚え書き、私訳・研究メモは節ごとの記録です`);
       }
       if (!noRender) renderCurrentVerse();
@@ -5299,13 +5356,21 @@
         empty.className = "col-span-full bg-white rounded-xl border border-stone-200 p-8 text-center space-y-2";
         empty.innerHTML = `
           <div class="text-sm font-bold text-stone-700">まだ単語が保存されていません</div>
-          <p class="text-xs text-stone-500">「節リーダー・原語解析」または「原典辞書」から気になるヘブライ語・ギリシア語単語を保存すると、ここに一覧表示されます。</p>
+          <p class="text-xs text-stone-500">「本文」または「原典辞書」から気になるヘブライ語・ギリシア語単語を保存すると、ここに一覧表示されます。</p>
         `;
         container.appendChild(empty);
         return;
       }
 
-      savedWords.forEach((item, index) => {
+      // 復習する語（7日以上開いていない語）を先に並べる
+      const due = new Set(dueWords().map(w => w.strong));
+      if (due.size) {
+        const p = document.createElement("p");
+        p.className = "col-span-full text-sm text-stone-600";
+        p.textContent = `復習 ${due.size}語（${REVIEW_DAYS}日以上開いていない語）。語を押して開くと、復習したことになります。`;
+        container.appendChild(p);
+      }
+      savedWords.map((item, index) => [item, index]).sort((a, b) => due.has(b[0].strong) - due.has(a[0].strong)).forEach(([item, index]) => {
         const isHeb = item.lang === "Hebrew";
         const open = _savedOpen.has(item.strong);
         const card = document.createElement("div");
@@ -5323,7 +5388,7 @@
           </div>
           <div class="flex items-center justify-between gap-2 mt-1">
             <span class="text-sm font-bold text-stone-800">${escapeHtml(item.gloss)}</span>
-            <span class="text-[11px] text-stone-400 shrink-0">${item.note ? "📝 " : ""}<span class="ld-saved-arrow">${open ? "▲" : "▼"}</span></span>
+            <span class="text-[11px] text-stone-400 shrink-0">${due.has(item.strong) ? '<b class="ld-due">復習</b> ' : ""}${item.note ? "メモあり " : ""}<span class="ld-saved-arrow">${open ? "▲" : "▼"}</span></span>
           </div>`;
 
         // 詳細（辞書の内容・メモ・操作）
@@ -5365,8 +5430,8 @@
 
         const jumpBtn = document.createElement("button");
         jumpBtn.type = "button";
-        jumpBtn.className = "text-xs font-medium text-amber-700 hover:underline";
-        jumpBtn.textContent = "→ 節リーダーで表示";
+        jumpBtn.className = "ld-btn";
+        jumpBtn.textContent = "本文で見る";
         jumpBtn.addEventListener("click", () => {
           if (item.linkedVerseId) {
             currentVerseId = item.linkedVerseId;
@@ -5378,7 +5443,7 @@
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
-        delBtn.className = "text-xs text-red-600 hover:underline";
+        delBtn.className = "ld-btn is-danger";
         delBtn.textContent = "削除";
         delBtn.addEventListener("click", () => {
           savedWords.splice(index, 1);
@@ -5391,8 +5456,8 @@
 
         const speakSavedBtn = document.createElement("button");
         speakSavedBtn.type = "button";
-        speakSavedBtn.className = "text-xs font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded transition";
-        speakSavedBtn.textContent = "🔊 原語を発音";
+        speakSavedBtn.className = "ld-btn";
+        speakSavedBtn.innerHTML = '<svg class="ld-ico" aria-hidden="true"><use href="#i-on"></use></svg>発音';
         speakSavedBtn.addEventListener("click", () => {
           speakBiblicalText({
             originalText: item.lemma,
@@ -5411,6 +5476,7 @@
 
         head.addEventListener("click", () => {
           const nowOpen = detail.classList.toggle("hidden") === false;
+          if (nowOpen) { markSeen(item.strong); const d = head.querySelector(".ld-due"); if (d) d.remove(); }
           if (nowOpen) _savedOpen.add(item.strong); else _savedOpen.delete(item.strong);
           head.setAttribute("aria-expanded", String(nowOpen));
           head.querySelector(".ld-saved-arrow").textContent = nowOpen ? "▲" : "▼";
@@ -5985,7 +6051,7 @@
       LIT: { lit: true, hint: "「文法に基づく直訳」の文を探します。" },
       COM: { com: true, hint: "節ごとの注解の文を探します。注解があるのは、創世記〜申命記と新約の全書です。" },
       ALL: { text: true, gloss: true, defs: true, lit: true, com: true, alt: true, hint: "日本語訳・単語辞書の意味と説明文・直訳と別訳の注・注解を、まとめて探します。初めは読み込みに時間がかかります。" },
-      // 節リーダーの検索欄用
+      // 本文の画面の検索欄用
       READER: { text: true, gloss: true }
     };
 
@@ -6005,7 +6071,7 @@
       box.classList.toggle("hidden", !keys.length);
       list.textContent = "";
       if (!keys.length) return;
-      document.getElementById("jpDefsTitle").textContent = `📖 辞書の説明文に「${rawQuery}」がある語: ${keys.length.toLocaleString()}語（収録した辞書の全項目から。書の絞り込みは効きません）`;
+      document.getElementById("jpDefsTitle").textContent = `辞書の説明文に「${rawQuery}」がある語: ${keys.length.toLocaleString()}語（収録した辞書の全項目から。書の絞り込みは効きません）`;
       const terms = rawQuery.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
       const add = (from, to) => keys.slice(from, to).forEach(key => {
         const e = LD_BIBLE.lexicon[key];
@@ -7062,6 +7128,65 @@
       setFullNav(pos.code, pos.c, pos.v);
     }
 
+    // ===== 続きから（単語帳の復習・入門の進み具合・最近読んだ個所） =====
+    const RECENT_KEY = "ld_recent", SEEN_KEY = "ld_saved_seen", REVIEW_DAYS = 7;
+    const readStore = (k, none) => { try { return JSON.parse(localStorage.getItem(k)) || none; } catch (e) { return none; } };
+    const writeStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    let _resumeAt = null, _resumeGone = false, _recentTimer = null;
+    // 単語帳で最後に開いてから7日たった語（一度も開いていない語を含む）
+    function dueWords() {
+      const seen = readStore(SEEN_KEY, {}), limit = Date.now() - REVIEW_DAYS * 86400000;
+      return savedWords.filter(w => !(seen[w.strong] > limit));
+    }
+    function markSeen(strong) {
+      const seen = readStore(SEEN_KEY, {});
+      seen[strong] = Date.now();
+      writeStore(SEEN_KEY, seen);
+      ldResume();
+    }
+    // 別の節へ移ったら欄を消す。5秒以上開いていた節を「最近読んだ個所」に入れる（章ごとに1つ）
+    function ldResumeMove(id) {
+      if (_resumeAt === null) _resumeAt = id;
+      else if (_resumeAt !== id) _resumeGone = true;
+      ldResume();
+      clearTimeout(_recentTimer);
+      _recentTimer = setTimeout(() => {
+        if (currentVerseId !== id) return;
+        const p = parseFullId(id);
+        if (!p) return;
+        writeStore(RECENT_KEY, [[p.code, p.c, p.v], ...readStore(RECENT_KEY, []).filter(r => r[0] !== p.code || r[1] !== p.c)].slice(0, 6));
+      }, 5000);
+    }
+    window.ldResume = ldResume;
+    function ldResume() {
+      const box = document.getElementById("ldResume");
+      box.textContent = "";
+      const add = (text, label, go) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = text;
+        b.setAttribute("aria-label", label);
+        b.addEventListener("click", go);
+        box.appendChild(b);
+      };
+      if (!_resumeGone && _resumeAt) {
+        const due = dueWords().length, here = parseFullId(_resumeAt);
+        if (due) add(`復習 ${due}語`, `単語帳の復習 ${due}語`, () => switchTab("saved"));
+        const step = window.ldIntroProgress && window.ldIntroProgress();
+        if (step) add(`入門 ${step.n}/${step.all}`, `原典入門 ${step.all}項目のうち${step.n}項目を完了`, () => switchTab("intro"));
+        readStore(RECENT_KEY, []).filter(r => !here || r[0] !== here.code || r[1] !== here.c).slice(0, 2).forEach(r => {
+          const ref = { code: r[0], c: r[1], v: r[2] }, name = usageRefLabel(ref);
+          add(name, `最近読んだ個所 ${name}`, () => openFullVerse(ref.code, ref.c, ref.v));
+        });
+      }
+      if (box.firstChild) {
+        const head = document.createElement("span");
+        head.textContent = "続きから";
+        box.prepend(head);
+      }
+      box.classList.toggle("hidden", !box.firstChild);
+    }
+
     function saveFullPos(code, c, v) {
       try { localStorage.setItem(FULL_POS_KEY, JSON.stringify({ code, c, v })); } catch (e) {}
     }
@@ -7082,6 +7207,7 @@
           const idx = row[3].findIndex(w => (w[2].match(/[HGC]\d+[A-Za-z]?/g) || []).some(k => focusKeys.includes(k)));
           if (idx >= 0) currentWordIndex = idx;
         }
+        ldResumeMove(currentVerseId);
         renderCurrentVerse();
         saveFullPos(code, c, v);
       }).catch(() => {});
@@ -7542,7 +7668,7 @@
       window.LD_INTRO_DATA = { ALPHABET: ALPHABET, FREQ: FREQ };
 
       function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-      function ref(label, q) { return '<button type="button" class="chip-btn" data-goref="' + esc(q) + '">📖 ' + esc(label) + '</button>'; }
+      function ref(label, q) { return '<button type="button" class="chip-btn" data-goref="' + esc(q) + '">' + esc(label) + '</button>'; }
 
       function section(id, title, body, open) {
         return '<details id="' + id + '"' + (open ? " open" : "") + '><summary>' + title + '</summary><div class="intro-body">' + body + '</div></details>';
@@ -7558,9 +7684,9 @@
         }).join("");
         return '<p>ギリシア語のアルファベットは24文字です。英語のアルファベットの元になった文字なので、半分ほどは見覚えがあるはずです。文字を押すと名前を発音します。</p>' +
           '<div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 my-2">' + cells + '</div>' +
-          '<div class="tip">💡 まちがえやすい文字：<span class="gk">η</span>（エータ＝長いエー。英語の n ではない）、<span class="gk">ν</span>（ニュー＝n。英語の v ではない）、<span class="gk">ρ</span>（ロー＝r。英語の p ではない）、<span class="gk">χ</span>（キー。英語の x ではない）、<span class="gk">ω</span>（オメガ＝長いオー。英語の w ではない）</div>' +
+          '<div class="tip">まちがえやすい文字：<span class="gk">η</span>（エータ＝長いエー。英語の n ではない）、<span class="gk">ν</span>（ニュー＝n。英語の v ではない）、<span class="gk">ρ</span>（ロー＝r。英語の p ではない）、<span class="gk">χ</span>（キー。英語の x ではない）、<span class="gk">ω</span>（オメガ＝長いオー。英語の w ではない）</div>' +
           '<div class="tbl-wrap"><table><thead><tr><th>文字</th><th>名前</th><th>音訳</th><th>音</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-          '<p class="mt-3"><button type="button" class="chip-btn" data-gg-mode="alpha_name">🎮 学習ゲームで文字を練習する</button></p>';
+          '<p class="mt-3"><button type="button" class="chip-btn" data-gg-mode="alpha_name">学習ゲームで文字を練習する</button></p>';
       }
 
       // 文字当てクイズ（新約＝ギリシア語、旧約＝ヘブライ語で共用）
@@ -7594,8 +7720,8 @@
 
       function content() {
         var html = "";
-        html += '<div class="bg-white rounded-xl border border-amber-200 p-5 shadow-sm"><h2 class="text-lg font-bold text-stone-900">📘 新約聖書を原典（ギリシア語）で読むための入門</h2>' +
-          '<p class="text-sm text-stone-600 mt-1 leading-relaxed">新約聖書は紀元1世紀に、地中海世界の共通語だった<b>コイネー（共通）ギリシア語</b>で書かれました。ここでは、原典を読み始めるために最低限知っておきたいことを、順番にまとめています。各項目を開いて読み進め、例の聖句ボタンを押すと、その節を「節リーダー」で開いて実際の原文で確かめられます。</p>' +
+        html += '<div class="bg-white rounded-xl border border-amber-200 p-5 shadow-sm"><h2 class="text-lg font-bold text-stone-900">新約聖書を原典（ギリシア語）で読むための入門</h2>' +
+          '<p class="text-sm text-stone-600 mt-1 leading-relaxed">新約聖書は紀元1世紀に、地中海世界の共通語だった<b>コイネー（共通）ギリシア語</b>で書かれました。ここでは、原典を読み始めるために最低限知っておきたいことを、順番にまとめています。各項目を開いて読み進め、例の聖句ボタンを押すと、その節を「本文」で開いて実際の原文で確かめられます。</p>' +
           '<div class="flex flex-wrap gap-2 mt-3 text-xs"><a href="#intro-game" class="chip-btn">🎮 学習ゲーム</a><a href="#intro-a" class="chip-btn chip-soft">1 文字</a><a href="#intro-b" class="chip-btn chip-soft">2 記号</a><a href="#intro-c" class="chip-btn chip-soft">3 名詞と格</a><a href="#intro-d" class="chip-btn chip-soft">4 冠詞</a><a href="#intro-e" class="chip-btn chip-soft">5 動詞</a><a href="#intro-f" class="chip-btn chip-soft">6 読んでみる</a><a href="#intro-g" class="chip-btn chip-soft">7 よく出る単語</a><a href="#intro-h" class="chip-btn chip-soft">8 学び方</a></div></div>';
 
         html += section("intro-game", "🎮 学習ゲーム──遊びながら文字・単語・文法を覚える", '<div id="greekGameRoot"></div>', false);
@@ -7616,7 +7742,7 @@
           '<p><b>アクセント</b>：<span class="gk">ά</span>（鋭）、<span class="gk">ὰ</span>（重）、<span class="gk">ᾶ</span>（曲）の3種類。読むときは「その音節を強く読む」と考えれば十分です。まれに意味を区別します（<span class="gk">τίς</span>「だれが？」／<span class="gk">τις</span>「ある人」）。</p>' +
           '<p><b>下書きのイオタ</b>：<span class="gk">ᾳ ῃ ῳ</span> の下の小さな点は、もともと ι があった名残りで、発音しません（<span class="gk">ἐν ἀρχῇ</span> エン・アルケー）。このアプリでは、音訳にもカナにも入れません（en archē）。</p>' +
           '<p><b>句読点</b>：<span class="gk">,</span> と <span class="gk">.</span> は日本語の読点・句点と同じ。<span class="gk">·</span>（上の点）はセミコロンやコロン、<span class="gk">;</span> は<b>疑問符（？）</b>です。</p>' +
-          '<div class="tip">💡 このアプリでは、単語を押すと音訳（例 logos）とカナ読み（ロゴス）が表示され、発音も聞けます。最初はカナを頼りに、声に出して読む練習をしましょう。</div>');
+          '<div class="tip">このアプリでは、単語を押すと音訳（例 logos）とカナ読み（ロゴス）が表示され、発音も聞けます。最初はカナを頼りに、声に出して読む練習をしましょう。</div>');
 
         html += section("intro-c", "3．名詞と「格」──語尾が役割を示す",
           '<p>ギリシア語では、名詞の<b>語尾</b>が変わることで、文の中での役割（だれが・だれの・だれに・だれを）を表します。これを<b>格</b>といいます。日本語の「が・の・に・を」という助詞が、語の後ろにくっついているイメージです。</p>' +
@@ -7628,7 +7754,7 @@
           '<tr><td>呼格</td><td>呼びかけ</td><td>～よ</td><td class="gk">λόγε</td><td class="gk">λόγοι</td></tr></tbody></table></div>' +
           '<p>名詞には<b>性</b>（男性・女性・中性）と<b>数</b>（単数・複数）もあります。性は文法上の区別で、実際の男女とは関係ないことも多いです（<span class="gk">ἀγάπη</span> 愛＝女性、<span class="gk">πνεῦμα</span> 霊＝中性）。</p>' +
           '<p>語尾の形は大きく3つのグループ（変化型）に分かれます：<b>第1変化</b>（多くは女性、-η／-α：<span class="gk">ἀγάπη, ἡμέρα</span>）、<b>第2変化</b>（多くは男性 -ος、中性 -ον：<span class="gk">λόγος, ἔργον</span>）、<b>第3変化</b>（いろいろな形：<span class="gk">σάρξ, πνεῦμα, πατήρ</span>）。</p>' +
-          '<div class="tip">💡 語順が自由なのは、語尾で役割がわかるからです。<span class="gk">θεὸς ἀγάπη ἐστίν</span>（神は愛である、1ヨハネ4:8）。読むときは、まず<b>主格（主語）と動詞</b>を探すのがコツです。</div>' +
+          '<div class="tip">語順が自由なのは、語尾で役割がわかるからです。<span class="gk">θεὸς ἀγάπη ἐστίν</span>（神は愛である、1ヨハネ4:8）。読むときは、まず<b>主格（主語）と動詞</b>を探すのがコツです。</div>' +
           '<p>' + ref("1ヨハネ 4:8 を開く", "1ヨハネ4:8") + '</p>');
 
         html += section("intro-d", "4．冠詞 ὁ, ἡ, τό（「その」）",
@@ -7638,7 +7764,7 @@
           '<tr><th>属格</th><td class="gk">τοῦ</td><td class="gk">τῆς</td><td class="gk">τοῦ</td><td class="gk">τῶν</td><td class="gk">τῶν</td><td class="gk">τῶν</td></tr>' +
           '<tr><th>与格</th><td class="gk">τῷ</td><td class="gk">τῇ</td><td class="gk">τῷ</td><td class="gk">τοῖς</td><td class="gk">ταῖς</td><td class="gk">τοῖς</td></tr>' +
           '<tr><th>対格</th><td class="gk">τόν</td><td class="gk">τήν</td><td class="gk">τό</td><td class="gk">τούς</td><td class="gk">τάς</td><td class="gk">τά</td></tr></tbody></table></div>' +
-          '<div class="tip">💡 冠詞は名詞の「名札」です。名詞の語尾がわかりにくいときも、前の冠詞を見れば性・数・格の見当がつきます。この表を覚えるのが、文法の第一歩としていちばん役に立ちます。</div>');
+          '<div class="tip">冠詞は名詞の「名札」です。名詞の語尾がわかりにくいときも、前の冠詞を見れば性・数・格の見当がつきます。この表を覚えるのが、文法の第一歩としていちばん役に立ちます。</div>');
 
         html += section("intro-e", "5．動詞──人称・時制・態・法",
           '<p>動詞は語尾で「だれが」（<b>人称と数</b>）を表すので、主語が書かれないことがよくあります。<span class="gk">λέγω</span> だけで「わたしは言う」です。</p>' +
@@ -7650,7 +7776,7 @@
           '<ul class="list-disc pl-6"><li><b>現在</b>：今していること、くり返し・継続（～している）</li><li><b>未完了</b>：過去に続いていたこと（～していた）</li><li><b>未来</b>：これから（～するだろう）</li><li><b>アオリスト</b>：動作を一つのまとまりとして見る、ふつうの過去（～した）。新約で最もよく使われる過去の形です</li><li><b>完了</b>：過去の出来事の結果が今も続いている（～してしまっている）。<span class="gk">γέγραπται</span>「（今も有効に）書かれている」</li><li><b>過去完了</b>：過去のある時点までに完了していた</li></ul>' +
           '<p><b>態</b>：<b>能動態</b>（～する）、<b>受動態</b>（～される）、<b>中動態</b>（自分のために・自分に対して～する）。中動態の形で能動の意味になる動詞（<b>異態動詞</b>）もあります（<span class="gk">ἔρχομαι</span> 来る）。</p>' +
           '<p><b>法</b>：<b>直説法</b>（事実を述べる）、<b>接続法</b>（～しよう、～するために、もし～なら）、<b>命令法</b>（～せよ）、<b>希求法</b>（願い。まれ）。さらに動詞から作る<b>不定詞</b>（～すること）と<b>分詞</b>（～している人、～しながら）があります。分詞は新約で非常に多く使われます。</p>' +
-          '<div class="tip">💡 節リーダーで動詞を押すと、「品詞・文法パース」に時制・態・法・人称・数が表示され、「🔰 やさしい文法解説」でその意味が説明されます。最初は表を暗記するより、実際の節で「これはアオリストだから『～した』」と確かめていくのがおすすめです。</div>' +
+          '<div class="tip">本文で動詞を押すと、「品詞・文法パース」に時制・態・法・人称・数が表示され、「やさしい文法解説」でその意味が説明されます。最初は表を暗記するより、実際の節で「これはアオリストだから『～した』」と確かめていくのがおすすめです。</div>' +
           '<p>' + ref("ヨハネ 3:16 を開く", "ヨハネ3:16") + ' <span class="text-xs text-stone-500"><span class="gk">ἠγάπησεν</span>（愛された＝アオリスト）、<span class="gk">ἔδωκεν</span>（与えた）、<span class="gk">πιστεύων</span>（信じる者＝分詞）を探してみましょう。</span></p>');
 
         html += section("intro-f", "6．実際に読んでみる──ヨハネ1:1",
@@ -7663,7 +7789,7 @@
           '<tr><td class="gk">καί</td><td>カイ</td><td>そして</td><td>接続詞</td></tr>' +
           '<tr><td class="gk">πρὸς τὸν θεόν</td><td>プロス・トン・テオン</td><td>神と共に</td><td><span class="gk">πρός</span>＋対格。「神に向かって（向き合って）」というニュアンス</td></tr>' +
           '<tr><td class="gk">θεὸς ἦν ὁ λόγος</td><td>テオス・エーン・ホ・ロゴス</td><td>ことばは神であった</td><td>冠詞のある <span class="gk">ὁ λόγος</span> が主語、冠詞のない <span class="gk">θεός</span> が述語（ことばの本質が神であることを表す）</td></tr></tbody></table></div>' +
-          '<div class="tip">💡 読み方の手順：①文字を声に出して読む ②冠詞と語尾から主格（主語）を見つける ③動詞の人称・時制を確かめる ④前置詞と、それに続く格を見る ⑤日本語訳と比べる。</div>' +
+          '<div class="tip">読み方の手順：①文字を声に出して読む ②冠詞と語尾から主格（主語）を見つける ③動詞の人称・時制を確かめる ④前置詞と、それに続く格を見る ⑤日本語訳と比べる。</div>' +
           '<p>' + ref("ヨハネ 1:1 を開く", "ヨハネ1:1") + ' ' + ref("マルコ 1:1 を開く", "マルコ1:1") + '</p>');
 
         var freqRows = FREQ.map(function (f, i) {
@@ -7675,10 +7801,10 @@
           '<p class="text-xs text-stone-500">※ 回数は新約聖書全体でのおよその数です。</p>');
 
         html += section("intro-h", "8．このアプリでの学び方とおすすめの順序",
-          '<ol class="list-decimal pl-6 space-y-1"><li><b>文字と発音</b>：まず1の表とクイズで24文字に慣れます（1〜2週間、毎日数分）。</li><li><b>短い節を声に出して読む</b>：節リーダーの「🔊 節全体を朗読」「▶ 1語ずつ順番に再生」でまねて読みます。</li><li><b>単語を押して調べる</b>：意味・原形・文法パース・やさしい文法解説が出ます。気になった語は「＋ 単語帳に保存」。</li><li><b>冠詞の表を覚える</b>：4の表を覚えると、格がぐっと見えるようになります。</li><li><b>よく出る単語</b>：7の30語から始めて、少しずつ増やします。</li><li><b>やさしい書から読む</b>：文がやさしいヨハネの福音書・ヨハネの手紙、マルコの福音書がおすすめです。</li></ol>' +
+          '<ol class="list-decimal pl-6 space-y-1"><li><b>文字と発音</b>：まず1の表とクイズで24文字に慣れます（1〜2週間、毎日数分）。</li><li><b>短い節を声に出して読む</b>：本文の画面の「節全体を朗読」「1語ずつ順番に再生」でまねて読みます。</li><li><b>単語を押して調べる</b>：意味・原形・文法パース・やさしい文法解説が出ます。気になった語は「＋ 単語帳に保存」。</li><li><b>冠詞の表を覚える</b>：4の表を覚えると、格がぐっと見えるようになります。</li><li><b>よく出る単語</b>：7の30語から始めて、少しずつ増やします。</li><li><b>やさしい書から読む</b>：文がやさしいヨハネの福音書・ヨハネの手紙、マルコの福音書がおすすめです。</li></ol>' +
           '<p class="mt-2">はじめに読むのにおすすめの箇所：</p><div class="flex flex-wrap gap-2">' +
           ref("ヨハネ 1:1", "ヨハネ1:1") + ref("ヨハネ 3:16", "ヨハネ3:16") + ref("ヨハネ 14:6", "ヨハネ14:6") + ref("1ヨハネ 1:5", "1ヨハネ1:5") + ref("1ヨハネ 4:8", "1ヨハネ4:8") + ref("マルコ 1:1", "マルコ1:1") + ref("マタイ 5:3", "マタイ5:3") + ref("ローマ 8:28", "ローマ8:28") +
-          '</div><div class="tip mt-3">💡 文法用語にこだわりすぎず、「たくさん読む・聞く・声に出す」ことが上達の近道です。分からないところは、このアプリの文法解説と口語訳に助けてもらいながら、少しずつ進みましょう。</div>');
+          '</div><div class="tip mt-3">文法用語にこだわりすぎず、「たくさん読む・聞く・声に出す」ことが上達の近道です。分からないところは、このアプリの文法解説と口語訳に助けてもらいながら、少しずつ進みましょう。</div>');
         return html;
       }
 
@@ -7738,10 +7864,10 @@
         }).join("");
         return '<p>ヘブライ語のアルファベットは<b>22文字で、すべて子音</b>です。<b>右から左へ</b>書きます。大文字・小文字の区別はありませんが、5つの文字（<span class="hb">כ מ נ פ צ</span>）は語の最後に来ると形が変わります（語末形 <span class="hb">ך ם ן ף ץ</span>）。文字を押すと名前を発音します。</p>' +
           '<div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 my-2" dir="rtl">' + cells + '</div>' +
-          '<div class="tip">💡 形の似た文字に注意：<span class="hb">ב／כ</span>（ベート／カフ）、<span class="hb">ד／ר</span>（ダレト／レーシュ）、<span class="hb">ה／ח／ת</span>（ヘー／ヘート／タヴ）、<span class="hb">ו／ז／ן</span>（ヴァヴ／ザイン／語末ヌン）、<span class="hb">ס／ם</span>（サメフ／語末メム）、<span class="hb">ע／צ</span>（アイン／ツァディ）。角の丸み・すき間・線の長さを見比べましょう。</div>' +
-          '<div class="tip">💡 <b>ベガドケファト</b>：<span class="hb">ב ג ד כ פ ת</span> の6文字は、中に点（ダゲシュ）があると「硬い音」（b, g, d, k, p, t）、ないと「柔らかい音」（v, gh, dh, kh, f, th）になります。現代の読み方では <span class="hb">ב כ פ</span> の3つだけ区別すれば十分です。</div>' +
+          '<div class="tip">形の似た文字に注意：<span class="hb">ב／כ</span>（ベート／カフ）、<span class="hb">ד／ר</span>（ダレト／レーシュ）、<span class="hb">ה／ח／ת</span>（ヘー／ヘート／タヴ）、<span class="hb">ו／ז／ן</span>（ヴァヴ／ザイン／語末ヌン）、<span class="hb">ס／ם</span>（サメフ／語末メム）、<span class="hb">ע／צ</span>（アイン／ツァディ）。角の丸み・すき間・線の長さを見比べましょう。</div>' +
+          '<div class="tip"><b>ベガドケファト</b>：<span class="hb">ב ג ד כ פ ת</span> の6文字は、中に点（ダゲシュ）があると「硬い音」（b, g, d, k, p, t）、ないと「柔らかい音」（v, gh, dh, kh, f, th）になります。現代の読み方では <span class="hb">ב כ פ</span> の3つだけ区別すれば十分です。</div>' +
           '<div class="tbl-wrap"><table><thead><tr><th>文字</th><th>名前</th><th>音訳</th><th>音</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-          '<p class="font-semibold mt-3">🎯 文字当てクイズ</p><div id="introQuizOT"></div>';
+          '<p class="font-semibold mt-3">文字当てクイズ</p><div id="introQuizOT"></div>';
       }
 
       function hbVowelRow(mark, name, snd, ex) {
@@ -7750,8 +7876,8 @@
 
       function otContent() {
         var html = "";
-        html += '<div class="bg-white rounded-xl border border-amber-200 p-5 shadow-sm"><h2 class="text-lg font-bold text-stone-900">📗 旧約聖書を原典（ヘブライ語）で読むための入門</h2>' +
-          '<p class="text-sm text-stone-600 mt-1 leading-relaxed">旧約聖書は、おもに<b>古代ヘブライ語</b>で書かれています（ダニエル書2:4〜7:28、エズラ記4:8〜6:18・7:12〜26、エレミヤ書10:11などの一部は<b>アラム語</b>）。もとは子音の文字だけで書かれ、6〜10世紀ごろにユダヤ人の学者（マソラ学者）が、伝承された読み方を<b>母音記号</b>として書き加えました。ここでは、原典を読み始めるために最低限知っておきたいことを順番にまとめています。例の聖句ボタンを押すと、その節を「節リーダー」で開けます。</p>' +
+        html += '<div class="bg-white rounded-xl border border-amber-200 p-5 shadow-sm"><h2 class="text-lg font-bold text-stone-900">旧約聖書を原典（ヘブライ語）で読むための入門</h2>' +
+          '<p class="text-sm text-stone-600 mt-1 leading-relaxed">旧約聖書は、おもに<b>古代ヘブライ語</b>で書かれています（ダニエル書2:4〜7:28、エズラ記4:8〜6:18・7:12〜26、エレミヤ書10:11などの一部は<b>アラム語</b>）。もとは子音の文字だけで書かれ、6〜10世紀ごろにユダヤ人の学者（マソラ学者）が、伝承された読み方を<b>母音記号</b>として書き加えました。ここでは、原典を読み始めるために最低限知っておきたいことを順番にまとめています。例の聖句ボタンを押すと、その節を「本文」で開けます。</p>' +
           '<div class="flex flex-wrap gap-2 mt-3 text-xs"><a href="#intro-oa" class="chip-btn chip-soft">1 文字</a><a href="#intro-ob" class="chip-btn chip-soft">2 母音記号</a><a href="#intro-oc" class="chip-btn chip-soft">3 語根</a><a href="#intro-od" class="chip-btn chip-soft">4 接頭辞・接尾辞</a><a href="#intro-oe" class="chip-btn chip-soft">5 名詞</a><a href="#intro-of" class="chip-btn chip-soft">6 動詞</a><a href="#intro-og" class="chip-btn chip-soft">7 読んでみる</a><a href="#intro-oh" class="chip-btn chip-soft">8 よく出る単語</a><a href="#intro-oi" class="chip-btn chip-soft">9 学び方</a></div></div>';
 
         html += section("intro-oa", "1．アルファベット（22文字・右から左）", hbAlphabetHtml(), false);
@@ -7772,7 +7898,7 @@
           '<p><b>ダゲシュ</b>：文字の中の点。ベガドケファトの音を硬くするほか、子音を<b>重ねる</b>しるしにもなります（<span class="hb">הַשָּׁמַיִם</span> ハッシャーマイム「その天」）。</p>' +
           '<p><b>マッケフ</b>：<span class="hb">־</span>（上のほうの横線）は、2つの語を1つにつなぐハイフンです（<span class="hb">כָּל־הָאָרֶץ</span> コル・ハーアーレツ「全地」）。</p>' +
           '<p><b>アクセント記号（テアミーム）</b>：朗読の調子と、文の区切りを示す小さな記号がたくさん付いています。まずは2つだけ覚えましょう。<span class="hb">׃</span>（ソフ・パスーク）＝<b>節の終わり</b>、<span class="hb">֑</span>（アトナフ。語の下の小さな「へ」の字）＝<b>節の真ん中の大きな区切り</b>。</p>' +
-          '<div class="tip">💡 <span class="hb">יְהוָה</span>（神の御名、YHWH）は、ユダヤ教の伝統では口に出さず「<b>アドナイ</b>（主）」と読みかえます。口語訳でも「主」と訳されています。このアプリの発音も「アドナイ」で読みます。</div>');
+          '<div class="tip"><span class="hb">יְהוָה</span>（神の御名、YHWH）は、ユダヤ教の伝統では口に出さず「<b>アドナイ</b>（主）」と読みかえます。口語訳でも「主」と訳されています。このアプリの発音も「アドナイ」で読みます。</div>');
 
         html += section("intro-oc", "3．三つの子音の「語根」──ヘブライ語のしくみの中心",
           '<p>ヘブライ語の単語のほとんどは、<b>3つの子音の語根</b>から作られます。語根が基本の意味を持ち、母音の付け方や、前後に付く文字によって、さまざまな単語になります。</p>' +
@@ -7781,7 +7907,7 @@
           '<tr><td class="hb">ד־ב־ר</td><td>語る</td><td><span class="hb">דִּבֶּר</span> ディッベル（彼は語った）、<span class="hb">דָּבָר</span> ダーヴァール（言葉・事柄）</td></tr>' +
           '<tr><td class="hb">ק־ד־שׁ</td><td>聖である</td><td><span class="hb">קָדוֹשׁ</span> カードーシュ（聖なる）、<span class="hb">קֹדֶשׁ</span> コーデシュ（聖さ・聖所）</td></tr>' +
           '<tr><td class="hb">שׁ־ל־ם</td><td>完全である</td><td><span class="hb">שָׁלוֹם</span> シャーローム（平和・平安）、<span class="hb">שִׁלֵּם</span> シッレーム（償った）</td></tr></tbody></table></div>' +
-          '<div class="tip">💡 知らない単語に出会ったら、まず<b>3つの子音（語根）</b>を探しましょう。節リーダーで単語を押すと、原形（辞書の見出し語）と意味が表示されるので、語根の見当をつける練習になります。</div>');
+          '<div class="tip">知らない単語に出会ったら、まず<b>3つの子音（語根）</b>を探しましょう。本文で単語を押すと、原形（辞書の見出し語）と意味が表示されるので、語根の見当をつける練習になります。</div>');
 
         html += section("intro-od", "4．前と後ろに付く文字（接頭辞・接尾辞）",
           '<p>ヘブライ語では、「そして」「その」「～の中で」などの短い語が、<b>単語の頭に直接くっつきます</b>。最初に覚えておくと、辞書で引くべき形がすぐ分かるようになります。</p>' +
@@ -7807,7 +7933,7 @@
           '<p><b>冠詞</b>は定冠詞 <span class="hb">הַ</span>（その）だけで、不定冠詞（ある～）はありません。</p>' +
           '<p><b>連語形（構成形）</b>：「AのB」は、Bを前に置き、Bを短い形（連語形）にして A を後ろに続けます。日本語と語順が逆です。</p>' +
           '<ul class="list-disc pl-6"><li><span class="hb">דְּבַר יְהוָה</span> デヴァル・アドナイ「主の言葉」（<span class="hb">דָּבָר</span> → 連語形 <span class="hb">דְּבַר</span>）</li><li><span class="hb">בְּנֵי יִשְׂרָאֵל</span> ベネー・イスラーエール「イスラエルの子ら」（<span class="hb">בָּנִים</span> → <span class="hb">בְּנֵי</span>）</li><li><span class="hb">בֵּית לֶחֶם</span> ベート・レヘム「パンの家」＝ベツレヘム</li></ul>' +
-          '<div class="tip">💡 形容詞は名詞の<b>後ろ</b>に置き、名詞に冠詞があれば形容詞にも付けます：<span class="hb">הָאִישׁ הַטּוֹב</span> ハーイーシュ・ハットーヴ「その良い人」。</div>');
+          '<div class="tip">形容詞は名詞の<b>後ろ</b>に置き、名詞に冠詞があれば形容詞にも付けます：<span class="hb">הָאִישׁ הַטּוֹב</span> ハーイーシュ・ハットーヴ「その良い人」。</div>');
 
         html += section("intro-of", "6．動詞──完了形・未完了形と7つの語幹",
           '<p>動詞は<b>3つの子音の語根</b>に、母音と接頭辞・接尾辞を付けて活用します。辞書の見出しは、ふつう「<b>彼は～した</b>」（基本語幹・完了形・3人称男性単数）の形です（<span class="hb">שָׁמַר</span> シャーマル「彼は守った」）。</p>' +
@@ -7829,7 +7955,7 @@
           '<tr><td>ヒフイル</td><td>～させる（使役）</td><td><span class="hb">הִמְלִיךְ</span> 王にした（<span class="hb">מָלַךְ</span> 治めた から）</td></tr>' +
           '<tr><td>ホフアル</td><td>ヒフイルの受け身</td><td><span class="hb">הָמְלַךְ</span> 王にされた</td></tr>' +
           '<tr><td>ヒトパエル</td><td>自分を～する・互いに～する</td><td><span class="hb">הִתְפַּלֵּל</span> 祈った（自らをとりなす）</td></tr></tbody></table></div>' +
-          '<div class="tip">💡 節リーダーで動詞を押すと、「品詞・文法パース」に語幹・完了／未完了・人称・性・数が表示され、「🔰 やさしい文法解説」で意味が説明されます。物語では、まず <span class="hb">וַיִּ…</span>（そして～した）を見つけるのが読むコツです。</div>');
+          '<div class="tip">本文で動詞を押すと、「品詞・文法パース」に語幹・完了／未完了・人称・性・数が表示され、「やさしい文法解説」で意味が説明されます。物語では、まず <span class="hb">וַיִּ…</span>（そして～した）を見つけるのが読むコツです。</div>');
 
         html += section("intro-og", "7．実際に読んでみる──創世記1:1",
           '<p class="hb" style="font-size:1.6em;line-height:1.9;text-align:right">בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ׃</p>' +
@@ -7842,7 +7968,7 @@
           '<tr><td class="hb">הַשָּׁמַיִם</td><td>ハッシャーマイム</td><td>天</td><td>冠詞 <span class="hb">הַ</span> ＋ <span class="hb">שָׁמַיִם</span>（双数の形）。ダゲシュで <span class="hb">שׁ</span> が重なる</td></tr>' +
           '<tr><td class="hb">וְאֵת</td><td>ヴェエト</td><td>と（～を）</td><td>接続詞 <span class="hb">וְ</span> ＋ <span class="hb">אֵת</span></td></tr>' +
           '<tr><td class="hb">הָאָרֶץ</td><td>ハーアーレツ</td><td>地</td><td>冠詞 <span class="hb">הָ</span> ＋ <span class="hb">אֶרֶץ</span>。<span class="hb">׃</span> は節の終わり</td></tr></tbody></table></div>' +
-          '<div class="tip">💡 ヘブライ語の文は、ふつう<b>「動詞 → 主語 → 目的語」</b>の順です（<span class="hb">בָּרָא אֱלֹהִים</span>「創造した・神が」）。読み方の手順：①接頭辞（<span class="hb">ו ה ב ל כ מ</span>）を外す ②3つの子音（語根）を探す ③動詞の形（完了・未完了・<span class="hb">וַיִּ</span>）を見る ④日本語訳と比べる。</div>' +
+          '<div class="tip">ヘブライ語の文は、ふつう<b>「動詞 → 主語 → 目的語」</b>の順です（<span class="hb">בָּרָא אֱלֹהִים</span>「創造した・神が」）。読み方の手順：①接頭辞（<span class="hb">ו ה ב ל כ מ</span>）を外す ②3つの子音（語根）を探す ③動詞の形（完了・未完了・<span class="hb">וַיִּ</span>）を見る ④日本語訳と比べる。</div>' +
           '<p>' + ref("創世記 1:1 を開く", "創世記1:1") + ' ' + ref("創世記 1:3 を開く", "創世記1:3") + ' ' + ref("申命記 6:4 を開く", "申命記6:4") + '</p>' +
           '<p class="text-sm">申命記6:4（シェマ）：<span class="hb" style="font-size:1.25em">שְׁמַע יִשְׂרָאֵל יְהוָה אֱלֹהֵינוּ יְהוָה אֶחָד׃</span><br>シェマ・イスラエル、アドナイ・エロヘーヌー、アドナイ・エハード「聞け、イスラエルよ。主はわれわれの神、主はただひとりである」。<span class="hb">שְׁמַע</span> は命令形、<span class="hb">אֱלֹהֵינוּ</span> は <span class="hb">אֱלֹהִים</span>（神）に接尾辞 <span class="hb">ֵנוּ</span>（わたしたちの）が付いた形です。</p>');
 
@@ -7858,7 +7984,7 @@
           '<ol class="list-decimal pl-6 space-y-1"><li><b>文字</b>：1の表とクイズで22文字に慣れます。似た文字の見分けが最初の山です。</li><li><b>母音記号</b>：2の表を見ながら、短い語を声に出して読みます。単語を押すとカナ読みと発音が出ます。</li><li><b>接頭辞を外す練習</b>：4の <span class="hb">ו ה ב ל כ מ</span> を覚えると、単語の切れ目と原形が見えてきます。</li><li><b>語根を探す</b>：単語を押して、原形（辞書の見出し語）と意味を確かめ、3つの子音を意識します。</li><li><b>動詞の形</b>：物語の <span class="hb">וַיִּ…</span>（そして～した）から慣れていきます。</li><li><b>やさしい書から読む</b>：文の短い物語（創世記・ルツ記・ヨナ書）や、なじみのある詩編がおすすめです。</li></ol>' +
           '<p class="mt-2">はじめに読むのにおすすめの箇所：</p><div class="flex flex-wrap gap-2">' +
           ref("創世記 1:1", "創世記1:1") + ref("創世記 12:1", "創世記12:1") + ref("出エジプト記 3:14", "出エジプト記3:14") + ref("申命記 6:4", "申命記6:4") + ref("ルツ記 1:16", "ルツ記1:16") + ref("詩編 23:1", "詩編23:1") + ref("詩編 119:105", "詩編119:105") + ref("イザヤ書 40:8", "イザヤ書40:8") + ref("ミカ書 6:8", "ミカ書6:8") +
-          '</div><div class="tip mt-3">💡 ヘブライ語は、文字と右から左への向きに慣れるまでが大変ですが、慣れると単語のしくみ（語根）がとても規則的で、覚えやすい言語です。毎日少しずつ、声に出して読みましょう。</div>');
+          '</div><div class="tip mt-3">ヘブライ語は、文字と右から左への向きに慣れるまでが大変ですが、慣れると単語のしくみ（語根）がとても規則的で、覚えやすい言語です。毎日少しずつ、声に出して読みましょう。</div>');
         return html;
       }
 
@@ -7870,11 +7996,19 @@
         oa: "創世記1:1", ob: "詩編23:1", oc: "創世記1:3", od: "創世記1:1", oe: "詩編23:1", of: "創世記12:1", og: "創世記1:1", oh: "申命記6:4", oi: "イザヤ書40:8" };
       var DONE_KEY = "ld_intro_done";
       function loadDone() { try { return JSON.parse(localStorage.getItem(DONE_KEY) || "{}") || {}; } catch (e) { return {}; } }
+      // 「続きから」の欄に出す進み具合。始めた人にだけ出す
+      window.ldIntroProgress = function () {
+        var d = loadDone(), keys = Object.keys(INTRO_READ).filter(function (k) { return introLang === "ot" ? k.length > 1 : k.length === 1; });
+        var n = keys.filter(function (k) { return d[k]; }).length;
+        return n && n < keys.length ? { n: n, all: keys.length } : null;
+      };
+      setTimeout(function () { if (window.ldResume) window.ldResume(); }, 0);
       function toggleDone(k) {
         var d = loadDone();
         if (d[k]) delete d[k]; else d[k] = 1;
         try { localStorage.setItem(DONE_KEY, JSON.stringify(d)); } catch (e) {}
         drawSteps();
+        if (window.ldResume) window.ldResume();
       }
       function introItems() {
         return Array.prototype.filter.call(document.querySelectorAll("#introBody > details"), function (d) { return d.id !== "intro-game"; });
@@ -8127,7 +8261,7 @@
         var label = ja ? ja.split(/[・（(]/)[0] : p[2];
         var note = noteJa(p[3]);
         box.innerHTML = '<div class="ld-place">' +
-          '<div class="ld-place-head"><span>📍 地名</span><b>' + esc(ja || p[2]) + '</b><span>' + esc(p[2]) + '</span>' +
+          '<div class="ld-place-head"><span>地名</span><b>' + esc(ja || p[2]) + '</b><span>' + esc(p[2]) + '</span>' +
           '<span style="color:#64748b">現在の位置 ' + p[0].toFixed(3) + ', ' + p[1].toFixed(3) + '</span></div>' +
           (note ? '<div class="ld-place-note">※ ' + esc(note) + '</div>' : '') +
           '<div class="ld-place-map"></div>' +
@@ -8157,12 +8291,12 @@
             var key = findPlace(places, strong);
             if (!key || !document.body.contains(cardTop)) return;
             var btn = document.createElement("button");
-            btn.type = "button"; btn.className = "ld-place-btn"; btn.textContent = "📍 地図で見る";
+            btn.type = "button"; btn.className = "ld-place-btn"; btn.textContent = "地図で見る";
             var box = document.createElement("div");
             box.className = "hidden mt-2";
             btn.addEventListener("click", function () {
               var open = box.classList.toggle("hidden") === false;
-              btn.textContent = open ? "📍 地図を閉じる" : "📍 地図で見る";
+              btn.textContent = open ? "地図を閉じる" : "地図で見る";
               if (open && !box.firstChild) render(box, key, places[key]);
               else if (open && box._ldMap) setTimeout(function () { box._ldMap.invalidateSize(); }, 30);
             });
@@ -8498,7 +8632,7 @@
           });
           h += '</div></div>';
         });
-        h += '<p class="text-xs text-stone-500 mt-3">💡 10問で1ラウンド。正解するとXP、続けて正解するとコンボボーナス。まちがえた問題は、あとで出やすくなります。パソコンでは数字キー 1〜4 でも答えられます。</p>';
+        h += '<p class="text-xs text-stone-500 mt-3">10問で1ラウンド。正解するとXP、続けて正解するとコンボボーナス。まちがえた問題は、あとで出やすくなります。パソコンでは数字キー 1〜4 でも答えられます。</p>';
         root.innerHTML = '<div class="gg">' + h + '</div>';
       }
 
@@ -8772,7 +8906,7 @@
       }
       function syncedStatus() {
         lastSyncAt = new Date();
-        setStatus("☁️ 同期済み・" + savedWords.length + "語");
+        setStatus("同期済み・" + savedWords.length + "語");
         updateInfo();
       }
       var auth = null, db = null, user = null, unsub = null, pushTimer = null, ready = false, lastRemote = null, pendingRender = false;
@@ -8898,22 +9032,22 @@
       function writeRemote(merged) {
         var now = Date.now();
         writeLog = writeLog.filter(function (x) { return now - x < 60000; });
-        if (now < pausedUntil) { setStatus("☁️ 同期を一時停止中です（書き込みが多すぎたため）。数分後にもう一度「今すぐ同期」を押してください"); return Promise.resolve(); }
+        if (now < pausedUntil) { setStatus("同期を一時停止中です（書き込みが多すぎたため）。数分後にもう一度「今すぐ同期」を押してください"); return Promise.resolve(); }
         if (writeLog.length >= 12) {
           pausedUntil = now + 5 * 60000;
-          setStatus("☁️ 同期を一時停止しました（1分間の書き込みが多すぎたため）。5分後に「今すぐ同期」を押してください");
+          setStatus("同期を一時停止しました（1分間の書き込みが多すぎたため）。5分後に「今すぐ同期」を押してください");
           return Promise.resolve();
         }
         writeLog.push(now);
         var data;
         try {
           data = { items: cloudItems(merged.items), t: merged.t, del: merged.del, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
-        } catch (e) { setStatus("☁️ 送る準備に失敗しました: " + errText(e)); return Promise.resolve(); }
+        } catch (e) { setStatus("送る準備に失敗しました: " + errText(e)); return Promise.resolve(); }
         var p;
-        try { p = docRef().set(data); } catch (e) { setStatus("☁️ クラウドへの保存に失敗しました: " + errText(e)); return Promise.resolve(); }
+        try { p = docRef().set(data); } catch (e) { setStatus("クラウドへの保存に失敗しました: " + errText(e)); return Promise.resolve(); }
         return withTimeout(p, 20000, "クラウドへの保存").then(function () {
           syncedStatus();
-        }).catch(function (e) { setStatus("☁️ クラウドへの保存に失敗しました: " + errText(e)); });
+        }).catch(function (e) { setStatus("クラウドへの保存に失敗しました: " + errText(e)); });
       }
 
       function syncWith(remote, forceWrite) {
@@ -8970,7 +9104,7 @@
           if (got && storeNotes(id, local)) changed = true;
           Object.keys(out).forEach(function (code) {
             notesCol().doc(kind.prefix + code).set({ v: out[code] }, { merge: true })
-              .catch(function (e) { setStatus("☁️ " + kind.label + "の保存に失敗しました: " + errText(e)); });
+              .catch(function (e) { setStatus("" + kind.label + "の保存に失敗しました: " + errText(e)); });
           });
         });
         if (changed) refreshNotes();
@@ -8987,8 +9121,8 @@
           });
           notesRemote = all;
           if (!qs.metadata.fromCache) notesReady = true; // サーバーの内容を見てから送る
-          try { syncNotes(); } catch (e) { setStatus("☁️ 私訳・研究メモの同期に失敗しました: " + errText(e)); }
-        }, function (e) { setStatus("☁️ 私訳・研究メモの読み込みに失敗しました: " + errText(e)); });
+          try { syncNotes(); } catch (e) { setStatus("私訳・研究メモの同期に失敗しました: " + errText(e)); }
+        }, function (e) { setStatus("私訳・研究メモの読み込みに失敗しました: " + errText(e)); });
       }
 
       window.LD_cloud = {
@@ -9004,27 +9138,27 @@
         push: function () {
           recordLocalChanges();
           if (!user || !ready) return;
-          setStatus("☁️ 同期中…");
+          setStatus("同期中…");
           clearTimeout(pushTimer);
           pushTimer = setTimeout(function () {
             pushTimer = null;
             withTimeout(docRef().get(), 20000, "クラウドからの読み込み").then(function (snap) { return syncWith(snap.exists ? snap.data() : null, false); })
-              .catch(function (e) { setStatus("☁️ 同期できませんでした（オフライン？）: " + errText(e)); });
+              .catch(function (e) { setStatus("同期できませんでした（オフライン？）: " + errText(e)); });
           }, 800);
         }
       };
 
       function startUserSync() {
         ready = false;
-        setStatus("☁️ クラウドの単語帳を読み込み中…");
+        setStatus("クラウドの単語帳を読み込み中…");
         unsub = docRef().onSnapshot(function (snap) {
           if (snap.metadata.hasPendingWrites) return;
           ready = true;
           try {
             var r = syncWith(snap.exists ? snap.data() : null, !snap.exists);
-            if (r && r.catch) r.catch(function (e) { setStatus("☁️ 同期に失敗しました: " + errText(e)); });
-          } catch (e) { setStatus("☁️ 同期に失敗しました: " + errText(e)); }
-        }, function (e) { setStatus("☁️ 読み込みに失敗しました: " + errText(e)); });
+            if (r && r.catch) r.catch(function (e) { setStatus("同期に失敗しました: " + errText(e)); });
+          } catch (e) { setStatus("同期に失敗しました: " + errText(e)); }
+        }, function (e) { setStatus("読み込みに失敗しました: " + errText(e)); });
       }
 
       function loadScript(src) {
@@ -9037,7 +9171,7 @@
 
       function init() {
         var cfg = window.LD_FIREBASE_CONFIG;
-        if (!cfg) { setStatus("☁️ クラウド同期はまだ設定されていません（この端末にだけ保存されます）"); return; }
+        if (!cfg) { setStatus("クラウド同期はまだ設定されていません（この端末にだけ保存されます）"); return; }
         recordLocalChanges();
         loadScript(SDK + "firebase-app-compat.js")
           .then(function () { return loadScript(SDK + "firebase-auth-compat.js"); })
@@ -9047,7 +9181,7 @@
             auth = firebase.auth();
             db = firebase.firestore();
             try { db.settings({ ignoreUndefinedProperties: true, experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
-            auth.getRedirectResult().catch(function (e) { setStatus("☁️ ログインに失敗しました: " + (e.code || e.message)); });
+            auth.getRedirectResult().catch(function (e) { setStatus("ログインに失敗しました: " + (e.code || e.message)); });
             auth.onAuthStateChanged(function (u) {
               if (unsub) { unsub(); unsub = null; }
               if (notesUnsub) { notesUnsub(); notesUnsub = null; notesReady = false; }
@@ -9055,11 +9189,11 @@
               show(loginBtn, !u); show(logoutBtn, !!u); show(syncNowBtn, !!u);
               updateInfo();
               if (u) { startUserSync(); startNotesSync(); }
-              else { ready = false; setStatus("☁️ Googleでログインすると、どの端末からでも同じ単語帳を使えます"); }
+              else { ready = false; setStatus("Googleでログインすると、どの端末からでも同じ単語帳を使えます"); }
               updateNotesCloud();
             });
           })
-          .catch(function () { setStatus("☁️ オフラインのためクラウド同期を開始できません（端末内には保存されます）"); });
+          .catch(function () { setStatus("オフラインのためクラウド同期を開始できません（端末内には保存されます）"); });
       }
 
       if (loginBtn) loginBtn.addEventListener("click", function () {
@@ -9071,21 +9205,21 @@
             return auth.signInWithRedirect(provider);
           }
           if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") {
-            setStatus("☁️ ログインに失敗しました: " + (e.code || e.message));
+            setStatus("ログインに失敗しました: " + (e.code || e.message));
           }
         });
       });
       if (syncNowBtn) syncNowBtn.addEventListener("click", function () {
         if (!user) return;
         document.querySelectorAll(".ld-autogrow").forEach(function (el) { if (typeof el._commit === "function") el._commit(); });
-        setStatus("☁️ 同期中…");
+        setStatus("同期中…");
         notesSent = {};
         syncNotes();
         withTimeout(docRef().get({ source: "server" }), 20000, "クラウドからの読み込み").then(function (snap) {
           ready = true;
           return syncWith(snap.exists ? snap.data() : null, true);
         }).then(function () { showToast("クラウドと同期しました"); })
-          .catch(function (e) { setStatus("☁️ 同期できませんでした（オフライン？）: " + errText(e)); });
+          .catch(function (e) { setStatus("同期できませんでした（オフライン？）: " + errText(e)); });
       });
       if (logoutBtn) logoutBtn.addEventListener("click", function () {
         if (auth) auth.signOut().then(function () { showToast("ログアウトしました（この端末の単語帳はそのまま残ります）"); });
@@ -9107,6 +9241,8 @@
     <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.500L12 18V6L7.500 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs></svg>
@@ -9353,7 +9489,7 @@
         rec = new SR();
         rec.lang = "ja-JP"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
         var finalText = "";
-        rec.onstart = function () { listening = true; mic.classList.add("listening"); setMsg("🎤 聞いています… 例:「ヨハネの福音書 3章16節」"); };
+        rec.onstart = function () { listening = true; mic.classList.add("listening"); setMsg("聞いています… 例:「ヨハネの福音書 3章16節」"); };
         rec.onresult = function (ev) {
           var t = "";
           for (var i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript; if (ev.results[i].isFinal) finalText = t; }
@@ -9499,7 +9635,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = '4c996e8e3642';
+  window.LD_APP_VERSION = 'b4bcdc27ce92';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
