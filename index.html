@@ -292,26 +292,6 @@
     .ld-nav-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
     .ld-nav-book { flex: 1 1 220px; min-width: 0; }
     .ld-nav-num { flex: 0 0 6.5rem; }
-    .ld-float-nav {
-      position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; z-index: 40;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-      display: flex; align-items: center; gap: 4px; padding: 4px;
-      max-width: calc(100vw - 24px);
-      background: rgba(30, 33, 43, 0.92); border: 1px solid #3d3f49; border-radius: 9999px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-    }
-    .ld-float-nav button {
-      padding: 8px 16px; border-radius: 9999px; font-size: 14px; font-weight: 600;
-      color: #f0e9da; background: #8a7045; white-space: nowrap; flex-shrink: 0;
-    }
-    @media (max-width: 400px) { .ld-float-nav button { padding: 8px 12px; } }
-    .ld-float-nav button:hover { background: #a58a58; }
-    .ld-float-nav button:active { transform: scale(0.96); }
-    .ld-float-ref {
-      color: #e2ddd4; font-size: 12px; padding: 0 8px; min-width: 0;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw;
-    }
-    #viewReader { padding-bottom: 72px; }
     .ld-autogrow { resize: none; overflow: hidden; }
     /* 節ごとの研究メモと「私訳・メモ」一覧 */
     .ld-memo-box { background: #f3f1f5; border: 1px solid #d9d4e0; border-radius: 8px; padding: 12px; }
@@ -342,9 +322,9 @@
     .ld-note-part { margin-top: 6px; padding-left: 8px; border-left: 3px solid #a9b7a0; }
     .ld-note-part.memo { border-left-color: #a99fbc; }
     .ld-note-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
-    /* 画面下部に固定した聖書個所の検索窓（前後の節ボタンはその上に重ねる） */
+    /* 画面下部に固定した聖書個所の検索窓。前後の節のボタンも同じ段に置く */
     body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 64px); }
-    .ld-float-nav { bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
+    #toastBanner { bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); }
     .ld-ref-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
       background: rgba(30, 33, 43, 0.97); border-top: 1px solid #3d3f49;
@@ -360,11 +340,35 @@
       flex: 0 0 auto; padding: 9px 14px; border-radius: 9999px; font-size: 14px; font-weight: 600;
       color: #f0e9da; background: #8a7045; white-space: nowrap;
     }
+    .ld-ref-row button.ld-step { background: #3d3f49; padding: 9px 12px; }
+    .ld-ref-row button:active { transform: scale(0.96); }
+    body:not(.ld-reading) .ld-step, .has-text .ld-step, .ld-ref-row:not(.has-text) #refBarGo { display: none; }
+    .ld-ref-row input::placeholder { color: #57534e; opacity: 1; }
+    .ld-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+    .ld-tab { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 34px; padding: 2px; border-radius: 6px;
+      border: 1px solid #3d3f49; background: #2b2e39; color: #e2ddd4; font-size: 13px; font-weight: 500; white-space: nowrap; }
+    .ld-tab:hover { background: #3d3f49; }
+    .ld-tab.is-on { background: #8a7045; border-color: #a58a58; color: #fff; font-weight: 700; }
+    .ld-tab-badge { padding: 0 5px; border-radius: 9px; background: rgba(0, 0, 0, .3); color: #e3cc9a; font-size: 10px; line-height: 16px; }
+    .ld-headbtns { margin-left: auto; }
+    @media (min-width: 900px) { .ld-tabs { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+    @media (max-width: 480px) {
+      .ld-tab { position: relative; font-size: 12px; }
+      .ld-tab-badge { position: absolute; top: -5px; right: -2px; padding: 0 4px; background: #8a7045; color: #fff; line-height: 14px; }
+    }
+    #ldSettings { background: #fff; color: #44403c; border-top: 1px solid #3d3f49; border-bottom: 1px solid #a58a58; max-height: 65vh; overflow-y: auto; }
+    .ld-set-in { max-width: 80rem; margin: 0 auto; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+    .ld-set-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+    .ld-set-row label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+    .ld-set-row select { font-size: 13px; padding: 6px 8px; }
+    .ld-set-in p { font-size: 12px; line-height: 1.7; color: #57534e; }
+    #settingsCloseBtn { margin-left: auto; padding: 6px 12px; border-radius: 6px; background: #e7e2d8; color: #44403c; font-weight: 600; }
     .ld-ref-row button.ld-mic { background: #3d3f49; font-size: 16px; padding: 9px 12px; }
     .ld-ref-row button.ld-mic.listening { background: #a2514a; animation: ldpulse 1s infinite; }
     @keyframes ldpulse { 50% { opacity: 0.55; } }
     .ld-ref-msg {
-      max-width: 720px; margin: 0 auto 4px; font-size: 12px; color: #d5c29b;
+      position: absolute; left: 12px; right: 12px; bottom: 100%; max-width: 720px; margin: 0 auto 6px; padding: 6px 12px; border-radius: 8px;
+      background: rgba(30, 33, 43, 0.97); font-size: 12px; color: #d5c29b;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 0;
     }
     .ld-ref-msg:empty { display: none; }
@@ -427,9 +431,8 @@
   @media (max-width: 640px) {
     header > div { padding-top: 6px !important; padding-bottom: 6px !important; row-gap: 6px !important; }
     header h1 > span, header h1 ~ p { display: none; }
-    header nav { order: 3; width: 100%; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
-    header nav button { white-space: nowrap; flex: none; }
-    header .ld-headbtns { order: 2; margin-left: auto; }
+    header .ld-headbtns { gap: 4px; }
+    header .ld-headbtns button { padding: 6px 8px; }
     main { padding-top: 8px !important; }
     #viewReader > * + * { margin-top: 8px !important; }
     #viewReader .p-4, #viewReader .p-5 { padding: 10px !important; }
@@ -451,7 +454,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 </head>
-<body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col">
+<body class="ld-reading bg-stone-50 text-stone-800 min-h-screen flex flex-col">
 
   <!-- Header -->
   <header class="bg-stone-900 text-stone-100 border-b border-stone-800 sticky top-0 z-30 shadow-sm">
@@ -470,45 +473,53 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="flex flex-wrap items-center gap-1 bg-stone-800 p-1 rounded-lg border border-stone-700">
-        <button id="tabBtnReader" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-amber-600 text-white transition">
-          節リーダー・原語解析
-        </button>
-        <button id="tabBtnJpSearch" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1">
-          <span>🔍 日本語訳・聖句検索</span>
-        </button>
-        <button id="tabBtnLexicon" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition">
-          原典辞書・Strong検索
-        </button>
-        <button id="tabBtnSaved" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
-          <span>単語帳・メモ</span>
-          <span id="savedCountBadge" class="px-1.5 py-0.2 text-[11px] rounded-full bg-stone-700 text-amber-300">0</span>
-        </button>
-        <button id="tabBtnNotes" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
-          <span>私訳・メモ</span>
-          <span id="notesCountBadge" class="px-1.5 py-0.2 text-[11px] rounded-full bg-stone-700 text-amber-300">0</span>
-        </button>
-        <button id="tabBtnDc" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
-          <span>第二正典</span>
-        </button>
-        <button id="tabBtnNta" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
-          <span>新約外典</span>
-        </button>
-        <button id="tabBtnPs" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
-          <span>偽典</span>
-        </button>
-        <button id="tabBtnFathers" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
-          <span>初代教父著書</span>
-        </button>
-        <button id="tabBtnIntro" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5">
-          <span>📘 原典入門</span>
-        </button>
-      </nav>
 
       <div class="ld-headbtns flex items-center gap-2">
         <button id="navBackBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100" title="前に見ていた節に戻る">↩ 戻る</button>
         <button id="navForwardBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100" title="戻る前に見ていた節に進む">進む ↪</button>
         <button id="muteToggleBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100">🔊 音あり</button>
+        <button id="settingsBtn" type="button" aria-expanded="false" aria-controls="ldSettings" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-stone-700 bg-stone-800 text-stone-100">⚙ 表示設定</button>
+      </div>
+      <nav class="ld-tabs" aria-label="機能の切り替え">
+        <button id="tabBtnReader" type="button" title="原典の節を読む" class="ld-tab is-on"><span>本文</span></button>
+        <button id="tabBtnJpSearch" type="button" title="日本語訳・聖句の検索" class="ld-tab"><span>聖句検索</span></button>
+        <button id="tabBtnLexicon" type="button" title="原典辞書・Strong番号の検索" class="ld-tab"><span>辞書</span></button>
+        <button id="tabBtnSaved" type="button" title="単語帳・メモ" class="ld-tab"><span>単語帳</span><span id="savedCountBadge" class="ld-tab-badge">0</span></button>
+        <button id="tabBtnNotes" type="button" title="私訳・研究メモ" class="ld-tab"><span>私訳メモ</span><span id="notesCountBadge" class="ld-tab-badge">0</span></button>
+        <button id="tabBtnDc" type="button" title="第二正典" class="ld-tab"><span>第二正典</span></button>
+        <button id="tabBtnNta" type="button" title="新約外典" class="ld-tab"><span>新約外典</span></button>
+        <button id="tabBtnPs" type="button" title="偽典" class="ld-tab"><span>偽典</span></button>
+        <button id="tabBtnFathers" type="button" title="初代教父著書" class="ld-tab"><span>初代教父</span></button>
+        <button id="tabBtnIntro" type="button" title="原典入門" class="ld-tab"><span>原典入門</span></button>
+      </nav>
+    </div>
+    <div id="ldSettings" class="hidden">
+      <div class="ld-set-in">
+        <div class="ld-set-row">
+          <label><input id="toggleShowEn" type="checkbox" checked><span>英訳（BSB）を表示</span></label>
+          <label><input id="toggleShowPos" type="checkbox" checked><span>単語の下に品詞・文法（省略形）を表示</span></label>
+          <button id="settingsCloseBtn" type="button">閉じる</button>
+        </div>
+        <div class="ld-set-row">
+          <select id="voiceModeSelect" aria-label="発音スタイル選択" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-500">
+            <option value="realistic_auto">発音: 自動（Web Speech → クラウド音声 → WebAudio内蔵シンセ自動切替）</option>
+            <option value="webaudio_synth">発音: 内蔵WebAudio声道シンセ（TTS非対応ブラウザ・オフライン確実発音）</option>
+            <option value="cloud_audio">発音: HTML5 Audio クラウドTTS（Web Speech非対応端末向け）</option>
+            <option value="classical_koine">発音: 聖書古典再建音（コイネー・マソラ音韻 / カタカナなし）</option>
+            <option value="native_only">発音: 現代ヘブライ・ギリシア語ネイティブ (he-IL / el-GR)</option>
+            <option value="kana_guide" selected>発音: 日本語カナ発音ガイド (ja-JP)</option>
+          </select>
+          <select id="customVoiceSelect" aria-label="使用ボイス選択" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 max-w-[210px] truncate focus:outline-none focus:ring-1 focus:ring-amber-500" title="端末内の高音質ニューラル音声を選択">
+            <option value="AUTO">🎙️ ボイス: 自動（最高音質Neural優先）</option>
+          </select>
+          <select id="speechRateSelect" aria-label="読み上げ速度" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-500">
+            <option value="0.78">速度: ゆっくり朗読 (0.78x)</option>
+            <option value="0.92" selected>速度: 自然な朗読 (0.92x)</option>
+            <option value="1.05">速度: やや速め (1.05x)</option>
+          </select>
+        </div>
+        <p>原語の動詞（分詞・不定詞を含む）は赤字です。単語にカーソルを合わせる（スマホは押す）と、意味・文法・発音が出ます。音を止めたいときは「音あり」を押してください。スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</p>
+        <p>読みの方針: 音訳とカナは、原語のつづりから同じ規則で作っています。ギリシア語の下書きのイオタ（ᾳ ῃ ῳ）は発音しないので、音訳にもカナにも入れません（ἀρχῇ archē アルケー）。ヘブライ語の神の御名は「アドナイ」と読みます。</p>
       </div>
     </div>
   </header>
@@ -534,10 +545,12 @@
 
       <!-- 常時オン・非表示にした旧コントロール（検索窓・表示項目・自動発音。内部の処理が参照するため残す） -->
       <div id="ldFixedControls" class="hidden" hidden aria-hidden="true">
+            <button id="prevVerseBtn" type="button" class="px-2.5 py-1 rounded border border-stone-300 hover:bg-stone-100 text-stone-700 font-medium transition">← 前の節</button>
+            <button id="nextVerseBtn" type="button" class="px-2.5 py-1 rounded border border-stone-300 hover:bg-stone-100 text-stone-700 font-medium transition">次の節 →</button>
           <!-- Quick Search Input -->
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="quickFilterInput" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">聖書全巻を検索（日本語訳・日本語の意味・原語・Strong番号）</label>
+              <label for="quickFilterInput" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">収録文書すべてを検索（日本語訳・日本語の意味・原語・Strong番号）</label>
               <button id="openFullJpSearchBtn" type="button" class="text-[11px] font-semibold text-amber-700 hover:underline">🔍 全文一覧検索へ →</button>
             </div>
             <div class="relative">
@@ -686,14 +699,6 @@
               </div>
             </div>
 
-            <details class="-mt-1.5 text-xs text-stone-500">
-              <summary class="cursor-pointer select-none">使い方・表示設定</summary>
-              <div class="space-y-1 pt-1">
-            <label class="flex items-center gap-1.5 text-xs text-stone-600 cursor-pointer select-none"><input id="toggleShowEn" type="checkbox" checked class="rounded text-amber-600"><span>英訳（BSB）を表示</span></label>
-            <label class="inline-flex items-center gap-1.5 text-xs text-stone-600 cursor-pointer select-none"><input id="toggleShowPos" type="checkbox" checked class="rounded text-amber-600"><span>単語の下に品詞・文法（省略形）を表示</span></label>
-            <div class="text-[11px] text-stone-400">原語の動詞（分詞・不定詞を含む）は赤字です。原文の単語にカーソルを合わせる（スマホはタップ）と単語分析と発音（「自動発音」がオンのとき）。音を出したくないときは、画面上の「音あり」を押してください。スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</div>
-              </div>
-            </details>
           </div>
 
         </div>
@@ -814,7 +819,7 @@
       </div>
 
       <details class="ld-more">
-        <summary class="cursor-pointer select-none text-xs text-stone-500 px-2 py-1">出典・注記／音声の設定</summary>
+        <summary class="cursor-pointer select-none text-xs text-stone-500 px-2 py-1">出典・注記</summary>
         <div class="space-y-2 pt-2">
       <!-- 出典・注記（一番下段） -->
       <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-3">
@@ -825,38 +830,10 @@
         <p class="text-[10px] text-stone-400">トマスによる福音書: 本文と解析 Coptic Scriptorium（CC BY 4.0）、辞書番号 Comprehensive Coptic Lexicon（CC BY-SA 4.0）／ 原語データ: STEPBible.org（Tyndale House Cambridge, CC BY 4.0）／ 句の構文: MACULA Greek Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-greek）と MACULA Hebrew Linguistic Datasets（CC BY 4.0、github.com/Clear-Bible/macula-hebrew）をもとに調整、訳と注は独自 ／ 第二正典: 本文はラールフス版（ギリシア語版ウィキソース、CC BY-SA 3.0）、解析は GLAUx（CC BY-SA 4.0、github.com/alekkeersmaekers/glaux） ／ 英訳: Berean Standard Bible（パブリックドメイン、BereanBible.com）／ 日本語訳: 口語訳聖書（日本聖書協会 1954・1955年、パブリックドメイン）</p>
       </div>
 
-      <!-- 発音・移動コントロール（一番下段） -->
-      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-            <select id="voiceModeSelect" aria-label="発音スタイル選択" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-500">
-              <option value="realistic_auto">発音: 自動（Web Speech → クラウド音声 → WebAudio内蔵シンセ自動切替）</option>
-              <option value="webaudio_synth">発音: 内蔵WebAudio声道シンセ（TTS非対応ブラウザ・オフライン確実発音）</option>
-              <option value="cloud_audio">発音: HTML5 Audio クラウドTTS（Web Speech非対応端末向け）</option>
-              <option value="classical_koine">発音: 聖書古典再建音（コイネー・マソラ音韻 / カタカナなし）</option>
-              <option value="native_only">発音: 現代ヘブライ・ギリシア語ネイティブ (he-IL / el-GR)</option>
-              <option value="kana_guide" selected>発音: 日本語カナ発音ガイド (ja-JP)</option>
-            </select>
-            <select id="customVoiceSelect" aria-label="使用ボイス選択" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 max-w-[210px] truncate focus:outline-none focus:ring-1 focus:ring-amber-500" title="端末内の高音質ニューラル音声を選択">
-              <option value="AUTO">🎙️ ボイス: 自動（最高音質Neural優先）</option>
-            </select>
-            <select id="speechRateSelect" aria-label="読み上げ速度" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-500">
-              <option value="0.78">速度: ゆっくり朗読 (0.78x)</option>
-              <option value="0.92" selected>速度: 自然な朗読 (0.92x)</option>
-              <option value="1.05">速度: やや速め (1.05x)</option>
-            </select>
-            <button id="prevVerseBtn" type="button" class="px-2.5 py-1 rounded border border-stone-300 hover:bg-stone-100 text-stone-700 font-medium transition">← 前の節</button>
-            <button id="nextVerseBtn" type="button" class="px-2.5 py-1 rounded border border-stone-300 hover:bg-stone-100 text-stone-700 font-medium transition">次の節 →</button>
-        </div>
       </div>
         </div>
       </details>
 
-      <!-- Floating Prev/Next (画面のどこを見ていても押せる前後の節ボタン) -->
-      <div class="ld-float-nav" role="navigation" aria-label="前後の節へ移動">
-        <button id="floatPrevVerseBtn" type="button" title="前の節">‹ 前の節</button>
-        <span id="floatVerseRef" class="ld-float-ref"></span>
-        <button id="floatNextVerseBtn" type="button" title="次の節">次の節 ›</button>
-      </div>
     </section>
 
     <!-- VIEW 1.5: JAPANESE TRANSLATION & REVERSE CONCORDANCE SEARCH -->
@@ -866,8 +843,9 @@
           <div>
             <h2 class="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-2">
               <span>🔍 聖書日本語訳・逆引きコンコーダンス検索</span>
-              <span id="jpSearchTotalBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-900">聖書全巻対象</span>
+              <span id="jpSearchTotalBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-900">収録文書すべてが対象</span>
             </h2>
+            <p id="jpSearchCorpus" class="text-xs font-semibold text-stone-700 mt-1"></p>
             <p id="jpSearchScopeHint" class="text-xs text-stone-500 mt-0.5"></p>
           </div>
         </div>
@@ -936,7 +914,7 @@
 
       <div id="jpReverseLexiconBox" class="hidden bg-amber-50/70 rounded-xl border border-amber-200 p-4 shadow-sm space-y-2">
         <div class="text-xs font-bold text-amber-900 flex items-center justify-between">
-          <span id="jpReverseLexiconTitle">この日本語に対応する原語（ヘブライ語・ギリシア語）の逆引き集計</span>
+          <span id="jpReverseLexiconTitle">見つかった節に使われている、対応する原語（節数は、いま探した範囲の中での数）</span>
           <span class="text-[11px] font-normal text-stone-500">原語をクリックすると発音し、その語（Strong番号）で検索し直します</span>
         </div>
         <div id="jpReverseLexiconChips" class="flex flex-wrap gap-2"></div>
@@ -1057,7 +1035,7 @@
         strong: "H2617",
         lang: "Hebrew",
         lemma: "חֶסֶד",
-        lemmaTranslit: "ḥeseḏ",
+        lemmaTranslit: "ḥesed",
         gloss: "慈しみ / 契約の愛 / 変わらぬ恵み",
         morph: "名詞・男性・単数",
         definition: "旧約聖書で最も重要な神学的語彙の一つ。単なる優しい感情ではなく、神が結ばれた「契約」に対する揺るぎない誠実・忠実・尽きることのない愛（Steadfast Love / Lovingkindness）を意味します。新約の「カリス（恵み G5485）」や「アガペー（愛 G26）」の背景となりました。",
@@ -1067,7 +1045,7 @@
         strong: "H7965",
         lang: "Hebrew",
         lemma: "שָׁלוֹם",
-        lemmaTranslit: "šālôm",
+        lemmaTranslit: "shālōm",
         gloss: "平和 / 平安 / 完全な調和・繁栄",
         morph: "名詞・男性・単数",
         definition: "単に「戦争がない状態」ではなく、神・人・被造物の関係が本来あるべき完全な調和と健全さ（Wholeness / Completeness）の中にある状態を指します。新約の「エイレーネー（G1515）」に引き継がれます。",
@@ -1077,7 +1055,7 @@
         strong: "H7307",
         lang: "Hebrew",
         lemma: "רוּחַ",
-        lemmaTranslit: "rûaḥ",
+        lemmaTranslit: "rūaḥ",
         gloss: "霊 / 風 / 息",
         morph: "名詞・女性・単数",
         definition: "目に見えないが力強く働く「風」「いのちの息」、そして創造と再生をもたらす「神の霊（ルーアハ・エローヒーム）」を表す語。新約ギリシア語の「プネウマ（G4151）」に直接対応します。",
@@ -1119,8 +1097,218 @@
     const letterOfLang = lang => lang === "Hebrew" ? "H" : lang === "Coptic" ? "C" : "G";
     const LANG_JA = { Hebrew: "ヘブライ語", Greek: "ギリシア語", Coptic: "コプト語" };
 
+    // ===== 音訳とカナ読みの方針（原典入門の説明と同じ規則。元データの音訳は書き方がまちまちなので、原語のつづりから作る） =====
+    // ギリシア語: 下書きのイオタ（ᾳ ῃ ῳ）は読まないので書かない／有気記号は h／υ は単独で y、二重母音の中で u／γγ・γκ・γξ・γχ の前の γ は n
+    // ヘブライ語: 長い母音は ā ē ī ō ū、重ねる子音は2つ書く、ח は ḥ、צ は ts、ダゲシュのない ב כ פ は v kh f、神の御名は YHWH（アドナイと読む）
+    const GK_LATIN = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "ē", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x", ο: "o", π: "p",
+      ρ: "r", σ: "s", ς: "s", ϲ: "s", τ: "t", υ: "y", φ: "ph", χ: "ch", ψ: "ps", ω: "ō" };
+    function greekTranslit(text) {
+      return String(text || "").normalize("NFD").split(/\s+/).map(word => {
+        const letters = [];
+        for (const ch of word) {
+          if (/[\u0300-\u036f]/.test(ch)) { if (letters.length) letters[letters.length - 1].m += ch; }
+          else if (GK_LATIN[ch.toLowerCase()]) letters.push({ c: ch.toLowerCase(), m: "", up: ch !== ch.toLowerCase() });
+        }
+        if (!letters.length) return "";
+        let rough = false;
+        const out = letters.map((l, i) => {
+          const next = letters[i + 1] ? letters[i + 1].c : "", prev = i ? letters[i - 1].c : "";
+          let t = GK_LATIN[l.c];
+          if (l.c === "γ" && next && "γκξχ".includes(next)) t = "n";
+          if (l.c === "υ" && !l.m.includes("\u0308") && ((prev && "αεηοω".includes(prev)) || (next === "ι" && !letters[i + 1].m.includes("\u0308")))) t = "u";
+          if (l.m.includes("\u0314")) { if (l.c === "ρ") t = "rh"; else rough = true; }
+          return t;
+        }).join("");
+        const s = (rough ? "h" : "") + out;
+        return letters[0].up ? s[0].toUpperCase() + s.slice(1) : s;
+      }).filter(Boolean).join(" ");
+    }
+
+    // [ア エ イ オ ユ ウ] の段と、母音が続かないときの字
+    const GK_KANA = {
+      "": ["ア", "エ", "イ", "オ", "ユ", "ウ", ""], b: ["バ", "ベ", "ビ", "ボ", "ビュ", "ブ", "ブ"], g: ["ガ", "ゲ", "ギ", "ゴ", "ギュ", "グ", "グ"],
+      d: ["ダ", "デ", "ディ", "ド", "デュ", "ドゥ", "ド"], z: ["ザ", "ゼ", "ジ", "ゾ", "ジュ", "ズ", "ズ"], th: ["タ", "テ", "ティ", "ト", "テュ", "トゥ", "ト"],
+      t: ["タ", "テ", "ティ", "ト", "テュ", "トゥ", "ト"], k: ["カ", "ケ", "キ", "コ", "キュ", "ク", "ク"], ch: ["カ", "ケ", "キ", "コ", "キュ", "ク", "ク"],
+      l: ["ラ", "レ", "リ", "ロ", "リュ", "ル", "ル"], m: ["マ", "メ", "ミ", "モ", "ミュ", "ム", "ム"], n: ["ナ", "ネ", "ニ", "ノ", "ニュ", "ヌ", "ン"],
+      x: ["クサ", "クセ", "クシ", "クソ", "クシュ", "クス", "クス"], p: ["パ", "ペ", "ピ", "ポ", "ピュ", "プ", "プ"], ps: ["プサ", "プセ", "プシ", "プソ", "プシュ", "プス", "プス"],
+      r: ["ラ", "レ", "リ", "ロ", "リュ", "ル", "ル"], rh: ["ラ", "レ", "リ", "ロ", "リュ", "ル", "ル"], s: ["サ", "セ", "シ", "ソ", "シュ", "ス", "ス"],
+      ph: ["ファ", "フェ", "フィ", "フォ", "フュ", "フ", "フ"], h: ["ハ", "ヘ", "ヒ", "ホ", "ヒュ", "フ", ""]
+    };
+    function greekKana(latin) {
+      return String(latin || "").toLowerCase().normalize("NFC").split(/\s+/).map(s => {
+        s = s.replace(/[^a-zēō]/g, "");
+        let out = "", i = 0;
+        while (i < s.length) {
+          let c = "";
+          if (/^(th|ch|ph|ps|rh)/.test(s.slice(i))) c = s.slice(i, i + 2);
+          else if (/[^aeiouyēō]/.test(s[i])) c = s[i];
+          i += c.length;
+          const row = GK_KANA[c] || GK_KANA[""], rest = s.slice(i), v = rest[0] || "";
+          if (!/[aeiouyēō]/.test(v)) { // 子音だけ
+            const same = c && (rest.startsWith(c) || (c === "r" && rest.startsWith("rh")) || (c + v).match(/^(kc|pp|tt)$/) && rest[1] === "h");
+            if (same) out += /[mn]/.test(c) ? "ン" : "ッ";
+            else if (c === "m" && /^(b|p)/.test(rest)) out += "ン";
+            else out += row[6];
+            continue;
+          }
+          if (rest.startsWith("ou")) { out += row[5] + "ー"; i += 2; continue; }
+          if (rest.startsWith("ui")) { out += row[4] + "イ"; i += 2; continue; }
+          out += row[{ a: 0, e: 1, ē: 1, i: 2, o: 3, ō: 3, y: 4, u: 4 }[v]] + (/[ēō]/.test(v) ? "ー" : "");
+          i++;
+          if (s[i] === "u" && /[aeēō]/.test(v)) { out += "ウ"; i++; }
+        }
+        return out;
+      }).filter(Boolean).join("・");
+    }
+
+    const HE_CONS = { א: "ʾ", ב: "v", ג: "g", ד: "d", ה: "h", ו: "v", ז: "z", ח: "ḥ", ט: "t", י: "y", כ: "kh", ך: "kh", ל: "l", מ: "m", ם: "m", נ: "n", ן: "n",
+      ס: "s", ע: "ʿ", פ: "f", ף: "f", צ: "ts", ץ: "ts", ק: "q", ר: "r", ש: "sh", ת: "t" };
+    const HE_HARD = { ב: "b", כ: "k", ך: "k", פ: "p", ף: "p" };
+    const HE_VOWEL = { "\u05b0": ":", "\u05b1": "e", "\u05b2": "a", "\u05b3": "o", "\u05b4": "i", "\u05b5": "ē", "\u05b6": "e", "\u05b7": "a", "\u05b8": "ā", "\u05b9": "ō", "\u05ba": "ō", "\u05bb": "u", "\u05c7": "o" };
+    // 1語を [子音, 母音] の並びに分ける。raw（元データの音訳）は、シェヴァを読むかどうかと、カマツが o になる所を決めるためだけに使う
+    function hebrewParts(word, raw) {
+      const units = [];
+      for (const ch of word.normalize("NFD")) {
+        if (HE_CONS[ch]) units.push({ c: ch, v: "", dag: false, sin: false });
+        else if (units.length) {
+          const u = units[units.length - 1];
+          if (HE_VOWEL[ch]) u.v = u.v && u.v !== ":" ? u.v : HE_VOWEL[ch];
+          else if (ch === "\u05bc") u.dag = true;
+          else if (ch === "\u05c2") u.sin = true;
+        }
+      }
+      if (!units.some(u => u.v || (u.c === "ו" && u.dag))) return null; // 母音記号のない語
+      const n = units.length;
+      units.forEach((u, i) => {
+        const p = units[i - 1];
+        if (u.c === "ו") {
+          if (u.dag && !u.v && (!p || !p.v)) { if (p) { p.v = "ū"; u.mute = true; } else { u.v = "u"; u.bare = true; } return; }
+          if (u.v === "ō" && p && !p.v && !u.dag) { p.v = "ō"; u.v = ""; u.mute = true; return; }
+          if (!u.v && !u.dag && p && p.v === "ō") { u.mute = true; return; }
+        }
+        if (u.c === "י" && !u.v && !u.dag && p && /^[iēe]$/.test(p.v)) { if (p.v === "i") p.v = "ī"; u.mute = true; }
+        if (u.c === "י" && !u.v && !u.dag && p && p.v === "ā" && i === n - 2 && units[n - 1].c === "ו" && !units[n - 1].v && !units[n - 1].dag) u.mute = true; // ־ָיו
+      });
+      // シェヴァ: 語の初め・重ねる子音・長い母音の後・2つ続くときの後の方は読む
+      units.forEach((u, i) => {
+        let k = i - 1;
+        while (k >= 0 && (units[k].mute || (units[k].c === "א" && !units[k].v))) k--;
+        const p = units[k];
+        const begad = "בגדכךפףת".includes(u.c);
+        u.dbl = u.dag && !u.mute && !u.bare && !"אהחער".includes(u.c) && !!p && !!p.v && p.v !== ":" && !(p.bare && begad);
+        if (u.v === ":") u.say = i < n - 1 && (i === 0 || u.dbl || (p && (p.v === ":" ? !p.say : /[āēīōū]/.test(p.v))));
+      });
+      const last = units[n - 1];
+      if (last.v === "a" && n > 1 && (/[חע]/.test(last.c) || (last.c === "ה" && last.dag)) && units.slice(0, -1).some(u => /[ēīōūu]/.test(u.v))) last.furtive = true;
+      // 元データの母音の並びに合わせる
+      const seen = (String(raw || "").normalize("NFD").toLowerCase().match(/[aeiou]/g) || []).join("");
+      const voiced = units.filter(u => u.v);
+      const base = { ā: "a", ē: "e", ī: "i", ō: "o", ū: "u" };
+      const fit = (i, r) => {
+        if (i === voiced.length) return r === seen.length || (r === seen.length - 1 && seen[r] === "i") ? [] : null;
+        const u = voiced[i];
+        const opts = u.v === ":" ? (u.say ? ["e", ""] : ["", "e"]) : u.v === "ā" ? ["a", "o"] : [base[u.v] || u.v];
+        for (const o of opts) {
+          for (const skip of seen[r] === "i" && o !== "i" ? [0, 1] : [0]) {
+            if (o && seen[r + skip] !== o) continue;
+            const restFit = fit(i + 1, r + skip + (o ? 1 : 0));
+            if (restFit) return [o, ...restFit];
+          }
+        }
+        return null;
+      };
+      if (!seen && units.map(u => u.c).join("") === "כל" && units[0].v === "ā") units[0].v = "o"; // כָּל はコル
+      const got = seen && fit(0, 0);
+      if (got) voiced.forEach((u, i) => { if (u.v === ":") u.say = !!got[i]; else if (u.v === "ā" && got[i] === "o") u.v = "o"; });
+      const parts = [];
+      units.forEach((u, i) => {
+        if (u.mute) return;
+        let c = u.bare ? "" : u.c === "ש" && u.sin ? "s" : u.dag && HE_HARD[u.c] ? HE_HARD[u.c] : HE_CONS[u.c];
+        const v = u.v === ":" ? (u.say ? "e" : "") : u.v;
+        const quiet = !v && (u.c === "א" || (u.c === "ה" && !u.dag && i === n - 1)); // 読まない א・ה
+        parts.push({ c, v, dbl: u.dbl, furtive: u.furtive, quiet });
+      });
+      parts.fitted = !!got;
+      return parts;
+    }
+    const HE_KANA = {
+      "": ["ア", "エ", "イ", "オ", "ウ", ""], b: ["バ", "ベ", "ビ", "ボ", "ブ", "ブ"], v: ["ヴァ", "ヴェ", "ヴィ", "ヴォ", "ヴ", "ヴ"], g: ["ガ", "ゲ", "ギ", "ゴ", "グ", "グ"],
+      d: ["ダ", "デ", "ディ", "ド", "ドゥ", "ド"], h: ["ハ", "ヘ", "ヒ", "ホ", "フ", "ハ"], z: ["ザ", "ゼ", "ズィ", "ゾ", "ズ", "ズ"], ḥ: ["ハ", "ヘ", "ヒ", "ホ", "フ", "フ"],
+      t: ["タ", "テ", "ティ", "ト", "トゥ", "ト"], y: ["ヤ", "イェ", "イ", "ヨ", "ユ", "イ"], k: ["カ", "ケ", "キ", "コ", "ク", "ク"], kh: ["ハ", "ヘ", "ヒ", "ホ", "フ", "フ"],
+      l: ["ラ", "レ", "リ", "ロ", "ル", "ル"], m: ["マ", "メ", "ミ", "モ", "ム", "ム"], n: ["ナ", "ネ", "ニ", "ノ", "ヌ", "ン"], s: ["サ", "セ", "スィ", "ソ", "ス", "ス"],
+      p: ["パ", "ペ", "ピ", "ポ", "プ", "プ"], f: ["ファ", "フェ", "フィ", "フォ", "フ", "フ"], ts: ["ツァ", "ツェ", "ツィ", "ツォ", "ツ", "ツ"], q: ["カ", "ケ", "キ", "コ", "ク", "ク"],
+      r: ["ラ", "レ", "リ", "ロ", "ル", "ル"], sh: ["シャ", "シェ", "シ", "ショ", "シュ", "シュ"]
+    };
+    function hebrewKanaOf(parts) {
+      let out = "";
+      parts.forEach(({ c, v, dbl, furtive, quiet }) => {
+        const row = HE_KANA[/[ʾʿ]/.test(c) ? "" : c] || HE_KANA[""];
+        if (quiet) return;
+        if (furtive) { out += "ア" + (c === "ḥ" || c === "h" ? "ハ" : ""); return; }
+        if (dbl) out += /^[mn]$/.test(c) ? "ン" : c === "y" ? (/[イィリニシキチミヒビピギヂジ]ー?$/.test(out) ? "" : "イ") : "ッ";
+        if (!v) { out += row[5]; return; }
+        const long = /[āēīōū]/.test(v), col = "aeiou".indexOf(v.normalize("NFD")[0]);
+        out += row[col] + (long ? "ー" : "");
+      });
+      return out;
+    }
+    const heLatinOf = parts => parts.map(({ c, v, dbl, furtive }) => furtive ? "a" + c : (dbl ? (c === "sh" || c === "ts" || c === "kh" ? c[0] : c) : "") + c + v).join("");
+    const heBare = s => s.normalize("NFD").replace(/[^א-ת]/g, "");
+    // [音訳, カナ]
+    const _heReadCache = new Map();
+    function hebrewReading(text, raw) {
+      const key = text + "\u0000" + (raw || "");
+      if (_heReadCache.has(key)) return _heReadCache.get(key);
+      const words = String(text || "").split(/[\s\u05be]+/).filter(w => /[א-ת]/.test(w));
+      const cutBy = re => String(raw || "").trim().split(re).filter(Boolean);
+      const raws = cutBy(/\s+/).length === words.length ? cutBy(/\s+/) : cutBy(/[\s\-]+/);
+      const latin = [], kana = [];
+      let ok = words.length > 0;
+      words.forEach((w, i) => {
+        const bare = heBare(w), r = raws.length === words.length ? raws[i] : "";
+        const name = /^(.*?)יהוה$/.exec(bare);
+        if (name && bare !== "תהיהוה") {
+          let cut = 0, left = name[1].length; // 御名の前に付いた前置詞など
+          const d = w.normalize("NFD");
+          while (cut < d.length && (left > 0 || !/[א-ת]/.test(d[cut]))) { if (/[א-ת]/.test(d[cut])) left--; cut++; }
+          const pre = cut ? hebrewParts(d.slice(0, cut), "") : null;
+          const elohim = /\u05b4/.test(d.slice(cut)); // 「エロヒーム」と読む母音が付いた御名
+          let k = pre ? hebrewKanaOf(pre) : "";
+          if (pre && !elohim && /[aā]$/.test(pre[pre.length - 1].v)) k = k.replace(/ー$/, "") + "ドナイ";
+          else k += elohim ? (k ? "ローヒーム" : "エローヒーム") : "アドナイ";
+          latin.push((pre ? heLatinOf(pre) + "-" : "") + "YHWH");
+          kana.push(k);
+          return;
+        }
+        const parts = hebrewParts(w, r);
+        if (!parts) { ok = false; return; }
+        latin.push(heLatinOf(parts));
+        kana.push(/אדני$/.test(bare) && /\u05b8י$/.test(w.normalize("NFD").replace(/[^א-ת\u05b0-\u05bb]/g, "")) ? hebrewKanaOf(parts).replace(/(ア?)ドーナーイ$/, "$1ドナイ") : hebrewKanaOf(parts));
+      });
+      const res = ok ? [latin.join(" "), kana.join("・")] : null;
+      if (_heReadCache.size > 20000) _heReadCache.clear();
+      _heReadCache.set(key, res);
+      return res;
+    }
+
+    // 画面に出す音訳。原語の文字から作れないときだけ、元データの音訳を整えて使う
+    function readingLatin(text, raw, lang) {
+      if (lang === "Greek" && /[Ͱ-Ͽἀ-῿]/.test(text || "")) return greekTranslit(text);
+      if (lang === "Hebrew") { const r = hebrewReading(text, raw); if (r) return r[0]; }
+      return normFullTranslit(raw, lang);
+    }
+    // カナ読み（画面の表示と、カナでの読み上げの両方に使う）
+    function readingKana(text, raw, lang) {
+      if (lang === "Coptic") return "";
+      if (lang === "Greek" && /[Ͱ-Ͽἀ-῿]/.test(text || "")) return greekKana(greekTranslit(text));
+      if (lang === "Hebrew") { const r = hebrewReading(text, raw); if (r) return r[1]; }
+      return translitToKatakana(raw, lang);
+    }
+
+    // 原語の文字がなく、音訳だけがあるときのカナ
     function translitToKatakana(translit, lang) {
       if (!translit || lang === "Coptic") return "";
+      if (lang === "Greek") return greekKana(translit);
       let s = translit
         .replace(/YHWH\s*\(Adonai\)/gi, "アドナイ")
         .replace(/YHWH/gi, "アドナイ")
@@ -1419,10 +1607,10 @@
         return;
       }
 
-      const kana = translitToKatakana(translitText, lang);
+      const kana = readingKana(originalText, translitText, lang);
       const phoneticLatin = translitToRealisticPhonetic(translitText, lang);
       if (label !== false) {
-        showToast(`🎹 内蔵WebAudio声道シンセ: ${originalText || phoneticLatin}（${phoneticLatin} / ${kana}）`);
+        showToast(`🎹 内蔵WebAudio声道シンセ: ${originalText || translitText}（${translitText} / ${kana}）`);
       }
 
       // Formant table [F1, F2, F3] in Hz for pure Mediterranean/Semitic vowels
@@ -1552,7 +1740,7 @@
     function speakWithCloudAudio({ originalText, translitText, lang, rate = 0.92, label = true, onEnd, pitchOffset = 0 }) {
       if (window.ldMuted) return;
       const phoneticLatin = translitToRealisticPhonetic(translitText, lang);
-      const kana = translitToKatakana(translitText, lang);
+      const kana = readingKana(originalText, translitText, lang);
       const cleanOriginal = (originalText || "")
         .replace(/יְהוָה/g, "אֲדֹנָי")
         .replace(/־/g, " ")
@@ -1585,7 +1773,7 @@
         audio.onplaying = () => {
           clearTimeout(timeoutId);
           if (label !== false) {
-            showToast(`🔊 クラウド音声再生: ${originalText}（${phoneticLatin} / ${kana}）`);
+            showToast(`🔊 クラウド音声再生: ${originalText}（${translitText} / ${kana}）`);
           }
         };
         audio.onended = () => {
@@ -1861,7 +2049,7 @@
       const customVoiceName = customVoiceEl ? customVoiceEl.value : "AUTO";
       const rate = rateEl ? parseFloat(rateEl.value) || 0.92 : 0.92;
 
-      const kana = translitToKatakana(translitText, lang);
+      const kana = readingKana(originalText, translitText, lang);
       const phoneticLatin = translitToRealisticPhonetic(translitText, lang);
 
       // Prepare clean original text for native Hebrew/Greek TTS (replace Tetragrammaton with Adonai, maqqef with space)
@@ -1958,7 +2146,7 @@
 
         if (label !== false) {
           const voiceLabel = chosenVoice ? chosenVoice.name.replace(/Microsoft |Google /g, "") : targetLang;
-          showToast(`🔊 ${originalText}（${phoneticLatin} / ${kana}）[${voiceLabel}]`);
+          showToast(`🔊 ${originalText}（${translitText} / ${kana}）[${voiceLabel}]`);
         }
 
         const utter = new SpeechSynthesisUtterance(textToSpeak);
@@ -2049,7 +2237,7 @@
       let cIdx = 0;
 
       const fullTranslit = words.map(w => w.surfaceTranslit).join(" ");
-      showToast(`🔊 節朗読: ${verse.reference}（${translitToRealisticPhonetic(fullTranslit, lang)}）`);
+      showToast(`🔊 節朗読: ${verse.reference}（${fullTranslit}）`);
 
       function speakNextClause() {
         if (!isSequentialPlaying || cIdx >= clauses.length) {
@@ -3111,7 +3299,7 @@
         span.textContent = w.surface;
         // 動詞（分詞・不定詞を含む）は赤字にする（旧約・新約共通）
         if (/(^|＋ |アラム語・)動詞/.test(w.morph || "")) span.classList.add("is-verb");
-        span.dataset.kana = w.lang === "Coptic" ? w.surfaceTranslit : translitToKatakana(w.surfaceTranslit, w.lang); // 単語の読み
+        span.dataset.kana = w.lang === "Coptic" ? w.surfaceTranslit : readingKana(w.surface, w.surfaceTranslit, w.lang); // 単語の読み
         span.dataset.ja = shortJaGloss(w.gloss); // 単語の下の小さな訳（CSS で表示するので本文の文字列は変わらない）
         const posEl = document.createElement("i");
         posEl.className = "ow-pos";
@@ -3228,7 +3416,7 @@
     }
 
     function inspectWordOf(verse, idx) {
-      renderWordInspector(verse.words[idx], verse.reference);
+      renderWordInspector(verse.words[idx], verse.reference, verse, idx);
       // 単語帳に保存したとき、その単語のある節に戻れるようにする
       window._currentInspectedWord.linkedVerseId = verse.id;
       window._currentInspectedWord.linkedWordIndex = idx;
@@ -3314,7 +3502,7 @@
       const isHebrew = w.lang === "Hebrew";
       const font = isHebrew ? "hebrew-text" : "greek-text";
       const silent = w.lang === "Coptic";
-      const kanaNote = t => { const k = translitToKatakana(t, w.lang); return k ? `（${k}）` : ""; };
+      const kanaNote = (text, t) => { const k = readingKana(text, t, w.lang); return k ? `（${k}）` : ""; };
 
       // 見出し（常に見える部分）
       const head = el(pop, "div", "ow-head");
@@ -3331,12 +3519,12 @@
       const left = el(words, "div", "");
       el(left, "div", "text-[10px] text-stone-400", w.dict ? "辞書の見出し語（原形）" : "本文中の語形");
       el(left, "div", `text-2xl font-bold text-stone-900 ${font}`, w.surface);
-      el(left, "div", "text-xs text-stone-500", w.surfaceTranslit + kanaNote(w.surfaceTranslit));
+      el(left, "div", "text-xs text-stone-500", w.surfaceTranslit + kanaNote(w.surface, w.surfaceTranslit));
       if (!w.dict) {
         const right = el(words, "div", "text-right");
         el(right, "div", "text-[10px] text-stone-400", "辞書の見出し語（原形）");
         el(right, "div", `text-2xl font-bold text-amber-700 ${font}`, w.lemma);
-        el(right, "div", "text-xs text-amber-800", w.lemmaTranslit + kanaNote(w.lemmaTranslit));
+        el(right, "div", "text-xs text-amber-800", w.lemmaTranslit + kanaNote(w.lemma, w.lemmaTranslit));
       }
       const row = el(head, "div", "flex flex-wrap gap-1.5 mt-2");
       if (!silent) button(row, "🔊 発音", "bg-amber-600 text-white", () => speakOneWord(w));
@@ -3385,7 +3573,7 @@
       };
       el(section(w.dict ? "意味" : "直訳（グロス）"), "div", "text-sm font-bold text-stone-900", w.gloss);
       if (w.cands && w.cands.length > 1) {
-        const list = el(section(`「${w.cited}」と同じつづりの語（${w.cands.length}語。用例の多い順）`), "div", "flex flex-wrap gap-1 mt-1");
+        const list = el(section(`「${w.cited}」と同じつづりの語（${w.cands.length}語。収録文書での用例の多い順）`), "div", "flex flex-wrap gap-1 mt-1");
         w.cands.forEach(k => {
           const e = LD_BIBLE.lexicon[k], on = k === w.key;
           const b = button(list, `${k} ${shortJaGloss(e[4] || e[2] || "")}`, on ? "bg-amber-600 text-white" : "bg-stone-100 text-stone-700", () => { if (!on) openHebWord(w.cited, k, w.from); });
@@ -3812,6 +4000,21 @@
       return chosen.sort((a, b) => (order.get(a.code) - order.get(b.code)) || a.c - b.c || a.v - b.v);
     }
 
+    // 集計の範囲: 数を出す所には、どの文書を数えたかを必ず添える
+    const CORPUS_GROUPS = [["OT", "旧約"], ["NT", "新約"], ["DC", "第二正典"], ["NA", "新約外典"], ["PS", "偽典"], ["PF", "初代教父"]];
+    const booksOf = t => (LD_BIBLE.index || []).filter(b => b.t === t).length;
+    // 「旧約39書・新約27書…」。filter は検索の絞り込み（ALL / OT / NT / 書コード）
+    function corpusLabel(filter) {
+      if (filter && filter !== "ALL" && filter !== "OT" && filter !== "NT") return `「${bibleBookMeta(filter).name}」だけ`;
+      return CORPUS_GROUPS.filter(([t]) => (!filter || filter === "ALL" || filter === t) && booksOf(t)).map(([t, n]) => `${n}${booksOf(t)}${t === "NA" || t === "PS" || t === "PF" ? "文書" : "書"}`).join("・");
+    }
+    const breakdown = (counts, unit) => CORPUS_GROUPS.filter(([t]) => counts[t]).map(([t, n]) => `${n} ${counts[t].toLocaleString()}${unit}`).join("／");
+    const LANG_SCOPE = {
+      H: "このアプリに収めた旧約39書のヘブライ語・アラム語の本文",
+      G: "このアプリに収めたギリシア語の本文（新約27書のほか、第二正典・新約外典・偽典・初代教父も含む）。旧約のギリシア語訳（七十人訳）は、第二正典のほかは入っていません",
+      C: "このアプリに収めたコプト語の本文（トマスによる福音書）"
+    };
+
     function renderUsages(box, w) {
       const lang = letterOfLang(w.lang);
       const vid = w.dict ? "" : (_owSel && _owSel.id) || currentVerseId;
@@ -3827,17 +4030,21 @@
           .sort((a, b) => data[b][0] - data[a][0])[0];
         const entry = key && data[key];
         if (!entry) return note("用例が見つかりません");
-        const [total, bookCount, packed] = entry;
+        const [total, bookCount, packed, groups] = entry;
         box.textContent = "";
         const head = document.createElement("div");
         head.className = "text-[11px] text-stone-500 mb-1";
-        head.textContent = `全${total}回・${bookCount}書（同じ原語が使われている節の一部です）`;
+        head.textContent = `収録文書で全${total.toLocaleString()}回・${bookCount}書。下はその一部です`;
         box.appendChild(head);
+        const scope = document.createElement("div");
+        scope.className = "text-[11px] text-stone-500 mb-1 leading-relaxed";
+        scope.textContent = (groups ? `内訳: ${breakdown(groups, "回")}。` : "") + `数えた範囲: ${LANG_SCOPE[lang]}。同じ節に2度出れば2回と数えます。`;
+        box.appendChild(scope);
         const list = document.createElement("div");
         list.className = "flex flex-wrap gap-1";
         box.appendChild(list);
         const refs = pickUsages(packed, here);
-        if (!refs.length) head.textContent = "この節だけに出る語です";
+        if (!refs.length) head.textContent = "収録文書では、この節だけに出る語です";
         refs.forEach(ref => {
           const b = document.createElement("button");
           b.type = "button";
@@ -3874,7 +4081,10 @@
           return d;
         };
         const top = make(box, "div", "ow-conc-top");
-        make(top, "div", "text-xs font-bold text-stone-700", `この語がある節: ${total.toLocaleString()}節・${books.length}書`);
+        make(top, "div", "text-xs font-bold text-stone-700", `収録文書でこの語がある節: ${total.toLocaleString()}節・${books.length}書`);
+        const per = {};
+        books.forEach(b => { const t = bibleBookMeta(b.code).t; per[t] = (per[t] || 0) + b.rows.length; });
+        make(top, "div", "text-[11px] text-stone-500 leading-relaxed", `内訳: ${breakdown(per, "節")}。節の数なので、同じ節に何度出ても1と数えます（「用例」の回数とは数え方が違います）。`);
         const sel = make(top, "select", "mt-1 w-full rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm");
         sel.setAttribute("aria-label", "書で絞り込む");
         const opt = (parent, value, text) => { make(parent, "option", "", text).value = value; };
@@ -3948,7 +4158,7 @@
         const parts = own ? [entry.definition] : [];
         if (e[5]) parts.push((own ? "辞書: " : "") + e[5]);
         else if (e[3] || e[2]) parts.push(`辞書（英語）: ${e[2]}${e[3] ? " — " + e[3] : ""}`);
-        const translit = normFullTranslit(entry.lemmaTranslit, entry.lang);
+        const translit = readingLatin(entry.lemma, entry.lemmaTranslit, entry.lang);
         return {
           dict: true, strong: entry.strong, key, lang: entry.lang, surface: entry.lemma, surfaceTranslit: translit,
           lemma: entry.lemma, lemmaTranslit: translit, gloss: entry.gloss, morph: entry.morph || "",
@@ -4091,7 +4301,7 @@
         isHebrew ? "旧約・聖書ヘブライ語" : verse.testament === "DC" ? "第二正典・ギリシア語" : verse.testament === "NA" ? `新約外典・${verse.language}` : verse.testament === "PS" ? "偽典・ギリシア語" : verse.testament === "PF" ? "初代教父・コイネー・ギリシア語" : "新約・コイネー・ギリシア語";
       document.getElementById("verseTitle").textContent = verse.reference;
       ["playFullVerseBtn", "playWordByWordBtn"].forEach(id => { document.getElementById(id).style.display = (verse.words[0] || {}).lang === "Coptic" ? "none" : ""; }); // コプト語の読み上げはない
-      document.getElementById("floatVerseRef").textContent = verse.reference;
+      document.getElementById("refBarInput").placeholder = (m => m ? usageRefLabel({ code: m[1], c: +m[2], v: +m[3] }) : verse.reference)(/^full:([^:]+):(\d+):(\d+)$/.exec(currentVerseId)) + "（個所を入力）";
       syncFullNav();
       document.getElementById("verseDirectionHint").textContent =
         isHebrew ? "原文語順: 右から左 (RTL) ⟵" : "原文語順: 左から右 (LTR) ⟶";
@@ -4140,11 +4350,11 @@
       if (picked && picked.verse.words[_owSel.idx]) {
         inspectWordOf(picked.verse, _owSel.idx);
       } else if (verse.words.length) {
-        renderWordInspector(verse.words[currentWordIndex] || verse.words[0], verse.reference);
+        renderWordInspector(verse.words[currentWordIndex] || verse.words[0], verse.reference, verse, verse.words[currentWordIndex] ? currentWordIndex : 0);
       }
     }
 
-    function renderWordInspector(word, verseRef) {
+    function renderWordInspector(word, verseRef, verse, idx) {
       const isHebrew = word.lang === "Hebrew";
       document.getElementById("inspectorHeaderSub").textContent = `${verseRef} • ${word.strong}`;
 
@@ -4155,7 +4365,7 @@
       document.getElementById("inspSurfaceTranslit").textContent = `音訳: ${word.surfaceTranslit}`;
       const surfKanaEl = document.getElementById("inspSurfaceKana");
       if (surfKanaEl) {
-        surfKanaEl.textContent = word.lang === "Coptic" ? "" : `発音目安: ${translitToKatakana(word.surfaceTranslit, word.lang)}`;
+        surfKanaEl.textContent = word.lang === "Coptic" ? "" : `発音目安: ${readingKana(word.surface, word.surfaceTranslit, word.lang)}`;
       }
 
       const lemmaEl = document.getElementById("inspLemma");
@@ -4165,11 +4375,11 @@
       document.getElementById("inspLemmaTranslit").textContent = `原形音訳: ${word.lemmaTranslit}`;
       const lemmaKanaEl = document.getElementById("inspLemmaKana");
       if (lemmaKanaEl) {
-        lemmaKanaEl.textContent = word.lang === "Coptic" ? "" : `原形発音: ${translitToKatakana(word.lemmaTranslit, word.lang)}`;
+        lemmaKanaEl.textContent = word.lang === "Coptic" ? "" : `原形発音: ${readingKana(word.lemma, word.lemmaTranslit, word.lang)}`;
       }
       document.getElementById("inspStrong").textContent = `${word.strong} (${LANG_JA[word.lang]}辞書)`;
       document.getElementById("inspMorph").textContent = word.morph;
-      renderGrammarHelp(word);
+      renderGrammarHelp(word, verse, idx);
       document.getElementById("inspGloss").textContent = word.gloss;
       document.getElementById("inspDefinition").textContent = word.definition;
 
@@ -4320,7 +4530,7 @@
           </div>
           <div class="flex items-baseline justify-between gap-2">
             <button type="button" class="ld-lex-open text-left text-2xl font-bold text-stone-900 underline decoration-dotted decoration-1 underline-offset-4 ${isHeb ? "hebrew-text" : "greek-text"}" data-strong="${entry.strong}">${entry.lemma}</button>
-            <div class="text-xs font-mono text-amber-700 font-semibold">${entry.lemmaTranslit}</div>
+            <div class="text-xs font-mono text-amber-700 font-semibold">${escapeHtml(readingLatin(entry.lemma, entry.lemmaTranslit, entry.lang))}</div>
           </div>
           <div class="text-sm font-bold text-stone-800 mt-1">${entry.gloss}</div>
           <p class="text-xs text-stone-600 leading-relaxed mt-1.5">${entry.definition}</p>
@@ -4466,7 +4676,7 @@
         head.innerHTML = `
           <div class="flex items-baseline justify-between gap-2">
             <span class="text-2xl font-bold text-stone-900 ${isHeb ? "hebrew-text" : "greek-text"}">${escapeHtml(item.lemma)}</span>
-            <span class="text-xs font-mono text-amber-700">${escapeHtml(item.lemmaTranslit)}</span>
+            <span class="text-xs font-mono text-amber-700">${escapeHtml(readingLatin(item.lemma, item.lemmaTranslit, item.lang))}</span>
           </div>
           <div class="flex items-center justify-between gap-2 mt-1">
             <span class="text-sm font-bold text-stone-800">${escapeHtml(item.gloss)}</span>
@@ -4618,7 +4828,7 @@
       }
 
       const { hits } = searchWholeBible(query, { scope: "READER", filter: "ALL" });
-      countText.textContent = `「${query}」の検索結果: 聖書全巻で ${hits.length.toLocaleString()} 節`;
+      countText.textContent = `「${query}」の検索結果: 収録文書（${corpusLabel("ALL")}）で ${hits.length.toLocaleString()} 節`;
       listEl.innerHTML = "";
 
       const curPos = currentFullPos();
@@ -4688,6 +4898,10 @@
       fillJpSearchBookFilter();
       document.getElementById("jpSearchScopeHint").textContent = SEARCH_SCOPES[scope].hint
         + "スペースで区切ると、すべての語を含む節を探します。原語とStrong番号は、どの範囲でも検索できます。";
+      const corpusEl = document.getElementById("jpSearchCorpus");
+      const pool = searchBooks(filter);
+      const poolText = `${corpusLabel(filter)}（${pool.reduce((n, b) => n + b.rows.length, 0).toLocaleString()}節）`;
+      corpusEl.textContent = `探す範囲: ${poolText}／${scopeEl ? scopeEl.selectedOptions[0].textContent : ""}`;
       const loadingNo = ++_jpSearchLoading;
       renderDefsBox(rawQuery, !!SEARCH_SCOPES[scope].defs);
 
@@ -4698,11 +4912,11 @@
       }
 
       if (!rawQuery) {
-        badgeEl.textContent = `聖書全巻 ${LD_BIBLE.searchCount.toLocaleString()} 節が対象`;
+        badgeEl.textContent = filter === "ALL" ? "収録文書すべてが対象" : "範囲を絞っています";
         revBox.classList.add("hidden");
         listEl.innerHTML = `
           <div class="bg-white rounded-xl border border-stone-200 p-8 text-center space-y-2">
-            <div class="text-sm font-bold text-stone-700">上の検索欄に言葉を入れると、聖書全巻から探します</div>
+            <div class="text-sm font-bold text-stone-700">上の検索欄に言葉を入れると、上に示した範囲から探します</div>
             <p class="text-xs text-stone-500">日本語のほか、原語（ἀγάπη, שָׁלוֹם など）やStrong番号（H7965, G26 など）でも検索できます。探す場所は「検索対象の範囲」で選べます。</p>
           </div>
         `;
@@ -4722,7 +4936,10 @@
       }
 
       const { hits, keyCounts } = searchWholeBible(rawQuery, { scope, filter });
-      badgeEl.textContent = `「${rawQuery}」: ${hits.length.toLocaleString()}節ヒット`;
+      badgeEl.textContent = `「${rawQuery}」: ${hits.length.toLocaleString()}節`;
+      const perGroup = {};
+      hits.forEach(h => { const t = bibleBookMeta(h.code).t; perGroup[t] = (perGroup[t] || 0) + 1; });
+      if (hits.length) corpusEl.textContent += `。見つかった節の内訳: ${breakdown(perGroup, "節")}（同じ節に何度出ても1と数えます）`;
 
       // 逆引き: 見つかった節で使われている、該当する原語
       if (keyCounts.size > 0) {
@@ -4877,8 +5094,8 @@
       const btnLexicon = document.getElementById("tabBtnLexicon");
       const btnSaved = document.getElementById("tabBtnSaved");
 
-      const activeClass = "px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-amber-600 text-white transition flex items-center gap-1.5";
-      const inactiveClass = "px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-stone-300 hover:text-white transition flex items-center gap-1.5";
+      const activeClass = "ld-tab is-on", inactiveClass = "ld-tab";
+      document.body.classList.toggle("ld-reading", tabName === "reader"); // 前後の節のボタンは、本文の画面だけに出す
 
       readerSec.classList.toggle("hidden", tabName !== "reader");
       if (jpSearchSec) jpSearchSec.classList.toggle("hidden", tabName !== "jpsearch");
@@ -5144,7 +5361,7 @@
       box.classList.toggle("hidden", !keys.length);
       list.textContent = "";
       if (!keys.length) return;
-      document.getElementById("jpDefsTitle").textContent = `📖 辞書の説明文に「${rawQuery}」がある語: ${keys.length.toLocaleString()}語`;
+      document.getElementById("jpDefsTitle").textContent = `📖 辞書の説明文に「${rawQuery}」がある語: ${keys.length.toLocaleString()}語（収録した辞書の全項目から。書の絞り込みは効きません）`;
       const terms = rawQuery.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
       const add = (from, to) => keys.slice(from, to).forEach(key => {
         const e = LD_BIBLE.lexicon[key];
@@ -5536,10 +5753,10 @@
       "命令的分詞": "命令の意味で使われる分詞です。",
       "不定詞": "「〜すること」「〜するために」など、名詞のように使われる形です。",
       "分詞": "動詞からできた形容詞で、「〜している（人）」「〜したので」「〜しながら」などと訳されます。格・数・性を持ちます。",
-      "主格": "文の主語（「〜が」「〜は」）を表します。",
-      "属格": "「〜の」（所有・関係）や「〜から」（出どころ）を表します。",
-      "与格": "「〜に」（相手）、「〜で」（手段）、「〜において」（場所・時）などを表します。",
-      "対格": "直接目的語（「〜を」）を表します。",
+      "主格": "文の主語（「〜が」「〜は」）か、「AはBである」のBにあたる述語に使う形です。どちらになるかは文によって違います。",
+      "属格": "「〜の」（所有・関係）や「〜から」（出どころ）を表します。前置詞の後や、一部の動詞の目的語にも使います。",
+      "与格": "「〜に」（相手）、「〜で」（手段）、「〜において」（場所・時）などを表します。前置詞の後にも使います。",
+      "対格": "直接目的語（「〜を」）のほか、前置詞の後、時間や範囲、不定詞の動作の主を表すのにも使います。",
       "呼格": "呼びかけ（「〜よ」）を表します。",
       "冠詞": "「その〜」と特定する働きをします。ギリシア語には「ある〜」にあたる不定冠詞はありません。",
       "関係代名詞": "「〜するところの（人・もの）」と、前の語を説明する文をつなぎます。",
@@ -5619,14 +5836,385 @@
       return { summary: summary.slice(0, 3), items: items.slice(0, 8) };
     }
 
-    function renderGrammarHelp(word) {
+    // ===== この節での働き: 句の解析（主語・述語など）と、格・冠詞・動詞の形を照らし合わせて説明する。食い違うときや決めきれないときは言い切らない =====
+    function contextGrammar(verse, idx) {
+      const W = verse && verse.words, w = W && W[idx];
+      if (!w || w.lang === "Coptic" || !w.morph) return null;
+      const phr = phrasesFor(parseFullId(verse.id)) || [];
+      const P = phr.find(p => p[0] - 1 <= idx && idx <= p[1] - 1) || null;
+      const heb = w.lang === "Hebrew";
+      const lab = p => (p ? p[2].replace(/→\d+$/, "") : "");
+      const roles = p => lab(p).split("+");
+      const tgt = p => { const m = p && /→(\d+)$/.exec(p[2]); return m ? Number(m[1]) - 1 : -1; };
+      const M = i => (W[i] ? W[i].morph || "" : "");
+      const face = i => W[i].surface.replace(/[^\p{L}\p{M}᾽’־ ]+/gu, "").replace(/־$/, "");
+      const ja = i => shortJaGloss(W[i].gloss).replace(/^[（(].*[）)]$/, "");
+      const name = i => face(i) + (ja(i) ? `（${ja(i)}）` : "");
+      const isVerb = i => /動詞/.test(M(i));
+      const finite = i => isVerb(i) && !/分詞|不定詞/.test(M(i));
+      const span = p => { const a = []; for (let i = p[0] - 1; i < p[1] && i < W.length; i++) a.push(i); return a; };
+      const verbOf = p => { if (!p) return -1; const v = span(p).find(finite); if (v !== undefined) return v; const t = tgt(p); return t >= 0 && W[t] && finite(t) ? t : -1; };
+      const mates = v => phr.filter(p => (p[0] - 1 <= v && v < p[1]) || tgt(p) === v); // 同じ動詞にかかわる句
+      const out = [];
+      const say = s => { s = (s || "").replace(/） (?=[ぁ-んァ-ヶ一-龥「])/g, "）"); if (s && !out.includes(s)) out.push(s); };
+      const who = i => subjectPronoun(M(i));
+
+      if (!heb) {
+        const has = (i, t) => M(i).includes(t);
+        const kase = i => (/主格|属格|与格|対格|呼格/.exec(M(i)) || [""])[0];
+        const num = i => (/単数|複数/.exec(M(i).replace(/所有者(単数|複数)/, "")) || [""])[0];
+        const gen = i => (/男性|女性|中性/.exec(M(i)) || [""])[0];
+        const art = i => /^冠詞/.test(M(i));
+        const agree = (a, b) => kase(a) && kase(a) === kase(b) && num(a) === num(b) && (!gen(a) || !gen(b) || gen(a) === gen(b));
+        const noun = i => /^名詞/.test(M(i));
+        const nominal = i => !!kase(i) && !art(i) && !isVerb(i);
+        const copula = i => i >= 0 && /^G0*(1510|1096|5225)$/.test(W[i].strong);
+        const definite = i => art(i) || /固有名詞|人称代名詞|指示代名詞/.test(M(i));
+        const fold = i => foldOriginal(face(i)).replace(/σ$/, "ς");
+
+        // 冠詞の結びつく語
+        const headOfArt = i => {
+          let first = -1;
+          for (let j = i + 1; j < W.length && j <= i + 9; j++) {
+            if (finite(j) || (art(j) && agree(i, j))) break;
+            if (!art(j) && agree(i, j)) {
+              if (noun(j) || (isVerb(j) && first < 0)) return j;
+              if (first < 0) first = j;
+            }
+          }
+          return first;
+        };
+        const artOf = i => { for (let j = i - 1; j >= 0 && j >= i - 9; j--) { if (finite(j)) break; if (art(j) && agree(i, j)) return headOfArt(j) === i ? j : -1; } return -1; };
+
+        // 句の中の主格の語を、まとまりごとに分ける
+        const groups = p => {
+          const gs = [];
+          let cur = null, gap = false;
+          span(p).forEach(i => {
+            if (kase(i) !== "主格") { if (!/^属格|^接続詞|^不変化詞/.test(M(i)) && kase(i) !== "属格") gap = true; return; }
+            if (isVerb(i) && !(cur && cur.art >= 0 && !cur.head) && artOf(i) < 0) { gap = true; return; }
+            const open = cur && cur.art >= 0 && !cur.head, last = cur && cur.m[cur.m.length - 1];
+            const same = cur && num(i) === num(cur.m[0]) && gen(i) === gen(cur.m[0]);
+            // πᾶς・ὅλος・οὗτος などは「全部の〜・この〜」と、冠詞の付いた名詞の外に置かれる
+            const loose = j => /^G0*(3956|3650|537|3778|1565|846)$/.test(W[j].strong);
+            const fresh = !same || (!open && (gap || (art(i) && cur.head && !(last === i - 1 && cur.art < 0 && loose(last)))
+              || (/^形容詞/.test(M(i)) && !loose(i) && cur.art >= 0 && last !== cur.art && !/接続詞/.test(M(i - 1))))); // 冠詞の外の形容詞は述語の位置
+            if (fresh) { cur = { m: [], art: -1, head: false, def: false, wh: false }; gs.push(cur); }
+            gap = false;
+            cur.m.push(i);
+            if (art(i)) cur.art = i; else cur.head = true;
+            if (definite(i)) cur.def = true;
+            if (/疑問代名詞|関係代名詞|不定代名詞/.test(M(i))) cur.wh = true;
+          });
+          return gs.filter(g => g.head || g.m.length);
+        };
+        const gText = g => g.m.map(face).join(" ");
+        // 述語の形容詞は、主語と数・性が合うものだけを組にする
+        const pairs = (pred, subj) => num(pred.m[0]) === num(subj.m[0]) ? !pred.m.some(x => /^形容詞/.test(M(x))) || gen(pred.m[0]) === gen(subj.m[0]) || subj.m.some(x => /[12]人称/.test(M(x)))
+          : !pred.m.some(x => /^形容詞/.test(M(x))) && !subj.m.some(x => /人称代名詞/.test(M(x)));
+        const cache = new Map();
+        // 主格のまとまりが主語か述語か
+        const nomRole = i => {
+          const p = phr.find(q => q[0] - 1 <= i && i < q[1]);
+          if (!p) return null;
+          const gs = cache.get(p) || (cache.set(p, groups(p)), cache.get(p));
+          const g = gs.find(x => x.m.includes(i));
+          if (!g) return null;
+          const R = roles(p), v = verbOf(p), cop = v < 0 || copula(v);
+          const res = (role, other, why) => ({ role, g, v, other, why });
+          if (R.includes("呼びかけ")) return res("呼びかけ");
+          if (g.wh || (g.m[0] > 0 && /^(ως|ωσπερ|ωσει|καθως|καθαπερ|ωσανει)$/.test(fold(g.m[0] - 1)))) return null; // 「〜のように」の中の語
+          const both = () => {
+            if (gs.length < 2) return g.def ? res("主語") : null;
+            const defs = gs.filter(x => x.def);
+            if (gs.some(x => !x.head)) return null;
+            if (defs.length === 1) {
+              const other = g.def ? gs.find(x => x !== g && pairs(x, g)) : defs[0];
+              if (!other || (!g.def && !pairs(g, other))) return null;
+              return g.def ? res("主語", other, true) : res("述語", other, true);
+            }
+            return null;
+          };
+          const S = R.includes("主語"), D = R.includes("述語");
+          if (D && !S) {
+            if ((!cop && !/受動態/.test(M(v))) || !g.head || g.m.some(x => /指示代名詞/.test(M(x)))) return null;
+            const mate = v >= 0 && mates(v).filter(q => q !== p && lab(q) !== "述語").map(q => groups(q).find(x => x.def && x.head && !x.wh && pairs(g, x))).find(Boolean);
+            if (!mate && gs.length > 1 && gs.filter(x => x.def).length === 1) return both();
+            // 冠詞などで特定された語が一つだけで、ほかに主語が見つからないときは、主語か述語かを決めない
+            if (!mate && g.def && !(v >= 0 && /[12]人称/.test(M(v)))) return null;
+            return res("述語", mate || undefined, !!mate && !g.def);
+          }
+          if (S && D) return both();
+          const person = v >= 0 ? (/([123])人称/.exec(M(v)) || [])[1] : "3";
+          const fits = v < 0 || (person === "3" ? num(v) === num(i) || gen(i) === "中性" || gs.length > 1 || /καὶ|καί/.test(gText(g)) || num(v) !== num(i) && S
+            : g.m.some(x => /人称代名詞/.test(M(x))));
+          if (S) { if (!fits) return null; if (cop && gs.length > 1) return both(); return g === gs[0] || fold(g.m[0] - 1) === "και" ? res("主語") : null; }
+          if (v < 0 || !fits) return null;
+          if (copula(v)) return gs.length > 1 ? both() : g.def ? res("主語") : null;
+          return gs.length === 1 && g.head && num(v) === num(i) && !g.m.some(x => /^形容詞/.test(M(x)) && g.m.length === 1) ? res("主語") : null;
+        };
+        const subjectOf = v => {
+          for (const p of mates(v)) for (const g of groups(p)) { const r = nomRole(g.m[0]); if (r && r.role === "主語" && r.v === v) return g; }
+          return null;
+        };
+
+        // 前置詞に支配されているか
+        const prepOf = i => {
+          const from = P ? P[0] - 1 : Math.max(0, i - 6);
+          for (let k = i - 1; k >= from; k--) {
+            if (isVerb(k) && !(artOf(k) >= 0)) return -1;
+            if (!/^前置詞/.test(M(k))) continue;
+            let c = k + 1;
+            while (c < i && !kase(c)) c++;
+            if (kase(c) !== kase(i)) return -1;
+            const between = [];
+            for (let j = k + 1; j < i; j++) if (nominal(j) && !agree(j, i)) between.push(j);
+            if (kase(i) === "属格" && between.length) return -1;
+            // 属格で、前にも同じ形の名詞があるときは、その名詞にかかることもあるので決めない
+            if (kase(i) === "属格" && noun(i)) for (let j = k + 1; j < i; j++) if (noun(j)) return -1;
+            return k;
+          }
+          return -1;
+        };
+
+        // 独立属格は、訳が「〜すると・〜して・〜ので」の形になっている句に限る（名詞を説明する分詞と区別する）
+        const absolute = () => !!P && /分詞句|時の節/.test(lab(P)) && /([るだいたむうくすぬぶぐつ]と|とき|時|て|ので|り|うちに|間に|のに|ながら|ころ)[、。」]?$/.test(P[3]) && !/(について|によって)[、。」]?$/.test(P[3]) && !span(P).some(j => kase(j) === "主格" || (/^前置詞/.test(M(j)) && j === P[0] - 1));
+        const caseRole = i => {
+          const c = kase(i), R = roles(P), v = verbOf(P);
+          if (c === "主格") {
+            const r = nomRole(i);
+            if (!r) return "";
+            if (r.role === "呼びかけ") return "この節では、主格の形で呼びかけ（〜よ）に使われています。";
+            if (r.role === "主語") {
+              return "この節では主語です。" + (r.other ? `述語の ${gText(r.other)} には冠詞がなく、冠詞などで特定されているこちらが主語になります。`
+                : r.v >= 0 ? `動詞 ${name(r.v)} の「〜は・〜が」にあたります。` : "");
+            }
+            const cp = r.v < 0 ? span(phr.find(q => q[0] - 1 <= i && i < q[1])).find(j => /分詞|不定詞/.test(M(j)) && copula(j)) : undefined;
+            const link = cp !== undefined ? `${name(cp)} で` : r.v >= 0 ? `動詞 ${name(r.v)} で` : "「〜である」という動詞を省いた形で、";
+            return `この節では主語ではなく、述語です。${link}主語${r.other ? ` ${gText(r.other)} ` : ""}と結ばれ、主語が何であるか・どのようであるかを述べます。ギリシア語では、このような述語も主格にします。`
+              + (r.why && r.other ? `冠詞などで特定されているのは ${gText(r.other)} のほうなので、そちらが主語と分かります。` : "");
+          }
+          if (c === "呼格") return "この節では、相手への呼びかけです。";
+          const k = prepOf(i);
+          if (k >= 0) return `前置詞 ${name(k)} の後に来るので${c}になっています。「〜${{ 属格: "の", 与格: "に", 対格: "を" }[c]}」と単独で訳すのではなく、${face(k)} とひとまとまりで訳します。`;
+          const inP = P ? span(P) : [];
+          if (c === "属格") {
+            if (R.includes("目的語（属格）") && v >= 0) return `動詞 ${name(v)} が属格の目的語をとるので、属格になっています。`;
+            const abs = inP.find(j => /分詞/.test(M(j)) && agree(i, j) && artOf(j) < 0 && j !== i);
+            if (abs !== undefined && absolute() && !inP.some(j => j < Math.min(i, abs) && kase(j) && kase(j) !== "属格"))
+              return `分詞 ${name(abs)} と同じ属格で組になっています。本文の主語とは別の主語を立てる形（独立属格）で、「${/代名詞|形容詞/.test(M(i)) ? "〜" : ja(i) || "〜"}が〜すると」のように訳すところとみられます。`;
+            for (let j = i - 1; j >= (inP[0] || 0); j--) {
+              if (finite(j) || /^前置詞/.test(M(j))) break;
+              if (/^形容詞/.test(M(j)) && !agree(i, j) && (j === i - 1 || (j === i - 2 && art(i - 1)))) return `前の形容詞 ${name(j)} と結びつく属格です。`;
+              const and = W.slice(j + 1, i).some((x, n) => /^接続詞/.test(M(j + 1 + n)));
+              if (noun(j) && and) return kase(j) === "属格" ? `前の ${name(j)} と同じ属格で並んでいます。` + caseRole(j) : "";
+              if (noun(j) && agree(i, j) && (/固有名詞/.test(M(j) + M(i)))) return `前の ${name(j)} と同じ属格で並び、同じ方・同じものを言い表しています（同格）。`;
+              if (noun(j)) return `前の名詞 ${name(j)} にかかる属格です。`;
+            }
+            const t = tgt(P);
+            if (/^属格の修飾/.test(lab(P)) && t >= 0 && W[t] && noun(t)) return `名詞 ${name(t)} にかかる属格です。`;
+            for (let j = i + 1; j <= i + 3 && j < W.length; j++) {
+              if (isVerb(j) || /^前置詞|^接続詞/.test(M(j))) break;
+              if (noun(j) && !agree(i, j)) return `後ろの名詞 ${name(j)} にかかる属格です。`;
+            }
+            return "";
+          }
+          if (c === "与格") {
+            if (R.includes("間接目的語") && v >= 0) return `動詞 ${name(v)} の相手（〜に）を示す与格です。`;
+            return v >= 0 ? `前置詞を伴わない与格で、動詞 ${name(v)} と結びつきます。相手・手段・時・観点のどれを表すかは文脈から決めます。` : "";
+          }
+          if (c === "対格") {
+            const inf = inP.find(j => /不定詞/.test(M(j)));
+            const fin = inP.find(finite);
+            if (R.includes("目的語補語")) return v >= 0 ? `動詞 ${name(v)} の目的語について、それが何であるか・どのようであるかを述べる対格です。` : "";
+            if (inf !== undefined && fin === undefined) return `不定詞 ${name(inf)} と結びつく対格です。不定詞では、動作をする側（〜が）も受ける側（〜を）も対格で表します。`;
+            if (R.includes("目的語") && v >= 0 && !copula(v) && inf === undefined) return `動詞 ${name(v)} の直接目的語（〜を）です。`;
+            const par = inP.find(j => /分詞/.test(M(j)) && !agree(i, j));
+            if (par !== undefined && fin === undefined) return `分詞 ${name(par)} と結びつく対格です。`;
+            return fin !== undefined && !copula(fin) && inf === undefined && par === undefined ? `動詞 ${name(fin)} と結びつく対格です。` : "";
+          }
+          return "";
+        };
+
+        if (art(idx)) {
+          const h = headOfArt(idx);
+          let inf = -1;
+          if (gen(idx) === "中性" && num(idx) === "単数" && (h < 0 || h > idx + 1)) for (let j = idx + 1; j <= idx + 4 && j < W.length; j++) { if (finite(j)) break; if (/不定詞/.test(M(j)) && (h < 0 || j < h)) { inf = j; break; } }
+          if (inf >= 0) say(`後ろの不定詞 ${name(inf)} に付き、「〜すること」という名詞のまとまりにします。`);
+          else if (h >= 0) {
+            const before = [idx - 1, idx - 2].find(j => W[j] && noun(j) && agree(j, idx));
+            if (before !== undefined && !noun(h)) say(`前の名詞 ${name(before)} を説明する ${name(h)} を導く冠詞です。`);
+            else say(isVerb(h) ? `後ろの分詞 ${name(h)} と格・数・性が一致し、「〜する者・〜するもの」という名詞のまとまりを作ります。`
+              : noun(h) ? `名詞 ${name(h)} に付く冠詞です（${kase(idx)}・${num(idx)}・${gen(idx)}が一致）。`
+              : `後ろの ${name(h)} に付いて、名詞のようにまとめる冠詞です。`);
+            say(caseRole(h).replace(/^この節では/, `この節では、${face(h)} は`));
+          } else if (kase(idx) === "主格" && W[idx + 1] && /^(δε|μεν|ουν)$/.test(fold(idx + 1))) say("後ろに名詞がなく、冠詞だけで「彼は・彼らは」のように前に出た人を指しています。");
+          else say("すぐ後ろに形の合う名詞がありません。続く語句をまとめるか、前に出た語を受けています。");
+        } else if (isVerb(idx) && finite(idx)) {
+          const s = subjectOf(idx), p = (/([123])人称/.exec(M(idx)) || [])[1];
+          if (s) say(`主語は ${gText(s)} です。`);
+          else if (p) say(p === "3" ? `3人称・${num(idx)}の形なので、主語は「${who(idx)}」か、前後にある主格の語です。` : `主語「${who(idx)}」は動詞の語尾に含まれています（${p}人称・${num(idx)}）。`);
+          if (copula(idx)) {
+            const pr = mates(idx).flatMap(q => groups(q)).find(g => { const r = nomRole(g.m[0]); return r && r.role === "述語"; });
+            if (pr) say(`主語と述語 ${gText(pr)} を結んでいます。`);
+          }
+          if (has(idx, "接続法")) {
+            let why = "";
+            for (let j = idx - 1; j >= 0 && j >= idx - 9 && !why; j--) {
+              if (/[.;·]/.test(W[j].surface)) break;
+              const f = fold(j);
+              if (f === "ινα" || f === "οπως") why = `${face(j)} に導かれるので接続法になり、目的や内容（〜するように・〜すること）を表します。`;
+              else if (f === "εαν") why = `${face(j)}（もし〜なら）に導かれるので接続法になっています。`;
+              else if (f === "οταν") why = `${face(j)}（〜するときは）に導かれるので接続法になっています。`;
+              else if (f === "αν" ) why = `${face(j)} を伴い、「だれでも〜するなら・〜するときは」のように、定まっていない場合を述べます。`;
+              else if (f === "μη" && j && /^ου/.test(fold(j - 1))) why = `${face(j - 1)} ${face(j)} を伴い、「決して〜ない」という強い打ち消しになります。`;
+              else if (finite(j)) break;
+            }
+            say(why);
+          }
+          if (has(idx, "命令法")) say(p === "3" ? "この節では、「〜するように・〜させよ」と第三者について命じたり願ったりしています。" : "この節では、相手に向かって命じるか、願っています。");
+        } else if (/分詞/.test(M(idx)) && isVerb(idx)) {
+          const a = artOf(idx), v = verbOf(P);
+          if (a >= 0) { say(`冠詞 ${face(a)} と組んで、「〜する者・〜するもの」という名詞のまとまりになっています。`); say(caseRole(idx)); }
+          else {
+            const cop = P && span(P).find(j => j !== idx && copula(j) && finite(j));
+            if (kase(idx) === "主格" && cop !== undefined && cop !== null && Math.abs(cop - idx) <= 3) say(`${name(cop)} と並んでいるので、組になって「〜している・〜していた」を表す形か、主語を説明する述語とみられます。`);
+            else if (kase(idx) === "主格") say(`主格なので、主語にあたる人・ものの動作や状態を添えています。${v >= 0 ? `主になる動詞は ${name(v)} です。` : ""}`);
+            else {
+              let n = -1;
+              for (let d = 1; d <= 5 && n < 0; d++) for (const j of [idx - d, idx + d]) if (W[j] && nominal(j) && agree(j, idx) && phr.find(q => q[0] - 1 <= j && j < q[1]) === P) { n = j; break; }
+              if (n >= 0) say(kase(idx) === "属格" && absolute() && n < idx + 6 && !span(P).some(j => j < Math.min(n, idx) && kase(j) && kase(j) !== "属格")
+                ? `${name(n)} と同じ属格で組になり、本文の主語とは別の主語を立てる形（独立属格。「〜が…すると」）とみられます。`
+                : `${name(n)} と格・数・性が一致し、その動作や状態を説明しています。`);
+            }
+          }
+        } else if (/不定詞/.test(M(idx)) && isVerb(idx)) {
+          const v = P && span(P).find(j => j < idx && finite(j)), t = tgt(P), g = v !== undefined && v !== null ? v : t >= 0 && W[t] && isVerb(t) && t !== idx ? t : -1;
+          let a = idx - 1;
+          while (a >= 0 && a >= idx - 4 && !art(a) && !finite(a)) a--;
+          if (a >= 0 && art(a) && gen(a) === "中性" && num(a) === "単数") {
+            const k = /^前置詞/.test(M(a - 1)) ? a - 1 : -1;
+            say(k >= 0 ? `${face(k)} ${face(a)} に続く不定詞で、前置詞 ${name(k)} とひとまとまりで訳します。` : `冠詞 ${face(a)} が付き、「〜すること」という名詞のように使われています。`);
+          } else if (g >= 0) say(`動詞 ${name(g)} と結びつく不定詞です。`);
+        } else if (/^前置詞/.test(M(idx)) && fold(idx) !== "ινα") {
+          let j = idx + 1;
+          while (j < W.length && j <= idx + 4 && !kase(j)) j++;
+          if (kase(j)) {
+            const h = art(j) ? headOfArt(j) : j;
+            say(`後ろの${kase(j)}の語 ${h >= 0 ? name(h) : face(j)} と組になります。同じ前置詞でも、後ろの格によって意味が変わります。`);
+          }
+        } else if (/^(不変化詞|副詞|接続詞).*否定/.test(M(idx))) {
+          for (let j = idx + 1; j <= idx + 4 && j < W.length; j++) if (isVerb(j)) { say(`後ろの ${name(j)} にかかる打ち消しの語です。`); break; }
+        } else if (/^関係代名詞/.test(M(idx))) {
+          const k = prepOf(idx);
+          say(k >= 0 ? caseRole(idx) : "性と数は、受ける語（先行詞）に合わせます。格は、ふつう「〜するところの」という文の中での働きで決まります。");
+        } else if (kase(idx)) {
+          const r = kase(idx) === "主格" ? nomRole(idx) : null;
+          if (/^形容詞/.test(M(idx)) && !(r && r.role === "述語")) {
+            let n = -1;
+            for (let d = 1; d <= 4 && n < 0; d++) for (const j of [idx + d, idx - d]) if (W[j] && noun(j) && agree(j, idx) && !W.slice(Math.min(j, idx) + 1, Math.max(j, idx)).some((x, m) => /^前置詞|^接続詞/.test(M(Math.min(j, idx) + 1 + m)) || finite(Math.min(j, idx) + 1 + m)) && P && j >= P[0] - 1 && j < P[1]) { n = j; break; }
+            if (n >= 0) say(`名詞 ${name(n)} と格・数・性が一致し、それを説明しています。`); else say(caseRole(idx));
+          } else say(caseRole(idx));
+        }
+      } else {
+        const segs = i => M(i).replace(/^アラム語・/, "").split(" ＋ ");
+        const nounSeg = i => segs(i).find(s => /^(名詞|固有名詞|形容詞|基数|序数|民族形容詞)/.test(s)) || "";
+        const isNoun = i => !!W[i] && !!nounSeg(i) && !isVerb(i);
+        const cons = i => isNoun(i) && /連語形/.test(nounSeg(i)) && !/代名詞接尾辞/.test(M(i));
+        const mark = i => !!W[i] && /目的語標識/.test(M(i)) && !/代名詞接尾辞/.test(M(i));
+        const onlyPrep = i => !!W[i] && segs(i).some(s => /^前置詞/.test(s)) && segs(i).every(s => /^(前置詞|接続詞)/.test(s));
+        const ownPrep = i => segs(i).some(s => /^前置詞/.test(s));
+        const top = i => { while (i > 0 && cons(i - 1)) i--; return i; }; // 「AのB」の並びの先頭
+        const copula = i => i >= 0 && W[i].strong === "H1961";
+        const free = i => isNoun(i) && top(i) === i && !ownPrep(i) && !onlyPrep(i - 1) && !mark(i - 1)
+          && !(/^形容詞/.test(nounSeg(i)) && isNoun(i - 1));
+        const roleOf = i => { // 並びの先頭の語の働き
+          const p = phr.find(q => q[0] - 1 <= i && i < q[1]);
+          if (!p || !free(i)) return "";
+          const R = roles(p).filter(r => /^(主語|述語|目的語|間接目的語|目的語補語|呼びかけ)$/.test(r));
+          if (!R.length) return "";
+          const all = span(p).filter(free);
+          const got = R.length === 1 ? R[0] : R.length === all.length ? R[all.indexOf(i)] : "";
+          return got === "目的語" && copula(verbOf(p)) ? "述語" : got;
+        };
+        const subjectOf = v => {
+          for (const p of mates(v)) for (const i of span(p)) if (i !== v && isNoun(i) && roleOf(i) === "主語") return i;
+          return -1;
+        };
+        const of = (a, b) => { a = a || "〜"; b = b || "〜"; return b[0] === "～" ? a + b.slice(1) : `${a}の${b}`; }; // 「BのA」
+        const chain = i => { const a = [i]; while (cons(a[a.length - 1]) && isNoun(a[a.length - 1] + 1)) a.push(a[a.length - 1] + 1); return a.map(face).join(" "); };
+        if (/目的語標識/.test(M(idx))) {
+          const v = verbOf(P);
+          if (mark(idx) && isNoun(idx + 1)) say(`次の ${chain(idx + 1)} が${v >= 0 ? `動詞 ${name(v)} の` : ""}直接目的語（〜を）であることを示しています。`);
+        } else if (isVerb(idx) && !/不定詞|分詞/.test(M(idx))) {
+          const s = subjectOf(idx), p = /([123])人称/.exec(segs(idx).find(x => /^動詞/.test(x)) || "");
+          const own = segs(idx).find(x => /^動詞/.test(x)) || "";
+          if (s >= 0) say(`主語は ${chain(s)}（${ja(s) || "—"}）です。`);
+          else if (p) {
+            const form = own.match(/[123]人称|男性|女性|通性|単数|複数/g).join("・");
+            say(p[1] === "3" ? `${form}の形なので、主語は「${subjectPronoun(own)}」か、前後にある名詞です。` : `主語「${subjectPronoun(own)}」は動詞の形に含まれています（${form}）。`);
+          }
+          if (/命令形/.test(own)) say("この節では、相手に向かって命じるか、願っています。");
+        } else if (isVerb(idx)) {
+          const t = tgt(P);
+          if (/分詞/.test(M(idx)) && lab(P) === "述語") say("この節では述語で、主語がしている動作や状態を述べています。");
+          else if (/不定詞連語形/.test(M(idx))) {
+            if (ownPrep(idx)) say("前置詞が付いた不定詞です。前置詞とひとまとまりで訳します。");
+            if (t >= 0 && W[t] && finite(t)) say(`動詞 ${name(t)} にかかっています。`);
+          } else if (/不定詞独立形/.test(M(idx))) {
+            const v = [idx + 1, idx - 1].find(j => W[j] && finite(j) && W[j].strong === w.strong);
+            if (v !== undefined) say(`同じ動詞の ${face(v)} と並べて、意味を強めています（必ず〜する・大いに〜する）。`);
+          }
+        } else if (isNoun(idx)) {
+          const h = top(idx), v = verbOf(P);
+          if (h !== idx) say(`前の ${name(idx - 1)} を受けて、「${of(ja(idx), ja(idx - 1))}」とつながります。`);
+          if (cons(idx) && isNoun(idx + 1)) say(`次の ${name(idx + 1)} と結びついて、「${of(ja(idx + 1), ja(idx))}」というまとまりを作ります（連語形）。`);
+          if (h === idx) {
+            const r = roleOf(idx);
+            if (/^形容詞/.test(nounSeg(idx)) && isNoun(idx - 1) && r !== "述語") say(`前の ${name(idx - 1)} を説明しています。`);
+            else if (ownPrep(idx)) say("前に付いた前置詞とひとまとまりで訳します。");
+            else if (mark(idx - 1)) say(`前に目的語のしるし ${face(idx - 1)} があるので、${v >= 0 ? `動詞 ${name(v)} の` : ""}直接目的語（〜を）です。`);
+            else if (onlyPrep(idx - 1)) say(`前の前置詞 ${name(idx - 1)} とひとまとまりで訳します。`);
+            else if (r === "主語") say(`この節では主語です。${v >= 0 ? `動詞 ${name(v)} の「〜は・〜が」にあたります。` : ""}`);
+            else if (r === "述語" && (v < 0 || copula(v)) && w.strong !== "H5002") say(`この節では主語ではなく、述語です。${v >= 0 && copula(v) ? `動詞 ${name(v)} で主語と結ばれ、` : v < 0 ? "ヘブライ語では「〜である」にあたる動詞を置かずに主語と並べ、" : ""}主語が何であるか・どのようであるかを述べます。`);
+            else if (r === "目的語" && v >= 0) say(`この節では、動詞 ${name(v)} の目的語（〜を）です。`);
+            else if (r === "呼びかけ") say("この節では、相手への呼びかけです。");
+          }
+        } else if (onlyPrep(idx) && W[idx + 1]) say(`次の ${name(idx + 1)} とひとまとまりで訳します。`);
+        else if (/否定詞/.test(M(idx))) {
+          for (let j = idx + 1; j <= idx + 3 && j < W.length; j++) if (isVerb(j)) { say(`後ろの ${name(j)} を打ち消しています。`); break; }
+        }
+      }
+      return { lines: out, part: P ? P[3] : "" };
+    }
+
+    function renderGrammarHelp(word, verse, idx) {
       const box = document.getElementById("inspGrammarHelp");
       if (!box) return;
       const body = document.getElementById("inspGrammarHelpBody");
-      const ex = explainGrammar(word.morph, word.lang);
-      box.classList.toggle("hidden", !ex);
+      const ctx = verse ? contextGrammar(verse, idx) : null;
+      const ex = explainGrammar(word.morph, word.lang) || { summary: [], items: [] };
+      const here = ctx ? ctx.lines : [];
+      box.classList.toggle("hidden", !ex.items.length && !ex.summary.length && !here.length);
       body.innerHTML = "";
-      if (!ex) return;
+      const label = text => {
+        const d = document.createElement("div");
+        d.className = "font-semibold text-stone-500 text-[11px]";
+        d.textContent = text;
+        body.appendChild(d);
+      };
+      if (here.length || (ctx && ctx.part)) {
+        label("この節での働き");
+        here.concat(ctx.part ? [`句ごとの訳では「${ctx.part.replace(/[、。]$/, "")}」の部分にあたります。`] : []).forEach((t, i) => {
+          const p = document.createElement("p");
+          p.className = i < here.length ? "font-semibold text-stone-800" : "text-stone-700";
+          p.textContent = t;
+          body.appendChild(p);
+        });
+      }
+      // 主語の説明は、上で節に即して書いたときは繰り返さない（後ろに付いた代名詞の説明は残す）
+      ex.summary = ex.summary.filter(t => !here.length || !t.startsWith("主語は"));
+      if ((ex.summary.length || ex.items.length) && body.childNodes.length) label("この形の一般的な意味");
       ex.summary.forEach(s => {
         const p = document.createElement("p");
         p.className = "font-semibold text-stone-800";
@@ -5666,9 +6254,9 @@
       else if (lex[2] || lex[3]) defParts.push(`辞書（英語）: ${lex[2]}${lex[3] ? " — " + lex[3] : ""}`);
       return {
         surface,
-        surfaceTranslit: normFullTranslit(translit, lang),
+        surfaceTranslit: readingLatin(surface, translit, lang),
         lemma: lex[0] || surface,
-        lemmaTranslit: normFullTranslit(lex[1], lang),
+        lemmaTranslit: readingLatin(lex[0] || surface, lex[1] || translit, lang),
         strong,
         key: main,
         lang,
@@ -5987,6 +6575,12 @@
       if (window._logosDabarInitialized) return;
       window._logosDabarInitialized = true;
       initVerseSwipe();
+      const setBtn = document.getElementById("settingsBtn"), setBox = document.getElementById("ldSettings");
+      const openSettings = on => { setBox.classList.toggle("hidden", !on); setBtn.setAttribute("aria-expanded", String(on)); };
+      setBtn.addEventListener("click", () => openSettings(setBox.classList.contains("hidden")));
+      document.getElementById("settingsCloseBtn").addEventListener("click", () => openSettings(false));
+      document.addEventListener("pointerdown", ev => { if (!setBox.classList.contains("hidden") && !ev.target.closest("#ldSettings, #settingsBtn")) openSettings(false); });
+      document.addEventListener("keydown", ev => { if (ev.key === "Escape") openSettings(false); });
       document.getElementById("navBackBtn").addEventListener("click", navGoBack);
       document.getElementById("navForwardBtn").addEventListener("click", navGoForward);
       const enToggle = document.getElementById("toggleShowEn");
@@ -6251,7 +6845,7 @@
         ["Ρ", "ρ", "ῥῶ", "rhō", "ロー", "r", "ラ行（巻き舌）。語頭では ῥ（rh）"],
         ["Σ", "σ／ς", "σίγμα", "sigma", "シグマ", "s", "サ行。語の最後だけ ς と書く（λόγος）"],
         ["Τ", "τ", "ταῦ", "tau", "タウ", "t", "タ行の音"],
-        ["Υ", "υ", "ὖ ψιλόν", "u psilon", "ユプシロン", "u（y）", "ユ（口をすぼめたイ）"],
+        ["Υ", "υ", "ὖ ψιλόν", "u psilon", "ユプシロン", "y（二重母音では u）", "ユ（口をすぼめたイ）"],
         ["Φ", "φ", "φῖ", "phi", "フィー", "ph", "ファ行（もとは強いパ）"],
         ["Χ", "χ", "χῖ", "chi", "キー", "ch", "のどの奥のハ（Χριστός クリストス）"],
         ["Ψ", "ψ", "ψῖ", "psi", "プシー", "ps", "プス（ps）"],
@@ -6352,7 +6946,7 @@
           '<tr><td class="gk">υι</td><td>ユイ</td><td><span class="gk">υἱός</span> ヒュイオス（子）</td></tr></tbody></table></div>' +
           '<p><b>気息記号</b>：母音で始まる語の頭に必ずつきます。</p><ul class="list-disc pl-6"><li><span class="gk">ἁ</span>（左向き・<b>有気</b>）…前に「h」をつけて読む：<span class="gk">ἁμαρτία</span> ハマルティア（罪）</li><li><span class="gk">ἀ</span>（右向き・<b>無気</b>）…何もつけない：<span class="gk">ἀγάπη</span> アガペー（愛）</li><li>語頭の <span class="gk">ῥ</span> と <span class="gk">ὑ</span> は必ず有気です：<span class="gk">ῥῆμα</span> レーマ（言葉）、<span class="gk">ὑμεῖς</span> ヒュメイス（あなたがた）</li></ul>' +
           '<p><b>アクセント</b>：<span class="gk">ά</span>（鋭）、<span class="gk">ὰ</span>（重）、<span class="gk">ᾶ</span>（曲）の3種類。読むときは「その音節を強く読む」と考えれば十分です。まれに意味を区別します（<span class="gk">τίς</span>「だれが？」／<span class="gk">τις</span>「ある人」）。</p>' +
-          '<p><b>下書きのイオタ</b>：<span class="gk">ᾳ ῃ ῳ</span> の下の小さな点は、もともと ι があった名残りで、発音しません（<span class="gk">ἐν ἀρχῇ</span> エン・アルケー）。</p>' +
+          '<p><b>下書きのイオタ</b>：<span class="gk">ᾳ ῃ ῳ</span> の下の小さな点は、もともと ι があった名残りで、発音しません（<span class="gk">ἐν ἀρχῇ</span> エン・アルケー）。このアプリでは、音訳にもカナにも入れません（en archē）。</p>' +
           '<p><b>句読点</b>：<span class="gk">,</span> と <span class="gk">.</span> は日本語の読点・句点と同じ。<span class="gk">·</span>（上の点）はセミコロンやコロン、<span class="gk">;</span> は<b>疑問符（？）</b>です。</p>' +
           '<div class="tip">💡 このアプリでは、単語を押すと音訳（例 logos）とカナ読み（ロゴス）が表示され、発音も聞けます。最初はカナを頼りに、声に出して読む練習をしましょう。</div>');
 
@@ -6409,7 +7003,7 @@
         }).join("");
         html += section("intro-g", "7．よく出る単語30",
           '<p>新約聖書の語彙はおよそ5,400語ですが、<b>よく出る上位の語だけで本文のかなりの部分</b>を占めます。下の30語で本文の語のおよそ半分、50回以上出る約300語を覚えると、本文の約8割の語がわかるようになります。番号を押すと「原典辞書」で詳しい意味を見られます。</p>' +
-          '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>原語</th><th>意味</th><th>出現回数</th><th>辞書</th></tr></thead><tbody>' + freqRows + '</tbody></table></div>' +
+          '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>原語</th><th>意味</th><th>出現回数（新約27書での、およその数）</th><th>辞書</th></tr></thead><tbody>' + freqRows + '</tbody></table></div>' +
           '<p class="text-xs text-stone-500">※ 回数は新約聖書全体でのおよその数です。</p>');
 
         html += section("intro-h", "8．このアプリでの学び方とおすすめの順序",
@@ -6424,14 +7018,14 @@
       // 22文字: [文字, 語末形つきの表示, ヘブライ語の名称, 名称の音訳, 名称のカナ, 音訳, 音の説明]
       var HEB = [
         ["א", "א", "אָלֶף", "alef", "アレフ", "ʾ", "それ自体は無音（母音を乗せる台）"],
-        ["בּ ב", "ב", "בֵּית", "bet", "ベート", "b／v", "点（ダゲシュ）ありは b、なしは v"],
+        ["בּ ב", "ב", "בֵּית", "bet", "ベート", "b／v", "点（ダゲシュ）ありは b、なしは v（דָּבָר ダーヴァール）"],
         ["ג", "ג", "גִּימֶל", "gimel", "ギメル", "g", "ガ行の音"],
         ["ד", "ד", "דָּלֶת", "dalet", "ダレト", "d", "ダ行の音"],
         ["ה", "ה", "הֵא", "he", "ヘー", "h", "ハ行の音（語末では多く無音）"],
-        ["ו", "ו", "וָו", "vav", "ヴァヴ", "v（w）", "ヴァ行。母音記号 וּ（ウ）・וֹ（オ）にもなる"],
+        ["ו", "ו", "וָו", "vav", "ヴァヴ", "v", "ヴァ行。母音記号 וּ（ウ）・וֹ（オ）にもなる"],
         ["ז", "ז", "זַיִן", "zayin", "ザイン", "z", "ザ行の音"],
-        ["ח", "ח", "חֵית", "chet", "ヘート", "ch（ḥ）", "のどの奥でこする強いハ"],
-        ["ט", "ט", "טֵית", "tet", "テート", "t（ṭ）", "タ行の音"],
+        ["ח", "ח", "חֵית", "chet", "ヘート", "ḥ", "のどの奥でこする強いハ"],
+        ["ט", "ט", "טֵית", "tet", "テート", "t", "タ行の音"],
         ["י", "י", "יוֹד", "yod", "ヨード", "y", "ヤ行の音。母音記号 ִי（イー）にもなる"],
         ["כּ כ ך", "כ ך", "כַּף", "kaf", "カフ", "k／kh", "点ありは k、なしはのどのハ。語末は ך"],
         ["ל", "ל", "לָמֶד", "lamed", "ラメド", "l", "英語の l の音"],
@@ -6440,7 +7034,7 @@
         ["ס", "ס", "סָמֶךְ", "samekh", "サメフ", "s", "サ行の音"],
         ["ע", "ע", "עַיִן", "ayin", "アイン", "ʿ", "のどを締める音（日本語では無音として読む）"],
         ["פּ פ ף", "פ ף", "פֵּא", "pe", "ペー", "p／f", "点ありは p、なしは f。語末は ף"],
-        ["צ ץ", "צ ץ", "צָדִי", "tsadi", "ツァディ", "ts（ṣ）", "ツの音。語末は ץ"],
+        ["צ ץ", "צ ץ", "צָדִי", "tsadi", "ツァディ", "ts", "ツの音。語末は ץ"],
         ["ק", "ק", "קוֹף", "qof", "コフ", "q", "のどの奥のカ"],
         ["ר", "ר", "רֵישׁ", "resh", "レーシュ", "r", "ラ行の音"],
         ["שׁ שׂ", "ש", "שִׁין", "shin", "シン／スィン", "sh／s", "右上に点で sh（שׁ）、左上に点で s（שׂ）"],
@@ -6498,14 +7092,14 @@
           '<p>母音は、子音の<b>下・上・中</b>に付ける点や線で表します。下の表では、例として <span class="hb">ב</span>（b）に母音記号を付けています。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>記号</th><th>名前</th><th>音</th><th>例</th></tr></thead><tbody>' +
           hbVowelRow("בַ", "パタハ", "ア（短）", "<span class='hb'>בַּת</span> バト（娘）") +
-          hbVowelRow("בָ", "カマツ", "アー（長）／ときにオ", "<span class='hb'>דָּבָר</span> ダーバール（言葉）") +
-          hbVowelRow("בֶ", "セゴール", "エ（短）", "<span class='hb'>מֶלֶךְ</span> メレク（王）") +
+          hbVowelRow("בָ", "カマツ", "アー（長）／ときにオ", "<span class='hb'>דָּבָר</span> ダーヴァール（言葉）") +
+          hbVowelRow("בֶ", "セゴール", "エ（短）", "<span class='hb'>מֶלֶךְ</span> メレフ（王）") +
           hbVowelRow("בֵ", "ツェレ", "エー（長）", "<span class='hb'>בֵּן</span> ベーン（息子）") +
           hbVowelRow("בִ", "ヒレク", "イ", "<span class='hb'>אִישׁ</span> イーシュ（人）") +
           hbVowelRow("בֹ／בוֹ", "ホレム", "オー", "<span class='hb'>יוֹם</span> ヨーム（日）") +
           hbVowelRow("בֻ／בוּ", "キブツ／シュレク", "ウ", "<span class='hb'>רוּחַ</span> ルーアハ（霊・風）") +
           hbVowelRow("בְ", "シェヴァ", "ごく短い「エ」または無音", "<span class='hb'>בְּרִית</span> ベリート（契約）") +
-          hbVowelRow("חֲ חֱ חֳ", "ハテフ（短い母音）", "ごく短いア・エ・オ", "<span class='hb'>אֱלֹהִים</span> エロヒーム（神）") +
+          hbVowelRow("חֲ חֱ חֳ", "ハテフ（短い母音）", "ごく短いア・エ・オ", "<span class='hb'>אֱלֹהִים</span> エローヒーム（神）") +
           '</tbody></table></div>' +
           '<p><b>ダゲシュ</b>：文字の中の点。ベガドケファトの音を硬くするほか、子音を<b>重ねる</b>しるしにもなります（<span class="hb">הַשָּׁמַיִם</span> ハッシャーマイム「その天」）。</p>' +
           '<p><b>マッケフ</b>：<span class="hb">־</span>（上のほうの横線）は、2つの語を1つにつなぐハイフンです（<span class="hb">כָּל־הָאָרֶץ</span> コル・ハーアーレツ「全地」）。</p>' +
@@ -6515,8 +7109,8 @@
         html += section("intro-oc", "3．三つの子音の「語根」──ヘブライ語のしくみの中心",
           '<p>ヘブライ語の単語のほとんどは、<b>3つの子音の語根</b>から作られます。語根が基本の意味を持ち、母音の付け方や、前後に付く文字によって、さまざまな単語になります。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>語根</th><th>基本の意味</th><th>そこから生まれる語</th></tr></thead><tbody>' +
-          '<tr><td class="hb">מ־ל־ך</td><td>治める</td><td><span class="hb">מָלַךְ</span> マーラク（彼は治めた）、<span class="hb">מֶלֶךְ</span> メレク（王）、<span class="hb">מַלְכָּה</span> マルカー（女王）、<span class="hb">מַמְלָכָה</span> マムラーカー（王国）</td></tr>' +
-          '<tr><td class="hb">ד־ב־ר</td><td>語る</td><td><span class="hb">דִּבֶּר</span> ディッベル（彼は語った）、<span class="hb">דָּבָר</span> ダーバール（言葉・事柄）</td></tr>' +
+          '<tr><td class="hb">מ־ל־ך</td><td>治める</td><td><span class="hb">מָלַךְ</span> マーラフ（彼は治めた）、<span class="hb">מֶלֶךְ</span> メレフ（王）、<span class="hb">מַלְכָּה</span> マルカー（女王）、<span class="hb">מַמְלָכָה</span> マムラーハー（王国）</td></tr>' +
+          '<tr><td class="hb">ד־ב־ר</td><td>語る</td><td><span class="hb">דִּבֶּר</span> ディッベル（彼は語った）、<span class="hb">דָּבָר</span> ダーヴァール（言葉・事柄）</td></tr>' +
           '<tr><td class="hb">ק־ד־שׁ</td><td>聖である</td><td><span class="hb">קָדוֹשׁ</span> カードーシュ（聖なる）、<span class="hb">קֹדֶשׁ</span> コーデシュ（聖さ・聖所）</td></tr>' +
           '<tr><td class="hb">שׁ־ל־ם</td><td>完全である</td><td><span class="hb">שָׁלוֹם</span> シャーローム（平和・平安）、<span class="hb">שִׁלֵּם</span> シッレーム（償った）</td></tr></tbody></table></div>' +
           '<div class="tip">💡 知らない単語に出会ったら、まず<b>3つの子音（語根）</b>を探しましょう。節リーダーで単語を押すと、原形（辞書の見出し語）と意味が表示されるので、語根の見当をつける練習になります。</div>');
@@ -6525,7 +7119,7 @@
           '<p>ヘブライ語では、「そして」「その」「～の中で」などの短い語が、<b>単語の頭に直接くっつきます</b>。最初に覚えておくと、辞書で引くべき形がすぐ分かるようになります。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>接頭辞</th><th>意味</th><th>例</th></tr></thead><tbody>' +
           '<tr><td class="hb">וְ</td><td>そして、しかし</td><td><span class="hb">וְהָאָרֶץ</span> ヴェハーアーレツ「そして地は」</td></tr>' +
-          '<tr><td class="hb">הַ</td><td>その（定冠詞）</td><td><span class="hb">הַמֶּלֶךְ</span> ハンメレク「その王」（次の子音にダゲシュ）</td></tr>' +
+          '<tr><td class="hb">הַ</td><td>その（定冠詞）</td><td><span class="hb">הַמֶּלֶךְ</span> ハンメレフ「その王」（次の子音にダゲシュ）</td></tr>' +
           '<tr><td class="hb">בְּ</td><td>～の中で、～によって</td><td><span class="hb">בְּרֵאשִׁית</span> ベレーシート「初めに」</td></tr>' +
           '<tr><td class="hb">לְ</td><td>～に、～のために</td><td><span class="hb">לְדָוִד</span> レダーヴィド「ダビデの（ための）」</td></tr>' +
           '<tr><td class="hb">כְּ</td><td>～のように</td><td><span class="hb">כְּאַיָּל</span> ケアイヤール「鹿のように」</td></tr>' +
@@ -6544,13 +7138,13 @@
           '<tr><th>女性</th><td><span class="hb">תּוֹרָה</span> トーラー（教え）（‑ָה）</td><td><span class="hb">תּוֹרוֹת</span> トーロート（‑וֹת）</td></tr></tbody></table></div>' +
           '<p><b>冠詞</b>は定冠詞 <span class="hb">הַ</span>（その）だけで、不定冠詞（ある～）はありません。</p>' +
           '<p><b>連語形（構成形）</b>：「AのB」は、Bを前に置き、Bを短い形（連語形）にして A を後ろに続けます。日本語と語順が逆です。</p>' +
-          '<ul class="list-disc pl-6"><li><span class="hb">דְּבַר יְהוָה</span> デバル・アドナイ「主の言葉」（<span class="hb">דָּבָר</span> → 連語形 <span class="hb">דְּבַר</span>）</li><li><span class="hb">בְּנֵי יִשְׂרָאֵל</span> ベネー・イスラエル「イスラエルの子ら」（<span class="hb">בָּנִים</span> → <span class="hb">בְּנֵי</span>）</li><li><span class="hb">בֵּית לֶחֶם</span> ベート・レヘム「パンの家」＝ベツレヘム</li></ul>' +
+          '<ul class="list-disc pl-6"><li><span class="hb">דְּבַר יְהוָה</span> デヴァル・アドナイ「主の言葉」（<span class="hb">דָּבָר</span> → 連語形 <span class="hb">דְּבַר</span>）</li><li><span class="hb">בְּנֵי יִשְׂרָאֵל</span> ベネー・イスラーエール「イスラエルの子ら」（<span class="hb">בָּנִים</span> → <span class="hb">בְּנֵי</span>）</li><li><span class="hb">בֵּית לֶחֶם</span> ベート・レヘム「パンの家」＝ベツレヘム</li></ul>' +
           '<div class="tip">💡 形容詞は名詞の<b>後ろ</b>に置き、名詞に冠詞があれば形容詞にも付けます：<span class="hb">הָאִישׁ הַטּוֹב</span> ハーイーシュ・ハットーヴ「その良い人」。</div>');
 
         html += section("intro-of", "6．動詞──完了形・未完了形と7つの語幹",
           '<p>動詞は<b>3つの子音の語根</b>に、母音と接頭辞・接尾辞を付けて活用します。辞書の見出しは、ふつう「<b>彼は～した</b>」（基本語幹・完了形・3人称男性単数）の形です（<span class="hb">שָׁמַר</span> シャーマル「彼は守った」）。</p>' +
           '<p><b>完了形と未完了形</b>：ヘブライ語の動詞は「時（過去・未来）」よりも、動作を<b>完了したものとして見るか、まだ終わっていないものとして見るか</b>を表します。</p>' +
-          '<ul class="list-disc pl-6"><li><b>完了形</b>（接尾辞で人称を表す）：完了した動作、ふつう「～した」</li><li><b>未完了形</b>（接頭辞で人称を表す）：未完了・くり返し・未来、「～する、～するだろう」</li><li><b>ワウ継続未完了形</b>（<span class="hb">וַיִּ…</span>）：物語で出来事を次々に語る形。「<b>そして～した</b>」。旧約の物語で最もよく出ます（<span class="hb">וַיֹּאמֶר</span> ヴァッヨーメル「そして言った」）</li><li>そのほか、<b>命令形</b>・<b>不定詞</b>・<b>分詞</b>があります</li></ul>' +
+          '<ul class="list-disc pl-6"><li><b>完了形</b>（接尾辞で人称を表す）：完了した動作、ふつう「～した」</li><li><b>未完了形</b>（接頭辞で人称を表す）：未完了・くり返し・未来、「～する、～するだろう」</li><li><b>ワウ継続未完了形</b>（<span class="hb">וַיִּ…</span>）：物語で出来事を次々に語る形。「<b>そして～した</b>」。旧約の物語で最もよく出ます（<span class="hb">וַיֹּאמֶר</span> ヴァイヨーメル「そして言った」）</li><li>そのほか、<b>命令形</b>・<b>不定詞</b>・<b>分詞</b>があります</li></ul>' +
           '<div class="tbl-wrap"><table><thead><tr><th>人称</th><th>完了形（<span class="hb">שָׁמַר</span> 守る）</th><th>未完了形</th></tr></thead><tbody>' +
           '<tr><td>彼は</td><td><span class="hb">שָׁמַר</span> シャーマル「守った」</td><td><span class="hb">יִשְׁמֹר</span> イシュモール「守る（だろう）」</td></tr>' +
           '<tr><td>彼女は</td><td><span class="hb">שָׁמְרָה</span> シャーメラー</td><td><span class="hb">תִּשְׁמֹר</span> ティシュモール</td></tr>' +
@@ -6575,7 +7169,7 @@
           '<div class="tbl-wrap"><table><thead><tr><th>原語</th><th>読み</th><th>意味</th><th>文法のポイント</th></tr></thead><tbody>' +
           '<tr><td class="hb">בְּרֵאשִׁית</td><td>ベレーシート</td><td>初めに</td><td>前置詞 <span class="hb">בְּ</span>（～に）＋ <span class="hb">רֵאשִׁית</span>（初め）。語根 <span class="hb">ר־א־שׁ</span>（頭）</td></tr>' +
           '<tr><td class="hb">בָּרָא</td><td>バーラー</td><td>創造した</td><td>カル完了・3人称男性単数。この動詞の主語は聖書では神だけ</td></tr>' +
-          '<tr><td class="hb">אֱלֹהִים</td><td>エロヒーム</td><td>神</td><td>形は男性複数（‑ים）だが、動詞が単数なので「唯一の神」を指す（尊厳の複数）</td></tr>' +
+          '<tr><td class="hb">אֱלֹהִים</td><td>エローヒーム</td><td>神</td><td>形は男性複数（‑ים）だが、動詞が単数なので「唯一の神」を指す（尊厳の複数）</td></tr>' +
           '<tr><td class="hb">אֵת</td><td>エト</td><td>（～を）</td><td>次に来る語が直接目的語であることを示すしるし。訳さない</td></tr>' +
           '<tr><td class="hb">הַשָּׁמַיִם</td><td>ハッシャーマイム</td><td>天</td><td>冠詞 <span class="hb">הַ</span> ＋ <span class="hb">שָׁמַיִם</span>（双数の形）。ダゲシュで <span class="hb">שׁ</span> が重なる</td></tr>' +
           '<tr><td class="hb">וְאֵת</td><td>ヴェエト</td><td>と（～を）</td><td>接続詞 <span class="hb">וְ</span> ＋ <span class="hb">אֵת</span></td></tr>' +
@@ -6589,7 +7183,7 @@
         }).join("");
         html += section("intro-oh", "8．よく出る単語30",
           '<p>旧約聖書の語彙はおよそ8,000語ですが、上位の語が本文の大部分を占めます。特に最初の5つ（接頭辞 <span class="hb">וְ הַ לְ בְּ</span> と <span class="hb">אֵת</span>）はほとんどすべての節に出てきます。番号を押すと「原典辞書」で詳しい意味を見られます。</p>' +
-          '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>原語</th><th>意味</th><th>出現回数</th><th>辞書</th></tr></thead><tbody>' + freqRows + '</tbody></table></div>' +
+          '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>原語</th><th>意味</th><th>出現回数（旧約39書での、およその数）</th><th>辞書</th></tr></thead><tbody>' + freqRows + '</tbody></table></div>' +
           '<p class="text-xs text-stone-500">※ 回数は旧約聖書全体でのおよその数です。</p>');
 
         html += section("intro-oi", "9．このアプリでの学び方とおすすめの順序",
@@ -7782,10 +8376,12 @@
   <div class="ld-ref-bar" role="search" aria-label="聖書個所へ移動">
     <div id="refBarMsg" class="ld-ref-msg" aria-live="polite"></div>
     <form id="refBarForm" class="ld-ref-row" autocomplete="off">
+      <button id="floatPrevVerseBtn" class="ld-step" type="button" title="前の節" aria-label="前の節">‹ 前</button>
       <input id="refBarInput" type="text" inputmode="text" enterkeyhint="go"
              placeholder="聖書個所（例: ヨハネ3:16）" aria-label="聖書個所">
       <button id="refBarMic" class="ld-mic" type="button" title="音声入力" aria-label="音声入力">🎤</button>
-      <button type="submit">開く</button>
+      <button id="refBarGo" type="submit">開く</button>
+      <button id="floatNextVerseBtn" class="ld-step" type="button" title="次の節" aria-label="次の節">次 ›</button>
     </form>
   </div>
 
@@ -7827,7 +8423,17 @@
         SYN.forEach(function (p) { s = s.split(p[0]).join(p[1]); });
         return s.replace(/による|への|の|人/g, "");
       }
-      function setMsg(t) { var m = document.getElementById("refBarMsg"); if (m) m.textContent = t || ""; }
+      var msgTimer = null;
+      // 知らせは帯の上に重ねて出し、しばらくしたら消す（帯は1段のまま）
+      function setMsg(t) {
+        var m = document.getElementById("refBarMsg");
+        if (!m) return;
+        clearTimeout(msgTimer);
+        m.textContent = t || "";
+        if (t && t.indexOf("聞いています") < 0) msgTimer = setTimeout(function () { m.textContent = ""; }, 5000);
+      }
+      // 入力中は「開く」を出し、前後の節のボタンをしまって入力欄を広くする
+      function syncBar() { document.getElementById("refBarForm").classList.toggle("has-text", !!document.getElementById("refBarInput").value); }
 
       function parseRef(raw) {
         var q = kanjiToDigits(raw.normalize("NFKC")).replace(/[、。]/g, " ").trim();
@@ -7902,7 +8508,7 @@
         if (typeof switchTab === "function") switchTab("reader");
         var done = (typeof openFullVerse === "function" ? openFullVerse(b.code, c, v) : null);
         setMsg(b.name + " " + c + ":" + v + " を開きました" + note);
-        var inp = document.getElementById("refBarInput"); if (inp) inp.blur();
+        var inp = document.getElementById("refBarInput"); if (inp) { inp.value = ""; inp.blur(); syncBar(); }
         window.scrollTo({ top: 0, behavior: "smooth" });
         return done;
       }
@@ -7910,7 +8516,7 @@
 
       var form = document.getElementById("refBarForm"), input = document.getElementById("refBarInput");
       form.addEventListener("submit", function (e) { e.preventDefault(); goRef(input.value); });
-      input.addEventListener("input", function () { setMsg(""); });
+      input.addEventListener("input", function () { setMsg(""); syncBar(); });
 
       // 音声入力（Web Speech API。Chrome / Android / Safari など対応ブラウザで有効）
       var mic = document.getElementById("refBarMic");
@@ -7927,7 +8533,7 @@
         rec.onresult = function (ev) {
           var t = "";
           for (var i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript; if (ev.results[i].isFinal) finalText = t; }
-          input.value = t;
+          input.value = t; syncBar();
         };
         rec.onerror = function (ev) {
           stop();
@@ -7945,7 +8551,7 @@
     })();
   </script>
 <script>
-  window.LD_APP_VERSION = 'fa3d07aa773e';
+  window.LD_APP_VERSION = 'bda1d15ba2b1';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
