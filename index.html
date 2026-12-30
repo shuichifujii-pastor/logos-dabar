@@ -358,7 +358,6 @@
       .ld-tab { position: relative; font-size: 12px; }
       .ld-tab-badge { position: absolute; top: -5px; right: -2px; padding: 0 4px; background: #8a7045; color: #fff; line-height: 14px; }
     }
-    #ldSettings { background: #fff; color: #44403c; border-top: 1px solid #3d3f49; border-bottom: 1px solid #a58a58; max-height: 65vh; overflow-y: auto; }
     .ld-set-in { max-width: 80rem; margin: 0 auto; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
     .ld-set-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
     .ld-set-row label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
@@ -394,15 +393,15 @@
   .lit-word:hover, .lit-word:focus-visible { background: rgba(192, 168, 116, .35); outline: none; }
   .ow-verse { padding: 3px 6px; border-radius: 6px; }
   .ow-verse + .ow-verse { margin-top: 4px; }
-  #verseOriginalFull { background: #1f4a39; } /* 原語表示の背景（濃い緑）。句の枠はそれより暗い緑と青緑 */
-  #verseOriginalFull .ow-verse.is-current { background: rgba(255, 255, 255, .09); }
+  :is(#verseOriginalFull, .ld-preview) { background: #1f4a39; } /* 原語表示の背景（濃い緑）。句の枠はそれより暗い緑と青緑 */
+  :is(#verseOriginalFull, .ld-preview) .ow-verse.is-current { background: rgba(255, 255, 255, .09); }
   #verseJapaneseText .ow-verse.is-current, #verseLiteralText .ow-verse.is-current { background: rgba(192, 168, 116, .16); }
   .ow-num { font: 600 11px/1.6 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; padding: 0 6px; margin-inline-end: 8px; border-radius: 4px; background: rgba(117, 113, 107, .18); color: inherit; opacity: .85; vertical-align: middle; cursor: pointer; }
   .ow-num:disabled { background: #8a7045; color: #fff; opacity: 1; cursor: default; }
-  #verseOriginalFull .orig-word { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; text-align: center; margin: 0 1px; line-height: 1.5; }
-  #verseOriginalFull .ow-pos { order: 3; display: block; font-style: normal; }
-  #verseOriginalFull .ow-pos::before { content: attr(data-pos); display: block; direction: ltr; unicode-bidi: isolate; margin-top: 1px; font: 400 10px/13px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #adc1d0; white-space: pre; user-select: none; }
-  #verseOriginalFull.hide-pos .ow-pos { display: none; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; text-align: center; margin: 0 1px; line-height: 1.5; }
+  :is(#verseOriginalFull, .ld-preview) .ow-pos { order: 3; display: block; font-style: normal; }
+  :is(#verseOriginalFull, .ld-preview) .ow-pos::before { content: attr(data-pos); display: block; direction: ltr; unicode-bidi: isolate; margin-top: 1px; font: 400 10px/13px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #adc1d0; white-space: pre; user-select: none; }
+  :is(#verseOriginalFull, .ld-preview).hide-pos .ow-pos { display: none; }
   .ph-group { display: inline-block; vertical-align: top; max-width: 100%; box-sizing: border-box; margin: 0 6px 16px; padding: 6px 10px 8px; border-radius: 10px; background: #18352a; border: 1px solid #4c7562; border-top: 4px solid #c0a874; box-shadow: 0 3px 8px rgba(0, 0, 0, .35); }
   .ph-group:nth-of-type(even) { background: #18353c; border-color: #4a7079; border-top-color: #86a2b7; }
   .ph-group.is-open { min-width: min(100%, 260px); }
@@ -417,14 +416,14 @@
   .ph-notebtn[aria-expanded="true"] { background: #d5c29b; color: #1e212b; }
   .ph-note { width: 0; min-width: 100%; box-sizing: border-box; margin-top: 3px; padding: 4px 8px; border-left: 2px solid #d5c29b; font: 400 13px/1.6 "Yu Gothic UI", "Meiryo", ui-sans-serif, system-ui, sans-serif; color: #e3d7bd; }
   .ph-note.hidden { display: none; }
-  #verseOriginalFull .orig-word.is-verb { color: #dd978b; }
-  #verseOriginalFull .orig-word::before { content: attr(data-kana); order: 1; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #d5c29b; white-space: nowrap; user-select: none; }
-  #verseOriginalFull .orig-word::after { order: 2; content: attr(data-ja); display: block; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #cdc7bc; white-space: nowrap; user-select: none; }
-  #verseOriginalFull .orig-word { cursor: pointer; border-radius: 4px; padding: 1px 1px; transition: background-color .12s; }
-  #verseOriginalFull .orig-word:hover, #verseOriginalFull .orig-word:focus-visible { background: rgba(192, 168, 116, .25); outline: none; }
-  #verseOriginalFull .orig-word.is-match { outline: 1px solid #c0a874; }
-  #verseOriginalFull .orig-word.is-selected { background: rgba(192, 168, 116, .32); box-shadow: 0 2px 0 #a58a58; }
-  #verseOriginalFull .orig-word.is-target { background: rgba(214, 186, 112, .45); outline: 2px solid #e0c27a; outline-offset: 1px; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word.is-verb { color: #dd978b; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word::before { content: attr(data-kana); order: 1; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #d5c29b; white-space: nowrap; user-select: none; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word::after { order: 2; content: attr(data-ja); display: block; direction: ltr; unicode-bidi: isolate; min-height: 15px; font: 400 11px/15px ui-sans-serif, system-ui, "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: 0; color: #cdc7bc; white-space: nowrap; user-select: none; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word { cursor: pointer; border-radius: 4px; padding: 1px 1px; transition: background-color .12s; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word:hover, :is(#verseOriginalFull, .ld-preview) .orig-word:focus-visible { background: rgba(192, 168, 116, .25); outline: none; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word.is-match { outline: 1px solid #c0a874; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word.is-selected { background: rgba(192, 168, 116, .32); box-shadow: 0 2px 0 #a58a58; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word.is-target { background: rgba(214, 186, 112, .45); outline: 2px solid #e0c27a; outline-offset: 1px; }
   #wordPopover { display: none; flex-direction: column; position: absolute; z-index: 200; width: min(400px, calc(100vw - 16px)); background: #fff; border: 1px solid #a58a58; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0,.3); overflow: hidden; }
   #wordPopover .ow-head { flex: none; padding: 10px 12px 8px; border-bottom: 1px solid #e2ddd4; }
   #wordPopover .ow-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; }
@@ -460,7 +459,7 @@
     .ld-nav-row .ld-nav-num { flex: 0 0 auto; width: 76px; }
     #fullBibleStatus:empty { display: none; }
   #wordPopover .ow-head button { padding-left: 7px; padding-right: 7px; }
-    #verseOriginalFull { padding: 8px !important; }
+    :is(#verseOriginalFull, .ld-preview) { padding: 8px !important; }
   }
 </style>
 <style>
@@ -535,7 +534,7 @@
 
   @media (max-width: 640px) { /* 左右の余白を詰めて、一つの句がなるべく一行に収まるようにする */
     main { padding-left: 8px !important; padding-right: 8px !important; }
-    #verseOriginalFull { padding: 8px 4px !important; }
+    :is(#verseOriginalFull, .ld-preview) { padding: 8px 4px !important; }
     .ph-group { margin: 0 2px 10px; padding: 6px 6px 8px; }
   }
 
@@ -587,16 +586,16 @@
   #settingsCloseBtn { min-height: 44px; }
 
   /* カードの文字: 大きさと濃さ */
-  #verseOriginalFull { font-size: calc(24px * var(--fs)); }
-  #verseOriginalFull .orig-word { min-width: 38px; }
-  #verseOriginalFull .orig-word::before { font-size: calc(13px * var(--fs)); line-height: 1.35; min-height: 1.35em; color: #ecd9ab; }
-  #verseOriginalFull .orig-word::after { font-size: calc(13.5px * var(--fs)); line-height: 1.35; min-height: 1.35em; color: #f3efe7; }
-  #verseOriginalFull .ow-pos::before { font-size: calc(12.5px * var(--fs)); line-height: 1.35; color: #d3e2ee; }
-  #verseOriginalFull .orig-word.is-verb { color: #f0a99d; }
-  #verseOriginalFull .is-verb .ow-w { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+  :is(#verseOriginalFull, .ld-preview) { font-size: calc(24px * var(--fs)); }
+  :is(#verseOriginalFull, .ld-preview) .orig-word { min-width: 38px; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word::before { font-size: calc(13px * var(--fs)); line-height: 1.35; min-height: 1.35em; color: #ecd9ab; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word::after { font-size: calc(13.5px * var(--fs)); line-height: 1.35; min-height: 1.35em; color: #f3efe7; }
+  :is(#verseOriginalFull, .ld-preview) .ow-pos::before { font-size: calc(12.5px * var(--fs)); line-height: 1.35; color: #d3e2ee; }
+  :is(#verseOriginalFull, .ld-preview) .orig-word.is-verb { color: #f0a99d; }
+  :is(#verseOriginalFull, .ld-preview) .is-verb .ow-w { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
   .ph-words { text-wrap: balance; word-spacing: -4px; } /* 折り返すときは、一語だけが次の行に残らないように分ける */
   .ph-words .orig-word { margin: 0; word-spacing: 0; }
-  body.ld-nokana #verseOriginalFull .orig-word::before, body.ld-nogloss #verseOriginalFull .orig-word::after, body.ld-nopos #verseOriginalFull .ow-pos { display: none; }
+  body.ld-nokana :is(#verseOriginalFull, .ld-preview) .orig-word::before, body.ld-nogloss :is(#verseOriginalFull, .ld-preview) .orig-word::after, body.ld-nopos :is(#verseOriginalFull, .ld-preview) .ow-pos { display: none; }
   .ph-ja { font-size: calc(16px * var(--fs)); line-height: calc(1.55 * var(--lead)); }
   .ph-fn { font-size: calc(13px * var(--fs)); color: #d3e2ee; }
   .ph-target { color: #dcd7cc; }
@@ -647,6 +646,77 @@
   #wordPopover .ow-act.ow-main { background: #8a7045; border-color: #8a7045; color: #fff; font-weight: 700; }
   #wordPopover .ow-conc-ref, #wordPopover .ow-conc-text { font-size: 14px; }
 </style>
+<style>
+  /* ===== 2026-12-30 P1: 辞書検索・設定シート・入門・説教準備 ===== */
+  .ld-lexbox { padding: 10px; border: 1px solid #e2ddd4; border-radius: 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+  .ld-lexinput { position: relative; }
+  .ld-lexinput input { width: 100%; min-height: 46px; padding: 8px 48px 8px 14px; border: 1px solid #bdb6a9; border-radius: 10px; background: #fbf9f5; font-size: 16px; }
+  .ld-lexinput input::placeholder { color: #6b665f; opacity: 1; }
+  .ld-lexinput button { position: absolute; right: 1px; top: 1px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #57534e; }
+  .ld-lexinput button.hidden { display: none; }
+  .ld-chips { display: flex; gap: 6px; }
+  .ld-chips button { flex: 1 1 auto; min-height: 44px; padding: 4px 8px; border: 1px solid #cdc7bc; border-radius: 999px; background: #fff; color: #44403c; font-size: 13px; white-space: nowrap; }
+  .ld-chips [aria-pressed="true"] { background: #1f4a39; border-color: #1f4a39; color: #fff; font-weight: 700; }
+  .ld-chips [aria-pressed="true"]::before { content: "✓ "; }
+  @media (min-width: 640px) { .ld-chips button { flex: 0 0 auto; padding: 4px 16px; } }
+  #lexiconGrid { gap: 10px; }
+  .ld-foldnote > summary { cursor: pointer; min-height: 36px; padding: 6px 0; font-size: 13px; color: #2f475a; font-weight: 600; }
+  .ld-foldnote > p { font-size: 13px; line-height: 1.7; color: #4a4642; }
+  .ld-lexcard > div:first-child { position: relative; padding-right: 26px; }
+  .ld-lexgo { position: absolute; right: -8px; top: 50%; margin-top: -12px; width: 24px; height: 24px; color: #8a7045; }
+  .ld-lexdef { margin-top: 6px; font-size: 14px; line-height: 1.65; color: #44403c; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .ld-lexuses { max-height: 72px; overflow: hidden; font-size: 13px; color: #57534e; }
+  .ld-lexuses:empty { display: none; }
+  .ld-lexuses button { min-height: 32px; margin: 2px 4px 2px 0; padding: 2px 10px; border: 1px solid #ddd6c9; border-radius: 8px; color: #2f475a; font-weight: 600; }
+  .ld-lexcount { font-size: 12.5px; color: #57534e; }
+  .ld-lexcard > div:last-child button { min-height: 40px; padding: 4px 12px; font-size: 13px; }
+
+  /* 設定シート */
+  #ldSettings { background: rgba(0, 0, 0, .25); }
+  #ldSettings .ld-sheet-in { height: 72vh; }
+  #settingsCloseBtn { margin: 0; padding: 0; background: none; }
+  .ld-preview-wrap { flex: none; max-height: 24vh; overflow: hidden; background: #1f4a39; padding: 8px; }
+  .ld-preview { text-align: center; color: #f0e9da; line-height: 1.6; pointer-events: none; }
+  .ld-preview .ph-group { margin: 0; }
+  #ldSettings .ld-set-in { display: block; max-width: none; margin: 0; padding: 10px 14px 20px; font-size: 14px; }
+  .ld-setline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid #ece7de; font-size: 15px; cursor: pointer; }
+  .ld-setline select { min-height: 40px; max-width: 68%; min-width: 0; padding: 4px 8px; border: 1px solid #cdc7bc; border-radius: 8px; background: #fff; font-size: 15px; text-overflow: ellipsis; }
+  .ld-setline input[type="checkbox"] { width: 24px; height: 24px; }
+  .ld-preset-note { margin-top: 6px; }
+  #ldSettings .ld-abbr { margin-top: 8px; }
+  #ldSettings .ld-abbr summary { min-height: 44px; }
+  .ld-abbr-list-note { padding: 0 12px 10px; }
+  .ld-abbr-list-note p { margin-top: 4px; }
+
+  /* 入門 */
+  .ld-langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ld-langbtn { min-height: 56px; border: 1px solid #cdc7bc; border-radius: 10px; background: #fff; color: #44403c; }
+  .ld-langbtn b, .ld-langbtn span { display: block; }
+  .ld-langbtn b { font-size: 15px; } .ld-langbtn span { font-size: 13px; }
+  .ld-langbtn[aria-pressed="true"] { border: 2px solid #1f4a39; background: #eef3ef; }
+  .ld-langbtn[aria-pressed="true"] b { text-decoration: underline; text-underline-offset: 4px; }
+  .ld-langbtn[aria-pressed="true"] b::before { content: "✓ "; }
+  .ld-introhead { display: flex; justify-content: space-between; margin-top: 8px; font-size: 15px; font-weight: 700; color: #1e212b; }
+  .ld-introhead span { color: #5a492f; }
+  .ld-introbar { height: 8px; margin: 6px 0; border-radius: 4px; background: #e7e2d8; overflow: hidden; }
+  .ld-introbar i { display: block; height: 100%; background: #1f4a39; }
+  .ld-introlist { list-style: none; margin: 0; padding: 0; }
+  .ld-introlist a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border-bottom: 1px solid #ece7de; color: #2a2d37; font-size: 15px; }
+  .ld-introlist a span { flex: 1 1 auto; min-width: 0; }
+  .ld-introlist a > i { flex: none; width: 22px; height: 22px; border: 2px solid #a29d94; border-radius: 50%; font-style: normal; font-size: 13px; line-height: 18px; text-align: center; color: #1f4a39; font-weight: 700; }
+  .ld-introlist em { flex: none; font-style: normal; font-size: 12.5px; color: #57534e; }
+  .ld-introlist .is-next { background: #f8f5ee; font-weight: 700; }
+  .ld-introlist .is-next em { color: #5a492f; }
+  .ld-introfoot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2ddd4; }
+  .ld-introfoot button { flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; }
+  .ld-introgo { background: #1f4a39; color: #fff; }
+  .ld-introdone { border: 1px solid #bdb6a9; background: #fff; color: #44403c; }
+  .ld-introdone[aria-pressed="true"] { background: #eef3ef; border-color: #1f4a39; }
+
+  /* 単語の詳細 */
+  .ow-tools { display: flex; flex: none; }
+  @media (max-width: 640px) { #wordPopover .ow-foot { gap: 4px; padding: 6px; } #wordPopover .ow-foot .ow-act { font-size: 12.5px; padding: 4px 3px; } }
+</style>
   <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
   <meta name="theme-color" content="#1e212b" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -693,51 +763,6 @@
         <button id="tabBtnFathers" type="button" title="初代教父著書" class="ld-tab"><span>初代教父</span></button>
         <button id="tabBtnIntro" type="button" title="原典入門" class="ld-tab"><span>原典入門</span></button>
       </nav>
-    </div>
-    <div id="ldSettings" class="hidden">
-      <div class="ld-set-in">
-        <div class="ld-presets" role="group" aria-label="学習の段階">
-          <button type="button" data-preset="beginner"><b>初心者</b><span>かな・意味・やさしい解説</span></button>
-          <button type="button" data-preset="sermon"><b>説教準備</b><span>意味・直訳・辞書・メモ</span></button>
-          <button type="button" data-preset="study"><b>精読</b><span>解析の詳細・用例・Strong番号</span></button>
-        </div>
-        <p id="presetNote" class="ld-preset-note"></p>
-        <div class="ld-set-row">
-          <label>文字の大きさ <select data-view="size"><option value="s">小</option><option value="m">標準</option><option value="l">大</option><option value="x">特大</option></select></label>
-          <label>行間 <select data-view="lead"><option value="s">狭い</option><option value="m">標準</option><option value="l">広い</option></select></label>
-          <label>単語の下の解析 <select data-view="pos"><option value="none">出さない</option><option value="simple">品詞だけ</option><option value="full">詳細（略号）</option></select></label>
-        </div>
-        <div class="ld-set-row">
-          <label><input type="checkbox" data-view="kana"><span>かな読み</span></label>
-          <label><input type="checkbox" data-view="gloss"><span>単語の意味</span></label>
-          <label><input type="checkbox" data-view="strong"><span>Strong番号</span></label>
-        </div>
-        <div class="ld-set-row">
-          <label><input id="toggleShowEn" type="checkbox" checked><span>英訳（BSB）を表示</span></label>
-          <button id="settingsCloseBtn" type="button">閉じる</button>
-        </div>
-        <div class="ld-set-row">
-          <select id="voiceModeSelect" aria-label="発音スタイル選択" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-500">
-            <option value="realistic_auto">発音: 自動（Web Speech → クラウド音声 → WebAudio内蔵シンセ自動切替）</option>
-            <option value="webaudio_synth">発音: 内蔵WebAudio声道シンセ（TTS非対応ブラウザ・オフライン確実発音）</option>
-            <option value="cloud_audio">発音: HTML5 Audio クラウドTTS（Web Speech非対応端末向け）</option>
-            <option value="classical_koine">発音: 聖書古典再建音（コイネー・マソラ音韻 / カタカナなし）</option>
-            <option value="native_only">発音: 現代ヘブライ・ギリシア語ネイティブ (he-IL / el-GR)</option>
-            <option value="kana_guide" selected>発音: 日本語カナ発音ガイド (ja-JP)</option>
-          </select>
-          <select id="customVoiceSelect" aria-label="使用ボイス選択" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 max-w-[210px] truncate focus:outline-none focus:ring-1 focus:ring-amber-500" title="端末内の高音質ニューラル音声を選択">
-            <option value="AUTO">🎙️ ボイス: 自動（最高音質Neural優先）</option>
-          </select>
-          <select id="speechRateSelect" aria-label="読み上げ速度" class="rounded border border-stone-300 bg-stone-50 px-2 py-1 text-xs text-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-500">
-            <option value="0.78">速度: ゆっくり朗読 (0.78x)</option>
-            <option value="0.92" selected>速度: 自然な朗読 (0.92x)</option>
-            <option value="1.05">速度: やや速め (1.05x)</option>
-          </select>
-        </div>
-        <p>原語の動詞（分詞・不定詞を含む）は赤字です。単語にカーソルを合わせる（スマホは押す）と、意味・文法・発音が出ます。初めは音を消してあります。上の「消音中」を押すと音が出て、もう一度押すと消えます（次に開いたときも同じ状態です）。スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</p>
-        <details class="ld-abbr"><summary>品詞・文法の略号の一覧</summary><div class="ld-abbr-list"></div></details>
-        <p>読みの方針: 音訳とカナは、原語のつづりから同じ規則で作っています。ギリシア語の下書きのイオタ（ᾳ ῃ ῳ）は発音しないので、音訳にもカナにも入れません（ἀρχῇ archē アルケー）。ヘブライ語の神の御名は「アドナイ」と読みます。</p>
-      </div>
     </div>
   </header>
 
@@ -1144,17 +1169,17 @@
 
     <!-- VIEW 2: LEXICON & STRONG'S CONCORDANCE -->
     <section id="viewLexicon" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div class="flex-1 relative">
-          <input id="lexiconSearchInput" type="text" placeholder="Strong番号（H430, G26）、日本語（愛、霊、創造）、音訳（agape, ruach, logos）で検索..." class="w-full rounded-lg border border-stone-300 bg-stone-50 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      <div class="ld-lexbox">
+        <div class="ld-lexinput">
+          <input id="lexiconSearchInput" type="text" enterkeyhint="search" aria-label="辞書を検索" placeholder="日本語・原語・Strong番号">
+          <button id="lexiconClearBtn" type="button" class="hidden" aria-label="入力を消す" title="入力を消す"><svg class="ld-ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
         </div>
-        <div class="flex items-center gap-2">
-          <select id="lexiconLangFilter" class="rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
-            <option value="ALL">すべての言語</option>
-            <option value="Hebrew">ヘブライ語（H番号）のみ</option>
-            <option value="Greek">ギリシア語（G番号）のみ</option>
-            <option value="Coptic">コプト語（C番号）のみ</option>
-          </select>
+        <select id="lexiconLangFilter" hidden aria-hidden="true"><option value="ALL"></option><option value="Hebrew"></option><option value="Greek"></option><option value="Coptic"></option></select>
+        <div class="ld-chips" role="group" aria-label="言語">
+          <button type="button" data-lexlang="ALL">全言語</button><button type="button" data-lexlang="Greek">ギリシア語</button><button type="button" data-lexlang="Hebrew">ヘブライ語</button><button type="button" data-lexlang="Coptic">コプト語</button>
+        </div>
+        <div class="ld-chips" role="group" aria-label="探し方">
+          <button type="button" data-lexkind="all">すべて</button><button type="button" data-lexkind="mean">意味</button><button type="button" data-lexkind="word">原語・読み</button><button type="button" data-lexkind="num">番号</button>
         </div>
       </div>
 
@@ -1720,7 +1745,7 @@
       select.innerHTML = "";
       const autoOpt = document.createElement("option");
       autoOpt.value = "AUTO";
-      autoOpt.textContent = "🎙️ ボイス: 自動（最高音質Neural優先）";
+      autoOpt.textContent = "自動（いちばん自然な声）";
       select.appendChild(autoOpt);
 
       relevant.forEach(v => {
@@ -2597,7 +2622,7 @@
       if (window._toastTimer) clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => {
         banner.classList.add("hidden");
-      }, 2400);
+      }, Math.max(2400, String(msg).length * 90)); // 長い知らせは、読み終わるまで出しておく
     }
 
     function copyTextSafe(text, successMessage) {
@@ -3554,6 +3579,18 @@
       return n(a) === n(b);
     }
 
+    // 設定シートの見本: いま開いている節の最初の句を写す
+    window.ldPreview = () => {
+      const box = document.getElementById("viewPreview"), src = document.querySelector("#verseOriginalFull .ph-group") || document.querySelector("#verseOriginalFull .orig-word");
+      box.textContent = "";
+      if (!src) return;
+      box.className = "ld-preview " + (document.getElementById("verseOriginalFull").dir === "rtl" ? "hebrew-text" : "greek-text");
+      box.dir = document.getElementById("verseOriginalFull").dir;
+      const copy = src.cloneNode(true);
+      copy.querySelectorAll("button, .ph-note").forEach(x => x.remove());
+      copy.querySelectorAll("[tabindex]").forEach(x => { x.removeAttribute("tabindex"); x.removeAttribute("role"); x.classList.remove("is-selected"); });
+      box.appendChild(copy);
+    };
     function initViewSettings() {
       const box = document.getElementById("ldSettings"), note = document.getElementById("presetNote");
       const names = { beginner: "初心者", sermon: "説教準備", study: "精読" };
@@ -3568,7 +3605,11 @@
         try { localStorage.setItem(VIEW_KEY, JSON.stringify(ldView)); } catch (e) {}
         applyView();
         show();
+        cancelReadingAnchor();
+        const anchor = readingAnchor(null); // 文字の大きさが変わっても、読んでいた欄の位置を保つ
         renderCurrentVerse();
+        restoreReadingAnchor(anchor);
+        ldPreview();
       };
       box.addEventListener("change", ev => {
         const f = ev.target.closest("[data-view]");
@@ -3772,6 +3813,31 @@
       if (autoSpeak && autoSpeak.checked && !reading && !noSpeak && w.lang !== "Coptic") speakOneWord(w);
     }
 
+    // ===== 説教準備: 引用の形と、節の研究メモへの追加 =====
+    // 例: λόγος（ロゴス logos）「言葉・ことば・ロゴス」— ヨハネによる福音書 1:1［名詞・主格・単数・男性／G3056］
+    function citeWord(w) {
+      const form = bareForm(w.surface), kana = readingKana(w.surface, w.surfaceTranslit, w.lang);
+      const gloss = String(w.gloss || "").replace(/（[^ぁ-んァ-ヶ一-龠]*）$/, "");
+      const base = !w.dict && !sameForm(form, w.lemma) ? `見出し語 ${w.lemma}` : "";
+      const verse = !w.dict && _owSel ? getVerseById(_owSel.id) : null;
+      return `${form}（${[kana, w.surfaceTranslit].filter(Boolean).join(" ")}）「${gloss}」` + (w.dict ? "" : `— ${verse ? verse.reference : w.verseRef}`) +
+        `［${[w.morph, base, w.strong].filter(Boolean).join("／")}］`;
+    }
+    function addToVerseMemo(w) {
+      const id = _owSel ? _owSel.id : currentVerseId, p = id.startsWith("full:") && parseFullId(id);
+      if (!p) return;
+      const key = `${p.code}:${p.c}:${p.v}`, k = NOTE_KINDS.memo, line = citeWord(w), ref = getVerseById(id).reference;
+      if (k.editKey === key) commitNote("memo"); // 書きかけの分を先に保存する
+      const all = loadNotes("memo"), old = all[key], text = old ? old.x : "";
+      if (text.split("\n").includes(line)) { showToast(`この語は、${ref} の研究メモにもう入っています`); return; }
+      all[key] = { x: text ? `${text}\n${line}` : line, t: Math.max(Date.now(), old ? old.t + 1 : 0) };
+      if (!storeNotes("memo", all)) return;
+      if (window.LD_cloud) window.LD_cloud.pushNotes();
+      if (k.editKey === key) { noteEl("memo", "Area").value = all[key].x; autoGrowTextarea(noteEl("memo", "Area")); }
+      if (id === currentVerseId) updateNote("memo", [{ current: true, pos: currentFullPos() }]);
+      showToast(`追加しました → ${ref} の研究メモ（節ごとの記録。本文の下と「単語帳・メモ」で見られます）`);
+    }
+
     function showWordPopover(w, anchor) {
       let pop = document.getElementById("wordPopover");
       if (!pop) {
@@ -3852,7 +3918,16 @@
         el(base, "bdi", `ow-lemma-w ${font}`, w.lemma);
         base.append(" " + w.lemmaTranslit + kanaNote(w.lemma, w.lemmaTranslit));
       }
-      const shut = el(words, "button", "ow-close");
+      const tools = el(words, "div", "ow-tools");
+      if (!silent) {
+        const say = el(tools, "button", "ow-close");
+        say.type = "button";
+        say.title = "発音";
+        say.setAttribute("aria-label", "発音");
+        say.innerHTML = '<svg class="ld-ico" aria-hidden="true"><use href="#i-on"></use></svg>';
+        say.addEventListener("click", () => { if (!mutedNotice()) speakOneWord(w); });
+      }
+      const shut = el(tools, "button", "ow-close");
       shut.type = "button";
       shut.title = "閉じる";
       shut.setAttribute("aria-label", "閉じる");
@@ -3914,7 +3989,7 @@
         }
       }
 
-      const dict = section("辞書");
+      const dict = section(w.dict ? "辞書" : "辞書（この語の一般の意味）");
       const num = el(dict, "div", "ow-strong", `${silent ? "辞書の番号" : "Strong番号"} ${w.strong}（${LANG_JA[w.lang]}辞書）`);
       if (panel === "easy") num.classList.add("hidden");
       const open = panel === "study" || w._defOpen;
@@ -3934,7 +4009,7 @@
       if (!w.dict && !silent) button(more, "見出し語の発音", "ow-act", () => {
         if (!mutedNotice()) speakBiblicalText({ originalText: w.lemma, translitText: w.lemmaTranslit, lang: w.lang });
       });
-      button(more, "引用コピー", "ow-act", () => {
+      button(more, "辞書の解説ごとコピー", "ow-act", () => {
         if (w.dict) copyTextSafe(`【原典辞書】${w.lemma}（${w.lemmaTranslit} | Strong: ${w.strong}）\n意味: ${w.gloss}\n解説: ${w.definition}`, "辞書の内容をコピーしました");
         else document.getElementById("copyWordInfoBtn").click();
       });
@@ -3946,7 +4021,8 @@
 
       // 主な操作（いつも下に見える）
       const row = el(pop, "div", "ow-foot");
-      if (!silent) button(row, "発音", "ow-act ow-main", () => { if (!mutedNotice()) speakOneWord(w); });
+      if (!w.dict) button(row, "説教メモへ追加", "ow-act ow-main", () => addToVerseMemo(w));
+      button(row, "引用コピー", "ow-act" + (w.dict ? " ow-main" : ""), () => copyTextSafe(citeWord(w), "引用の形でコピーしました: " + citeWord(w)));
       const mainBookmark = document.getElementById("bookmarkWordBtn");
       const isSaved = () => savedWords.some(item => item.strong === w.strong);
       const save = button(row, isSaved() ? "保存済み" : "＋ 単語帳", "ow-act", () => {
@@ -3964,7 +4040,7 @@
         if (span) showWordPopover(w, (sel.com !== undefined && comWordAt(sel.com)) || span);
       });
       const memoOf = () => (savedWords.find(item => item.strong === w.strong) || {}).note || "";
-      const memoBtn = button(row, memoOf() ? "メモあり" : "メモ", "ow-act", () => {
+      const memoBtn = button(w.dict ? row : more, memoOf() ? "この語のメモあり" : "この語のメモ", "ow-act", () => {
         pop._setConc(false);
         memo.classList.remove("hidden");
         autoGrowTextarea(area);
@@ -3984,7 +4060,7 @@
 
       // この原語の研究メモ（書くと自動で保存し、単語帳になければ追加する）
       const memo = el(memoSlot, "div", "ow-memo mt-2" + (memoOf() || ldView.panel === "sermon" ? "" : " hidden"));
-      el(memo, "div", "ow-label", "研究メモ（自動保存・単語帳に入ります）");
+      el(memo, "div", "ow-label", "この語のメモ（自動保存。単語帳に、語ごとに残ります）");
       const area = el(memo, "textarea", "ld-autogrow block w-full rounded-lg border border-stone-300 bg-stone-50 px-2 py-1.5 text-sm leading-normal text-stone-800");
       area.rows = 1;
       area.placeholder = "気づきや説教のメモ";
@@ -4005,7 +4081,7 @@
           if (w.dict) renderLexiconView();
           save.textContent = "保存済み";
         }
-        memoBtn.textContent = note ? "メモあり" : "メモ";
+        memoBtn.textContent = note ? "この語のメモあり" : "この語のメモ";
         status.textContent = "保存しました";
       };
       area.addEventListener("input", () => {
@@ -4932,14 +5008,40 @@
       window._currentInspectedWord = { ...word, surface: bareForm(word.surface), verseRef };
     }
 
+    let _lexKind = "all";
+    // 見出しだけを見せて、押すと開く説明
+    function foldNote(parent, label, text) {
+      const d = document.createElement("details"), sum = document.createElement("summary"), p = document.createElement("p");
+      d.className = "ld-foldnote col-span-full";
+      sum.textContent = label;
+      p.textContent = text;
+      d.append(sum, p);
+      parent.appendChild(d);
+    }
+    function initLexiconControls() {
+      const input = document.getElementById("lexiconSearchInput"), lang = document.getElementById("lexiconLangFilter");
+      const mark = () => {
+        document.querySelectorAll("[data-lexlang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lexlang === lang.value)));
+        document.querySelectorAll("[data-lexkind]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lexkind === _lexKind)));
+      };
+      let timer = null;
+      input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(renderLexiconView, 180); }); // 打ち終わるのを少し待つ
+      document.getElementById("lexiconClearBtn").addEventListener("click", () => { input.value = ""; renderLexiconView(); input.focus(); });
+      document.querySelectorAll("[data-lexlang]").forEach(b => b.addEventListener("click", () => { lang.value = b.dataset.lexlang; mark(); renderLexiconView(); }));
+      document.querySelectorAll("[data-lexkind]").forEach(b => b.addEventListener("click", () => { _lexKind = b.dataset.lexkind; mark(); renderLexiconView(); }));
+      mark();
+    }
     function renderLexiconView() {
       const query = document.getElementById("lexiconSearchInput").value.trim().toLowerCase();
       const langFilter = document.getElementById("lexiconLangFilter").value;
+      const kind = _lexKind; // all すべて / mean 意味 / word 原語・読み / num 番号
+      document.getElementById("lexiconClearBtn").classList.toggle("hidden", !query);
       const allEntries = getUnifiedLexicon();
 
       const rawQuery = document.getElementById("lexiconSearchInput").value.trim();
       // 番号（G26・H1254 など）で探すときは、番号が一致する語を先に、説明の中でその番号に触れているだけの語を後に分ける
-      const num = /^([hgc])0*(\d{1,5})([a-z]?)$/i.exec(rawQuery);
+      const num = kind === "all" || kind === "num" ? /^([hgc])0*(\d{1,5})([a-z]?)$/i.exec(rawQuery) : null;
+      const bare = kind === "num" && /^\d{1,5}$/.test(rawQuery) ? ["H", "G", "C"].map(x => x + rawQuery) : null; // 数字だけのとき
       const mention = num && new RegExp(`(^|[^A-Za-z0-9])${num[1]}0*${num[2]}(?![0-9])`, "i");
       const baseOf = k => {
         const m = /^([HGC])0*(\d+)/i.exec(k || "");
@@ -4949,11 +5051,12 @@
       const langOk = lang => langFilter === "ALL" || lang === langFilter;
       const mains = allEntries.filter(entry => langOk(entry.lang) && (!query ||
         (num ? baseOf(entry.strong) === numBase :
+          kind === "num" ? !!bare && bare.some(n => baseOf(n) === baseOf(entry.strong)) :
+          kind === "mean" ? entry.gloss.toLowerCase().includes(query) || entry.definition.toLowerCase().includes(query) :
           entry.lemma.toLowerCase().includes(query) ||
           entry.lemmaTranslit.toLowerCase().includes(query) ||
           (/^[a-z][a-z'.\- ]{2,}$/.test(query) && romanKey(entry.lemmaTranslit, entry.lang === "Hebrew").startsWith(romanKey(query, entry.lang === "Hebrew"))) ||
-          entry.gloss.toLowerCase().includes(query) ||
-          entry.definition.toLowerCase().includes(query))));
+          kind !== "word" && (entry.gloss.toLowerCase().includes(query) || entry.definition.toLowerCase().includes(query)))));
       const LEX_MAX = 80;
       const filtered = mains.slice();
       let total = mains.length, also = [], alsoTotal = 0;
@@ -4973,7 +5076,10 @@
             };
           };
           const have = new Set(filtered.map(e => baseOf(e.strong)));
-          const keys = [...(num ? strongKeysForTerm(rawQuery) : lexKeysForTerm(rawQuery))].filter(k => !have.has(baseOf(k)) && langOk(langOfKey(k)));
+          const inGloss = k => (LD_BIBLE.lexicon[k][4] || "").includes(rawQuery);
+          const found = num ? [...strongKeysForTerm(rawQuery)] : kind === "num" ? (bare || []).flatMap(n => [...strongKeysForTerm(n)])
+            : [...lexKeysForTerm(rawQuery)].filter(k => kind === "all" || (kind === "mean") === inGloss(k));
+          const keys = found.filter(k => !have.has(baseOf(k)) && langOk(langOfKey(k)));
           total += keys.length;
           keys.slice(0, Math.max(0, LEX_MAX - filtered.length)).forEach(k => filtered.push(cardOf(k)));
           if (num) {
@@ -5002,7 +5108,7 @@
         grid.appendChild(say(num ? `「${rawQuery}」の検索結果: 番号が一致 ${total.toLocaleString()}件${alsoTotal ? `／説明の中で触れている語 ${alsoTotal.toLocaleString()}件` : ""}${shown}`
           : `「${rawQuery}」の検索結果: ${total.toLocaleString()}件${shown}`, "text-sm font-bold text-stone-800"));
         const scope = [["Hebrew", "ヘブライ語・アラム語", n.H], ["Greek", "ギリシア語", n.G], ["Coptic", "コプト語", n.C]].filter(x => langOk(x[0]));
-        grid.appendChild(say(`探した範囲: 収録文書全体（${corpusLabel("ALL")}）の辞書。${scope.map(x => `${x[1]} ${x[2].toLocaleString()}項目`).join("・")}。件数は辞書の項目の数です。`, "text-xs text-stone-500"));
+        foldNote(grid, "探した範囲", `収録文書全体（${corpusLabel("ALL")}）の辞書。${scope.map(x => `${x[1]} ${x[2].toLocaleString()}項目`).join("・")}。件数は辞書の項目の数です。`);
       }
 
       if (filtered.length + also.length === 0) {
@@ -5014,6 +5120,7 @@
       }
 
       const frag = document.createDocumentFragment();
+      if (query) frag.appendChild(say("語を押すと辞書の内容が、「用例」の個所を押すとその本文が開きます。", "text-xs text-stone-500"));
       if (!query) {
         const note = document.createElement("p");
         note.className = "col-span-full text-xs text-stone-500";
@@ -5025,7 +5132,7 @@
         if (no === filtered.length) frag.appendChild(say(`説明の中で ${rawQuery.toUpperCase()} に触れている語（${alsoTotal.toLocaleString()}件${also.length < alsoTotal ? `のうち${also.length}件` : ""}）`, "text-sm font-bold text-stone-700 pt-2"));
         const isHeb = entry.lang === "Hebrew";
         const card = document.createElement("div");
-        card.className = "bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex flex-col justify-between space-y-3 hover:border-amber-400 transition cursor-pointer";
+        card.className = "bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex flex-col justify-between space-y-2 hover:border-amber-400 transition cursor-pointer ld-lexcard";
         card.title = "押すと、辞書の内容が開きます";
 
         const top = document.createElement("div");
@@ -5041,7 +5148,8 @@
             <div class="text-xs font-mono text-amber-700 font-semibold">${escapeHtml(readingLatin(entry.lemma, entry.lemmaTranslit, entry.lang))}</div>
           </div>
           <div class="text-sm font-bold text-stone-800 mt-1">${entry.gloss}</div>
-          <p class="text-xs text-stone-600 leading-relaxed mt-1.5">${entry.definition}</p>
+          <p class="ld-lexdef">${entry.definition}</p>
+          <svg class="ld-ico ld-lexgo" aria-hidden="true"><use href="#i-right"></use></svg>
         `;
         if (window.LD_places) window.LD_places.decorate(top, entry.strong);
         // カードのどこを押しても（ボタンと地図のほかは）辞書を開く
@@ -5056,9 +5164,11 @@
         bottom.className = "pt-3 border-t border-stone-100 flex items-center justify-between gap-2";
 
         const usageText = document.createElement("span");
-        usageText.className = "text-[11px] text-stone-400 truncate";
-        if ((entry.usages || []).length) usageText.textContent = `用例: ${entry.usages.join(" / ")}`;
-        else usageSpans.push([usageText, entry]);
+        usageText.className = "ld-lexcount";
+        const uses = document.createElement("div"); // 用例（2行まで）。押すとその節の本文へ移る
+        uses.className = "ld-lexuses";
+        if ((entry.usages || []).length) ;
+        usageSpans.push([usageText, entry, uses, card]);
         bottom.appendChild(usageText);
 
         const actionsDiv = document.createElement("div");
@@ -5067,7 +5177,7 @@
         const speakLexBtn = document.createElement("button");
         speakLexBtn.type = "button";
         speakLexBtn.className = "px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition";
-        speakLexBtn.textContent = "🔊 発音";
+        speakLexBtn.textContent = "発音";
         speakLexBtn.addEventListener("click", () => {
           if (mutedNotice()) return;
           speakBiblicalText({
@@ -5101,7 +5211,7 @@
             ? "bg-emerald-50 border-emerald-300 text-emerald-800"
             : "bg-stone-50 hover:bg-amber-50 border-stone-300 text-stone-700"
         }`;
-        saveBtn.textContent = isSaved ? "✓ 保存済" : "＋ 保存";
+        saveBtn.textContent = isSaved ? "✓ 保存済み" : "＋ 単語帳";
         saveBtn.addEventListener("click", () => {
           toggleSaveWord({
             strong: entry.strong,
@@ -5120,13 +5230,30 @@
 
         bottom.appendChild(actionsDiv);
         card.appendChild(top);
+        card.appendChild(uses);
         card.appendChild(bottom);
         frag.appendChild(card);
       });
       new Set(usageSpans.map(x => letterOfLang(x[1].lang))).forEach(l => loadBibleScript("usage:" + l, `bible/usage_${l}.js`).then(() => {
-        usageSpans.forEach(([el, e]) => {
-          const u = letterOfLang(e.lang) === l && LD_BIBLE.usage[l][e.strong];
-          if (u) el.textContent = `収録文書全体で${u[0].toLocaleString()}回・${u[1]}書`;
+        usageSpans.forEach(([el, e, uses]) => {
+          if (letterOfLang(e.lang) !== l) return;
+          const data = LD_BIBLE.usage[l];
+          const key = data[e.strong] ? e.strong : Object.keys(data).filter(k => baseOf(k) === baseOf(e.strong)).sort((a, b) => data[b][0] - data[a][0])[0];
+          if (!key) return;
+          const u = data[key];
+          el.textContent = `収録文書全体で${u[0].toLocaleString()}回・${u[1]}書`;
+          uses.textContent = "用例 ";
+          pickUsages(u[2], null).slice(0, 5).forEach(ref => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = usageRefLabel(ref) + " ›";
+            b.title = "この節の本文を開く";
+            b.addEventListener("click", () => {
+              switchTab("reader");
+              openFullVerse(ref.code, ref.c, ref.v, [key]).then(() => window.scrollTo(0, 0));
+            });
+            uses.appendChild(b);
+          });
         });
       }).catch(() => {}));
       grid.appendChild(frag);
@@ -5156,7 +5283,7 @@
           note: customNote || ""
         });
         persistSavedState();
-        showToast(`${wordObj.lemma} (${wordObj.strong}) を単語帳に追加しました`);
+        showToast(`${wordObj.lemma} を単語帳に追加しました。単語帳は語ごとの覚え書き、私訳・研究メモは節ごとの記録です`);
       }
       if (!noRender) renderCurrentVerse();
       renderSavedView();
@@ -7099,21 +7226,21 @@
       window._logosDabarInitialized = true;
       initVerseSwipe();
       const setBtn = document.getElementById("settingsBtn"), setBox = document.getElementById("ldSettings");
-      const openSettings = on => { setBox.classList.toggle("hidden", !on); setBtn.setAttribute("aria-expanded", String(on)); };
-      setBtn.addEventListener("click", () => openSettings(setBox.classList.contains("hidden")));
-      document.getElementById("settingsCloseBtn").addEventListener("click", () => openSettings(false));
-      document.addEventListener("pointerdown", ev => { if (!setBox.classList.contains("hidden") && !ev.target.closest("#ldSettings, #settingsBtn")) openSettings(false); });
-      document.addEventListener("keydown", ev => { if (ev.key === "Escape") openSettings(false); });
+      const openSettings = on => {
+        if (!on) { if (window.ldCloseSheets) ldCloseSheets(); return; }
+        if (window.ldPreview) ldPreview();
+        window.ldOpenSheet(setBox);
+        setBtn.setAttribute("aria-expanded", "true");
+      };
+      setBtn.addEventListener("click", () => openSettings(true));
       document.getElementById("shareVerseBtn").addEventListener("click", () => {
         copyTextSafe(shareUrl(currentVerseId), `${getVerseById(currentVerseId).reference} を開くURLをコピーしました`);
       });
       window.ldOpenLegend = () => {
-        hideWordPopover();
-        document.querySelector("header").style.top = "0px";
         openSettings(true);
-        const box = document.querySelector("#ldSettings .ld-abbr");
+        const box = setBox.querySelector(".ld-abbr"), body = setBox.querySelector(".ld-sheet-body");
         box.open = true;
-        setBox.scrollTop += box.getBoundingClientRect().top - setBox.getBoundingClientRect().top - 8;
+        body.scrollTop += box.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
       };
       document.getElementById("navBackBtn").addEventListener("click", navGoBack);
       document.getElementById("navForwardBtn").addEventListener("click", navGoForward);
@@ -7129,7 +7256,7 @@
       let lastY = window.scrollY;
       window.addEventListener("scroll", () => {
         const y = window.scrollY, moved = y - lastY;
-        const keep = y < 120 || (window.innerWidth >= 900 && window.innerHeight >= 600) || !setBox.classList.contains("hidden") || headEl.contains(document.activeElement) && document.activeElement.matches("input, select");
+        const keep = y < 120 || (window.innerWidth >= 900 && window.innerHeight >= 600) || headEl.contains(document.activeElement) && document.activeElement.matches("input, select");
         if (keep) headEl.style.top = "0px";
         else if (moved > 6) headEl.style.top = `${-headEl.offsetHeight}px`;
         else if (moved < -6) headEl.style.top = "0px";
@@ -7302,7 +7429,7 @@
       });
 
       // Lexicon Filters
-      document.getElementById("lexiconSearchInput").addEventListener("input", () => renderLexiconView());
+      initLexiconControls();
       document.getElementById("lexiconLangFilter").addEventListener("change", () => renderLexiconView());
 
       // Saved Words Actions
@@ -7471,7 +7598,7 @@
           '<p class="text-sm text-stone-600 mt-1 leading-relaxed">新約聖書は紀元1世紀に、地中海世界の共通語だった<b>コイネー（共通）ギリシア語</b>で書かれました。ここでは、原典を読み始めるために最低限知っておきたいことを、順番にまとめています。各項目を開いて読み進め、例の聖句ボタンを押すと、その節を「節リーダー」で開いて実際の原文で確かめられます。</p>' +
           '<div class="flex flex-wrap gap-2 mt-3 text-xs"><a href="#intro-game" class="chip-btn">🎮 学習ゲーム</a><a href="#intro-a" class="chip-btn chip-soft">1 文字</a><a href="#intro-b" class="chip-btn chip-soft">2 記号</a><a href="#intro-c" class="chip-btn chip-soft">3 名詞と格</a><a href="#intro-d" class="chip-btn chip-soft">4 冠詞</a><a href="#intro-e" class="chip-btn chip-soft">5 動詞</a><a href="#intro-f" class="chip-btn chip-soft">6 読んでみる</a><a href="#intro-g" class="chip-btn chip-soft">7 よく出る単語</a><a href="#intro-h" class="chip-btn chip-soft">8 学び方</a></div></div>';
 
-        html += section("intro-game", "🎮 学習ゲーム──遊びながら文字・単語・文法を覚える", '<div id="greekGameRoot"></div>', true);
+        html += section("intro-game", "🎮 学習ゲーム──遊びながら文字・単語・文法を覚える", '<div id="greekGameRoot"></div>', false);
 
         html += section("intro-a", "1．アルファベット（24文字）", alphabetHtml(), false);
 
@@ -7627,7 +7754,7 @@
           '<p class="text-sm text-stone-600 mt-1 leading-relaxed">旧約聖書は、おもに<b>古代ヘブライ語</b>で書かれています（ダニエル書2:4〜7:28、エズラ記4:8〜6:18・7:12〜26、エレミヤ書10:11などの一部は<b>アラム語</b>）。もとは子音の文字だけで書かれ、6〜10世紀ごろにユダヤ人の学者（マソラ学者）が、伝承された読み方を<b>母音記号</b>として書き加えました。ここでは、原典を読み始めるために最低限知っておきたいことを順番にまとめています。例の聖句ボタンを押すと、その節を「節リーダー」で開けます。</p>' +
           '<div class="flex flex-wrap gap-2 mt-3 text-xs"><a href="#intro-oa" class="chip-btn chip-soft">1 文字</a><a href="#intro-ob" class="chip-btn chip-soft">2 母音記号</a><a href="#intro-oc" class="chip-btn chip-soft">3 語根</a><a href="#intro-od" class="chip-btn chip-soft">4 接頭辞・接尾辞</a><a href="#intro-oe" class="chip-btn chip-soft">5 名詞</a><a href="#intro-of" class="chip-btn chip-soft">6 動詞</a><a href="#intro-og" class="chip-btn chip-soft">7 読んでみる</a><a href="#intro-oh" class="chip-btn chip-soft">8 よく出る単語</a><a href="#intro-oi" class="chip-btn chip-soft">9 学び方</a></div></div>';
 
-        html += section("intro-oa", "1．アルファベット（22文字・右から左）", hbAlphabetHtml(), true);
+        html += section("intro-oa", "1．アルファベット（22文字・右から左）", hbAlphabetHtml(), false);
 
         html += section("intro-ob", "2．母音記号（ニクダー）とその他の記号",
           '<p>母音は、子音の<b>下・上・中</b>に付ける点や線で表します。下の表では、例として <span class="hb">ב</span>（b）に母音記号を付けています。</p>' +
@@ -7738,15 +7865,70 @@
       var rendered = false, introLang = "nt";
       try { if (localStorage.getItem("ld_intro_lang") === "ot") introLang = "ot"; } catch (e) {}
 
+      // 学習項目の終わりに置く、関連する本文
+      var INTRO_READ = { a: "ヨハネ1:1", b: "マルコ1:1", c: "1ヨハネ4:8", d: "ヨハネ1:1", e: "ヨハネ3:16", f: "ヨハネ1:1", g: "ヨハネ14:6", h: "マタイ5:3",
+        oa: "創世記1:1", ob: "詩編23:1", oc: "創世記1:3", od: "創世記1:1", oe: "詩編23:1", of: "創世記12:1", og: "創世記1:1", oh: "申命記6:4", oi: "イザヤ書40:8" };
+      var DONE_KEY = "ld_intro_done";
+      function loadDone() { try { return JSON.parse(localStorage.getItem(DONE_KEY) || "{}") || {}; } catch (e) { return {}; } }
+      function toggleDone(k) {
+        var d = loadDone();
+        if (d[k]) delete d[k]; else d[k] = 1;
+        try { localStorage.setItem(DONE_KEY, JSON.stringify(d)); } catch (e) {}
+        drawSteps();
+      }
+      function introItems() {
+        return Array.prototype.filter.call(document.querySelectorAll("#introBody > details"), function (d) { return d.id !== "intro-game"; });
+      }
+      // 上から「おすすめの順序と進み具合」→ 学習項目 → 学習ゲーム（たたむ）の順に並べる
+      function arrangeIntro(body) {
+        var top = body.firstElementChild, chips = top.querySelector(".flex"), about = top.querySelector("p");
+        chips.remove();
+        var steps = document.createElement("div");
+        steps.id = "introSteps";
+        top.insertBefore(steps, about);
+        var fold = document.createElement("details");
+        fold.className = "ld-foldnote";
+        fold.innerHTML = "<summary>この入門について</summary>";
+        fold.appendChild(about);
+        top.appendChild(fold);
+        introItems().forEach(function (d) {
+          var k = d.id.slice(6), foot = document.createElement("div");
+          foot.className = "ld-introfoot";
+          foot.innerHTML = '<button type="button" class="ld-introgo" data-goref="' + esc(INTRO_READ[k]) + '">本文で確かめる: ' + esc(INTRO_READ[k]) + ' ›</button>' +
+            '<button type="button" class="ld-introdone" data-intro-done="' + k + '"></button>';
+          d.querySelector(".intro-body").appendChild(foot);
+        });
+        var game = document.getElementById("intro-game");
+        if (game) { game.querySelector("summary").textContent = "学習ゲーム（文字・単語・文法の練習）"; body.appendChild(game); }
+        drawSteps();
+      }
+      function drawSteps() {
+        var done = loadDone(), items = introItems(), n = 0, next = null;
+        var rows = items.map(function (d) {
+          var k = d.id.slice(6), ok = !!done[k];
+          if (ok) n++; else if (!next) next = k;
+          var b = d.querySelector("[data-intro-done]");
+          b.textContent = ok ? "✓ 学びました（取り消す）" : "学び終えた";
+          b.setAttribute("aria-pressed", String(ok));
+          return { k: k, ok: ok, name: d.querySelector("summary").textContent.replace(/──.*$/, "").replace(/（.*）$/, "") };
+        });
+        document.getElementById("introSteps").innerHTML = '<h3 class="ld-introhead">おすすめの順序 <span>' + n + '/' + items.length + ' 完了</span></h3>' +
+          '<div class="ld-introbar"><i style="width:' + Math.round(n / items.length * 100) + '%"></i></div><ol class="ld-introlist">' +
+          rows.map(function (r) {
+            return '<li><a href="#intro-' + r.k + '"' + (r.k === next ? ' class="is-next"' : '') + '><i>' + (r.ok ? "✓" : "") + '</i><span>' + esc(r.name) + '</span>' + (r.ok ? '<em>完了</em>' : r.k === next ? '<em>次はここ</em>' : '') + '</a></li>';
+          }).join("") + '</ol>';
+      }
+
       function renderIntroBody() {
         var body = document.getElementById("introBody");
         if (!body) return;
         body.innerHTML = introLang === "ot" ? otContent() : content();
+        arrangeIntro(body);
         if (introLang === "ot") quiz("introQuizOT", "ot");
         else if (window.LD_GreekGame) window.LD_GreekGame.mount(document.getElementById("greekGameRoot"));
         document.querySelectorAll("#introContainer [data-intro-lang]").forEach(function (b) {
           var on = b.getAttribute("data-intro-lang") === introLang;
-          b.className = "chip-btn" + (on ? "" : " chip-soft");
+          b.className = "ld-langbtn";
           b.setAttribute("aria-pressed", on ? "true" : "false");
         });
       }
@@ -7755,15 +7937,16 @@
         if (rendered) return;
         var box = document.getElementById("introContainer");
         if (!box) return;
-        box.innerHTML = '<div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-stone-500">どちらを学びますか：</span>' +
-          '<button type="button" data-intro-lang="nt" class="chip-btn">📘 新約聖書（ギリシア語）</button>' +
-          '<button type="button" data-intro-lang="ot" class="chip-btn chip-soft">📗 旧約聖書（ヘブライ語）</button></div>' +
+        box.innerHTML = '<div class="ld-langs" role="group" aria-label="どちらを学びますか">' +
+          '<button type="button" data-intro-lang="nt" class="ld-langbtn"><b>新約聖書</b><span>ギリシア語</span></button>' +
+          '<button type="button" data-intro-lang="ot" class="ld-langbtn"><b>旧約聖書</b><span>ヘブライ語</span></button></div>' +
           '<div id="introBody" class="space-y-4"></div>';
         rendered = true;
         renderIntroBody();
         box.addEventListener("click", function (e) {
-          var t = e.target.closest("[data-intro-lang],[data-gg-mode],[data-speak],[data-goref],[data-lex],a[href^='#intro-']");
+          var t = e.target.closest("[data-intro-lang],[data-gg-mode],[data-speak],[data-goref],[data-lex],[data-intro-done],a[href^='#intro-']");
           if (!t) return;
+          if (t.hasAttribute("data-intro-done")) { toggleDone(t.getAttribute("data-intro-done")); return; }
           if (t.hasAttribute("data-intro-lang")) {
             introLang = t.getAttribute("data-intro-lang");
             try { localStorage.setItem("ld_intro_lang", introLang); } catch (err) {}
@@ -8923,6 +9106,7 @@
     <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.500 9.5zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
     <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.500L12 18V6L7.500 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   </defs></svg>
@@ -8959,6 +9143,51 @@
           <button type="button" data-go="ps"><b>偽典</b><span>ソロモンの詩篇、エノク書</span></button>
           <button type="button" data-go="fathers"><b>初代教父</b><span>ディダケー、イグナティオスなど</span></button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表示設定（下から開く。本文の位置は動かない） -->
+  <div id="ldSettings" class="ld-sheet hidden" role="dialog" aria-modal="true" aria-label="表示設定">
+    <div class="ld-sheet-in">
+      <div class="ld-sheet-head"><strong>表示設定</strong><button id="settingsCloseBtn" type="button" class="ld-sheet-x" aria-label="閉じる"><svg class="ld-ico" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+      <div class="ld-preview-wrap"><div id="viewPreview" class="ld-preview" aria-hidden="true"></div></div>
+      <div class="ld-sheet-body ld-set-in">
+        <div class="ld-presets" role="group" aria-label="学習の段階">
+          <button type="button" data-preset="beginner"><b>初心者</b><span>かな・意味・やさしい解説</span></button>
+          <button type="button" data-preset="sermon"><b>説教準備</b><span>意味・直訳・辞書・メモ</span></button>
+          <button type="button" data-preset="study"><b>精読</b><span>解析の詳細・用例・番号</span></button>
+        </div>
+        <p id="presetNote" class="ld-preset-note"></p>
+        <h3>文字</h3>
+        <label class="ld-setline">大きさ <select data-view="size"><option value="s">小</option><option value="m">標準</option><option value="l">大</option><option value="x">特大</option></select></label>
+        <label class="ld-setline">行間 <select data-view="lead"><option value="s">狭い</option><option value="m">標準</option><option value="l">広い</option></select></label>
+        <h3>単語の下に出すもの</h3>
+        <label class="ld-setline">かな読み <input type="checkbox" data-view="kana"></label>
+        <label class="ld-setline">意味 <input type="checkbox" data-view="gloss"></label>
+        <label class="ld-setline">品詞・文法 <select data-view="pos"><option value="none">出さない</option><option value="simple">品詞だけ</option><option value="full">詳細（略号）</option></select></label>
+        <label class="ld-setline">Strong番号 <input type="checkbox" data-view="strong"></label>
+        <h3>翻訳</h3>
+        <label class="ld-setline">英訳（BSB） <input id="toggleShowEn" type="checkbox" checked></label>
+        <h3>読み上げ</h3>
+        <label class="ld-setline">読み方 <select id="voiceModeSelect">
+          <option value="kana_guide" selected>カタカナの読みを日本語の声で</option>
+          <option value="native_only">現代のギリシア語・ヘブライ語の声で</option>
+          <option value="classical_koine">古代の発音に近づけて</option>
+          <option value="realistic_auto">この端末で出せる声を自動で選ぶ</option>
+          <option value="cloud_audio">インターネットの音声を使う</option>
+          <option value="webaudio_synth">アプリの合成音（通信がなくても鳴る）</option>
+        </select></label>
+        <label class="ld-setline">声 <select id="customVoiceSelect"><option value="AUTO">自動（いちばん自然な声）</option></select></label>
+        <label class="ld-setline">速さ <select id="speechRateSelect"><option value="0.78">ゆっくり</option><option value="0.92" selected>ふつう</option><option value="1.05">やや速い</option></select></label>
+        <h3>説明</h3>
+        <details class="ld-abbr"><summary>品詞・文法の略号の一覧</summary><div class="ld-abbr-list"></div></details>
+        <details class="ld-abbr"><summary>？ 使い方</summary><div class="ld-abbr-list-note">
+          <p>単語を押すと（パソコンではカーソルを合わせると）、意味・文法・辞書が出ます。赤い字に下線の語は、動詞です。</p>
+          <p>初めは音を消してあります。画面の上の「消音中」を押すと音が出ます。次に開いたときも同じ状態です。</p>
+          <p>スマホでは、左へスワイプすると次の節、右へスワイプすると前の節に移ります。</p></div></details>
+        <details class="ld-abbr"><summary>？ 読みの方針</summary><div class="ld-abbr-list-note">
+          <p>音訳とカナは、原語のつづりから同じ規則で作っています。ギリシア語の下書きのイオタ（ᾳ ῃ ῳ）は発音しないので、音訳にもカナにも入れません（ἀρχῇ archē アルケー）。ヘブライ語の神の御名は「アドナイ」と読みます。</p></div></details>
       </div>
     </div>
   </div>
@@ -9169,16 +9398,17 @@
       };
       window.ldSyncNav(tab);
 
-      function openSheet(sheet) {
+      const openSheet = window.ldOpenSheet = sheet => {
         hideWordPopover();
         lastFocus = document.activeElement;
         sheet.classList.remove("hidden");
         document.body.classList.add("ld-sheet-open");
-      }
+      };
       window.ldCloseSheets = () => {
         if (!document.querySelector(".ld-sheet:not(.hidden)")) return;
         document.querySelectorAll(".ld-sheet").forEach(s => s.classList.add("hidden"));
         document.body.classList.remove("ld-sheet-open");
+        $("settingsBtn").setAttribute("aria-expanded", "false");
         if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
       };
       const closeMenu = () => { $("verseMenu").classList.add("hidden"); $("verseMenuBtn").setAttribute("aria-expanded", "false"); };
@@ -9269,7 +9499,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = '9de0967a5b82';
+  window.LD_APP_VERSION = '4c996e8e3642';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
