@@ -1595,7 +1595,6 @@
     }
 
     let _sharedAudioCtx = null;
-    let _activeHtmlAudio = null;
     let _activeSynthNodes = [];
 
     function getAudioCtx() {
@@ -1802,63 +1801,6 @@
         if (onEnd) onEnd();
       }, totalMs);
       _activeSynthNodes.push({ disconnect: () => clearTimeout(finishTimer) });
-    }
-
-    // Tier 2 Fallback: HTML5 <audio> Cloud TTS Stream (For browsers without Web Speech API)
-    function speakWithCloudAudio({ originalText, translitText, lang, rate = 0.92, label = true, onEnd, pitchOffset = 0 }) {
-      if (window.ldMuted) return;
-      const phoneticLatin = translitToRealisticPhonetic(translitText, lang);
-      const kana = readingKana(originalText, translitText, lang);
-      const cleanOriginal = (originalText || "")
-        .replace(/יְהוָה/g, "אֲדֹנָי")
-        .replace(/־/g, " ")
-        .replace(/[·]/g, ",");
-
-      const tl = lang === "Hebrew" ? "he" : "el";
-      const q = encodeURIComponent(cleanOriginal || phoneticLatin);
-      const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${tl}&q=${q}`;
-
-      try {
-        if (_activeHtmlAudio) {
-          _activeHtmlAudio.pause();
-          _activeHtmlAudio = null;
-        }
-        const audio = new Audio();
-        audio.referrerPolicy = "no-referrer";
-        audio. playbackRate = Math.max(0.7, Math.min(1.3, rate));
-        audio.src = url;
-        _activeHtmlAudio = audio;
-
-        let settled = false;
-        const fallbackToWebAudio = () => {
-          if (settled) return;
-          settled = true;
-          speakWithWebAudioFormant({ originalText, translitText, lang, rate, label, onEnd, pitchOffset });
-        };
-
-        const timeoutId = setTimeout(fallbackToWebAudio, 1200);
-
-        audio.onplaying = () => {
-          clearTimeout(timeoutId);
-          if (label !== false) {
-            showToast(`クラウド音声再生: ${originalText}（${translitText} / ${kana}）`);
-          }
-        };
-        audio.onended = () => {
-          clearTimeout(timeoutId);
-          if (settled) return;
-          settled = true;
-          if (onEnd) onEnd();
-        };
-        audio.onerror = fallbackToWebAudio;
-
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(fallbackToWebAudio);
-        }
-      } catch (e) {
-        speakWithWebAudioFormant({ originalText, translitText, lang, rate, label, onEnd, pitchOffset });
-      }
     }
 
     // ===== 消音モード（すべての音を出さない） =====
@@ -2087,12 +2029,6 @@
           synth.cancel();
         }
       } catch (e) {}
-      try {
-        if (_activeHtmlAudio) {
-          _activeHtmlAudio.pause();
-          _activeHtmlAudio = null;
-        }
-      } catch (e) {}
       if (_activeSynthNodes.length) {
         _activeSynthNodes.forEach(n => {
           try { n.disconnect(); } catch (e) {}
@@ -2135,10 +2071,6 @@
       // Direct explicit mode routing for non-WebSpeech environments
       if (mode === "webaudio_synth") {
         speakWithWebAudioFormant({ originalText, translitText, lang, rate, label, onEnd, pitchOffset });
-        return;
-      }
-      if (mode === "cloud_audio") {
-        speakWithCloudAudio({ originalText, translitText, lang, rate, label, onEnd, pitchOffset });
         return;
       }
 
@@ -9400,7 +9332,6 @@
           <option value="native_only">現代のギリシア語・ヘブライ語の声で</option>
           <option value="classical_koine">古代の発音に近づけて</option>
           <option value="realistic_auto">この端末で出せる声を自動で選ぶ</option>
-          <option value="cloud_audio">インターネットの音声を使う</option>
           <option value="webaudio_synth">アプリの合成音（通信がなくても鳴る）</option>
         </select></label>
         <label class="ld-setline">声 <select id="customVoiceSelect"><option value="AUTO">自動（いちばん自然な声）</option></select></label>
@@ -9724,7 +9655,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = 'e28f8a1620db';
+  window.LD_APP_VERSION = '09e2affd7aeb';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認

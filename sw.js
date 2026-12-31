@@ -1,5 +1,5 @@
 // オフラインで動かすための仕組み(Service Worker)。make_pwa.py が pwa/sw.js を作ります。
-const CACHE = 'logos-dabar-e28f8a1620db';
+const CACHE = 'logos-dabar-09e2affd7aeb';
 // 新しい版への切り替えが止まらないように、ここでは小さい部品だけを保存する。
 // 辞書などの大きい部品は、アプリが開いたあとに使ったものから保存される
 const APP_FILES = [
@@ -53,8 +53,6 @@ function fromCache(req) {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  // 発音の読み上げ音声は毎回ネットから取得
-  if (req.url.includes('translate.googleapis.com')) return;
   // Googleログインとクラウド同期(Firebase)の通信はキャッシュしない
   if (/googleapis\.com|firebaseapp\.com|firebaseio\.com|accounts\.google\.com|apis\.google\.com/.test(req.url)) return;
   // 地図のタイル画像は量が多いので保存しない（毎回ネットから取得）
