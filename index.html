@@ -460,6 +460,7 @@
   #ldSettings .ld-set-in { display: block; max-width: none; margin: 0; padding: 10px 14px 20px; font-size: 14px; }
   .ld-setline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid #ece7de; font-size: 15px; cursor: pointer; }
   .ld-setline select { min-height: 40px; max-width: 68%; min-width: 0; padding: 4px 8px; border: 1px solid #cdc7bc; border-radius: 8px; background: #fff; font-size: 15px; text-overflow: ellipsis; }
+  #offlineBox .ld-btn { margin: 8px 0 4px; }
   .ld-setline input[type="checkbox"] { width: 24px; height: 24px; }
   .ld-preset-note { margin-top: 6px; }
   #ldSettings .ld-abbr { margin-top: 8px; }
@@ -3385,6 +3386,79 @@
       copy.querySelectorAll("[tabindex]").forEach(x => { x.removeAttribute("tabindex"); x.removeAttribute("role"); x.classList.remove("is-selected"); });
       box.appendChild(copy);
     };
+    // ===== オフライン用の辞書の保存（表示設定のボタン） =====
+    // 保存するファイルの一覧と大きさは make_pwa.py が window.LD_OFFLINE に入れる。
+    // 使った部品は、これとは別に sw.js が使ったときに保存する。新しい版になると、保存した部品は sw.js が消す
+    const OFFLINE_KEY = "ld_offline_version"; // 最後に全部を保存した版
+    let _offlineSaving = false;
+    const offlineCache = () => caches.open("logos-dabar-" + window.LD_APP_VERSION); // sw.js と同じ置き場所
+    const offlineUrl = name => new URL(`bible/${name}.js`, location.href).href;
+    async function offlineMissing() {
+      const have = new Set((await (await offlineCache()).keys()).map(r => r.url));
+      return window.LD_OFFLINE.files.filter(n => !have.has(offlineUrl(n)));
+    }
+    async function showOfflineState(problem) {
+      const box = document.getElementById("offlineBox"), btn = document.getElementById("offlineBtn"), state = document.getElementById("offlineState");
+      const list = window.LD_OFFLINE;
+      if (!list) return; // 保存の仕組みのない版（販売用・手元のファイル）では出さない
+      box.classList.remove("hidden");
+      if (_offlineSaving) return;
+      try {
+        const reg = window.caches && navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+        if (!reg) {
+          btn.disabled = true;
+          state.textContent = "このブラウザでは、オフライン用の保存を使えません。開いたばかりのときは、少し待って表示設定を開き直してください。";
+          return;
+        }
+        const all = list.files.length, rest = (await offlineMissing()).length;
+        let last = "";
+        try { last = localStorage.getItem(OFFLINE_KEY) || ""; if (!rest) localStorage.setItem(OFFLINE_KEY, window.LD_APP_VERSION); } catch (e) {}
+        btn.disabled = !rest;
+        btn.textContent = !rest ? "辞書は保存済みです" : problem ? "続きから保存する" : "オフライン用に辞書を保存する";
+        state.textContent = problem ? `${problem}（${all}個のうち${all - rest}個は保存済み）`
+          : !rest ? `${all}個の部品をすべて保存しました。アプリが新しい版になったら、保存し直してください。`
+          : (last && last !== window.LD_APP_VERSION ? "アプリが新しい版になったので、保存し直してください。" : "まだ全部は保存していません。")
+            + `${all}個のうち${all - rest}個は保存済み。全部で通信量はおよそ${list.gz}MB、端末の中では${list.raw}MBです。`;
+      } catch (e) {
+        btn.disabled = true;
+        state.textContent = "保存の状態を確かめられませんでした。";
+      }
+    }
+    async function saveOffline() {
+      if (_offlineSaving) return;
+      _offlineSaving = true;
+      const btn = document.getElementById("offlineBtn"), state = document.getElementById("offlineState"), all = window.LD_OFFLINE.files.length;
+      btn.disabled = true;
+      let problem = "";
+      try {
+        const cache = await offlineCache(), rest = await offlineMissing(); // 保存済みのものは取り直さない
+        let done = all - rest.length;
+        const show = () => { state.textContent = `保存しています… ${done}/${all}`; };
+        const worker = async () => {
+          while (rest.length && !problem) {
+            const url = offlineUrl(rest.shift());
+            try {
+              const res = await fetch(url);
+              // ログイン画面などへ転送された返事は、辞書ではない
+              if (!res.ok || res.redirected || !/javascript/.test(res.headers.get("content-type") || "")) throw new Error("HTTP " + res.status);
+              await cache.put(url, res);
+              done++;
+              if (!problem) show();
+            } catch (e) {
+              problem = e && e.name === "QuotaExceededError" ? "端末の空きが足りないため、途中で止まりました。" : "途中で止まりました。通信を確かめて、もう一度押してください。";
+            }
+          }
+        };
+        show();
+        await Promise.all([1, 2, 3, 4].map(worker));
+      } catch (e) {
+        problem = "保存できませんでした。";
+      }
+      _offlineSaving = false;
+      showOfflineState(problem);
+    }
+    document.addEventListener("click", ev => { if (ev.target.closest("#offlineBtn")) saveOffline(); });
+
     function initViewSettings() {
       const box = document.getElementById("ldSettings"), note = document.getElementById("presetNote");
       const names = { beginner: "初心者", sermon: "説教準備", study: "精読" };
@@ -7459,6 +7533,7 @@
       const openSettings = on => {
         if (!on) { if (window.ldCloseSheets) ldCloseSheets(); return; }
         if (window.ldPreview) ldPreview();
+        showOfflineState();
         window.ldOpenSheet(setBox);
         setBtn.setAttribute("aria-expanded", "true");
       };
@@ -9422,6 +9497,12 @@
         </select></label>
         <label class="ld-setline">声 <select id="customVoiceSelect"><option value="AUTO">自動（いちばん自然な声）</option></select></label>
         <label class="ld-setline">速さ <select id="speechRateSelect"><option value="0.78">ゆっくり</option><option value="0.92" selected>ふつう</option><option value="1.05">やや速い</option></select></label>
+        <div id="offlineBox" class="hidden">
+          <h3>通信がないとき</h3>
+          <p>辞書の全部をこの端末に保存すると、通信がなくても、辞書検索と単語の詳細を使えます。本文は、一度開いた書だけ保存されます。</p>
+          <button id="offlineBtn" type="button" class="ld-btn">オフライン用に辞書を保存する</button>
+          <p id="offlineState" role="status"></p>
+        </div>
         <h3>説明</h3>
         <details class="ld-abbr"><summary>品詞・文法の略号の一覧</summary><div class="ld-abbr-list"></div></details>
         <details class="ld-abbr"><summary>？ 使い方</summary><div class="ld-abbr-list-note">
@@ -9752,7 +9833,8 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = '6f2c7a8c8ce0';
+  window.LD_APP_VERSION = 'd32fd72a8ff9';
+  window.LD_OFFLINE = {"files": ["books", "lexmap", "lexhead", "usage_C", "usage_G", "usage_H", "lex_H0", "lex_G0", "lex_H0000", "lex_H0173", "lex_H0333", "lex_H0470", "lex_H0618", "lex_H0824", "lex_H1054", "lex_H1182", "lex_H1360", "lex_H1577", "lex_H1807", "lex_H1993", "lex_H2149", "lex_H2359", "lex_H2538", "lex_H2703", "lex_H2900", "lex_H3060", "lex_H3111", "lex_H3204", "lex_H3360", "lex_H3461", "lex_H3634", "lex_H3867", "lex_H4133", "lex_H4333", "lex_H4553", "lex_H4793", "lex_H4985", "lex_H5185", "lex_H5376", "lex_H5565", "lex_H5721", "lex_H5839", "lex_H6016", "lex_H6215", "lex_H6412", "lex_H6611", "lex_H6843", "lex_H7042", "lex_H7259", "lex_H7486", "lex_H7694", "lex_H7902", "lex_H8043", "lex_H8115", "lex_H8305", "lex_H8552", "lex_G0000", "lex_G0219", "lex_G0447", "lex_G0675", "lex_G0897", "lex_G1104", "lex_G1308", "lex_G1503", "lex_G1733", "lex_G1941", "lex_G2165", "lex_G2386", "lex_G2570", "lex_G2774", "lex_G2985", "lex_G3189", "lex_G3516", "lex_G3741", "lex_G3952", "lex_G4135", "lex_G4316", "lex_G4539", "lex_G4735", "lex_G4951", "lex_G5196", "lex_G5408", "lex_G5608", "lex_G7089", "lex_G8545", "lex_G20027", "lex_G21411", "lex_G30888", "lex_G31785", "lex_C0000", "lex_C9671"], "raw": 9.0, "gz": 2.6}; // 表示設定の「オフライン用に辞書を保存する」で保存するもの
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
@@ -9785,14 +9867,15 @@
       }).catch(() => {});
     };
     window.addEventListener('load', start);
-    // オフラインでも使えるように、開いて落ち着いてから大きい部品を保存しておく
-    window.addEventListener('load', () => setTimeout(async () => {
-      if (!navigator.serviceWorker.controller) return;
-      for (const f of ['books', 'lexmap', 'lexhead', 'usage_H', 'usage_G', 'usage_C', 'lex_C0000', 'lex_C9671', 'lex_G0', 'lex_G0000', 'lex_G0219', 'lex_G0447', 'lex_G0675', 'lex_G0897', 'lex_G1104', 'lex_G1308', 'lex_G1503', 'lex_G1733', 'lex_G1941', 'lex_G20027', 'lex_G21411', 'lex_G2165', 'lex_G2386', 'lex_G2570', 'lex_G2774', 'lex_G2985', 'lex_G30888', 'lex_G31785', 'lex_G3189', 'lex_G3516', 'lex_G3741', 'lex_G3952', 'lex_G4135', 'lex_G4316', 'lex_G4539', 'lex_G4735', 'lex_G4951', 'lex_G5196', 'lex_G5408', 'lex_G5608', 'lex_G7089', 'lex_G8545', 'lex_H0', 'lex_H0000', 'lex_H0173', 'lex_H0333', 'lex_H0470', 'lex_H0618', 'lex_H0824', 'lex_H1054', 'lex_H1182', 'lex_H1360', 'lex_H1577', 'lex_H1807', 'lex_H1993', 'lex_H2149', 'lex_H2359', 'lex_H2538', 'lex_H2703', 'lex_H2900', 'lex_H3060', 'lex_H3111', 'lex_H3204', 'lex_H3360', 'lex_H3461', 'lex_H3634', 'lex_H3867', 'lex_H4133', 'lex_H4333', 'lex_H4553', 'lex_H4793', 'lex_H4985', 'lex_H5185', 'lex_H5376', 'lex_H5565', 'lex_H5721', 'lex_H5839', 'lex_H6016', 'lex_H6215', 'lex_H6412', 'lex_H6611', 'lex_H6843', 'lex_H7042', 'lex_H7259', 'lex_H7486', 'lex_H7694', 'lex_H7902', 'lex_H8043', 'lex_H8115', 'lex_H8305', 'lex_H8552']) {
-        try { await fetch('bible/' + f + '.js'); } catch (e) {}
-      }
-    }, 10000));
     setTimeout(start, 8000);
+    // 初めて開いたときは、sw.js が動き出す前に読んだ部品が保存されていない。
+    // 動き出したあとで一度だけ、読んだものを sw.js に渡して保存させる（ブラウザに残っている写しを使う）
+    if (!hadController) navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(async () => {
+      const used = new Set(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(new URL('bible/', location.href).href) && !u.includes('?')));
+      for (const url of used) {
+        try { await fetch(url, { cache: 'force-cache' }); } catch (e) {}
+      }
+    }, 3000), { once: true });
   }
 </script>
 </body>

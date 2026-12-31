@@ -1,5 +1,5 @@
 // オフラインで動かすための仕組み(Service Worker)。make_pwa.py が pwa/sw.js を作ります。
-const CACHE = 'logos-dabar-6f2c7a8c8ce0';
+const CACHE = 'logos-dabar-d32fd72a8ff9';
 // 新しい版への切り替えが止まらないように、ここでは小さい部品だけを保存する。
 // 辞書などの大きい部品は、アプリが開いたあとに使ったものから保存される
 const APP_FILES = [
