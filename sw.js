@@ -1,5 +1,5 @@
 // オフラインで動かすための仕組み(Service Worker)。make_pwa.py が pwa/sw.js を作ります。
-const CACHE = 'logos-dabar-9d5d8a8100fd';
+const CACHE = 'logos-dabar-e28f8a1620db';
 // 新しい版への切り替えが止まらないように、ここでは小さい部品だけを保存する。
 // 辞書などの大きい部品は、アプリが開いたあとに使ったものから保存される
 const APP_FILES = [
@@ -84,7 +84,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // それ以外(アイコン・Tailwind など)はキャッシュ優先、なければ取得して保存
+  // それ以外(アイコンや聖書のデータなど)はキャッシュ優先、なければ取得して保存
   event.respondWith(
     fromCache(req).then((hit) => hit || fetch(req).then((res) => {
       // 同じサイトの部品なのに中身を確かめられない返事は、ログイン画面への転送なので保存しない
