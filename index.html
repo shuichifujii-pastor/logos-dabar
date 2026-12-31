@@ -4576,7 +4576,6 @@
         const own = !LD_BIBLE.lexicon[entry.strong]; // 主な神学用語（独自の説明がある）
         const parts = own ? [entry.definition] : [];
         if (e[5]) parts.push((own ? "辞書: " : "") + e[5]);
-        else if (e[3] || e[2]) parts.push(`辞書（英語）: ${e[2]}${e[3] ? " — " + e[3] : ""}`);
         const translit = readingLatin(entry.lemma, entry.lemmaTranslit, entry.lang);
         return {
           dict: true, strong: entry.strong, key, lang: entry.lang, surface: entry.lemma, surfaceTranslit: translit,
@@ -5027,7 +5026,7 @@
             () => { if (viewNo === _lexViewNo) waiting.replaceWith(loadNotice("辞書を読み込めませんでした。通信を確かめて、もう一度お試しください。", renderLexiconView)); });
         } else {
           const cardOf = k => {
-            const e = LD_BIBLE.lexicon[k], def = e[5] || e[3] || "";
+            const e = LD_BIBLE.lexicon[k], def = e[5] || "";
             return {
               strong: k, lang: langOfKey(k), lemma: e[0], lemmaTranslit: e[1] || "",
               gloss: e[4] || e[2] || "", morph: "",
@@ -5045,7 +5044,7 @@
           if (num) {
             const own = allEntries.filter(e => langOk(e.lang) && baseOf(e.strong) !== numBase && mention.test(e.definition));
             const ownBase = new Set(own.map(e => baseOf(e.strong)));
-            const rest = Object.keys(LD_BIBLE.lexHead).filter(k => langOk(langOfKey(k)) && baseOf(k) !== numBase && !ownBase.has(baseOf(k)) && mention.test(LD_BIBLE.lexicon[k][5] || LD_BIBLE.lexicon[k][3] || ""));
+            const rest = Object.keys(LD_BIBLE.lexHead).filter(k => langOk(langOfKey(k)) && baseOf(k) !== numBase && !ownBase.has(baseOf(k)) && mention.test(LD_BIBLE.lexicon[k][5] || ""));
             alsoTotal = own.length + rest.length;
             also = own.concat(rest.slice(0, LEX_MAX).map(cardOf));
           }
@@ -7126,9 +7125,8 @@
           return e ? `${e[0]}（${e[4] || e[2]}）` : k;
         }).join(" ＋ "));
       }
-      // 辞書の説明の日本語訳（6番目の項目）。ないときは英語
+      // 辞書の説明の日本語訳（6番目の項目）。説明のない語は、意味だけを出す。英語の長い説明（4番目）はデータに入れていない
       if (lex[5]) defParts.push(`辞書: ${lex[5]}`);
-      else if (lex[2] || lex[3]) defParts.push(`辞書（英語）: ${lex[2]}${lex[3] ? " — " + lex[3] : ""}`);
       return {
         surface,
         surfaceTranslit: readingLatin(surface, translit, lang),
@@ -9833,7 +9831,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = 'd32fd72a8ff9';
+  window.LD_APP_VERSION = '1d5221b3596a';
   window.LD_OFFLINE = {"files": ["books", "lexmap", "lexhead", "usage_C", "usage_G", "usage_H", "lex_H0", "lex_G0", "lex_H0000", "lex_H0173", "lex_H0333", "lex_H0470", "lex_H0618", "lex_H0824", "lex_H1054", "lex_H1182", "lex_H1360", "lex_H1577", "lex_H1807", "lex_H1993", "lex_H2149", "lex_H2359", "lex_H2538", "lex_H2703", "lex_H2900", "lex_H3060", "lex_H3111", "lex_H3204", "lex_H3360", "lex_H3461", "lex_H3634", "lex_H3867", "lex_H4133", "lex_H4333", "lex_H4553", "lex_H4793", "lex_H4985", "lex_H5185", "lex_H5376", "lex_H5565", "lex_H5721", "lex_H5839", "lex_H6016", "lex_H6215", "lex_H6412", "lex_H6611", "lex_H6843", "lex_H7042", "lex_H7259", "lex_H7486", "lex_H7694", "lex_H7902", "lex_H8043", "lex_H8115", "lex_H8305", "lex_H8552", "lex_G0000", "lex_G0219", "lex_G0447", "lex_G0675", "lex_G0897", "lex_G1104", "lex_G1308", "lex_G1503", "lex_G1733", "lex_G1941", "lex_G2165", "lex_G2386", "lex_G2570", "lex_G2774", "lex_G2985", "lex_G3189", "lex_G3516", "lex_G3741", "lex_G3952", "lex_G4135", "lex_G4316", "lex_G4539", "lex_G4735", "lex_G4951", "lex_G5196", "lex_G5408", "lex_G5608", "lex_G7089", "lex_G8545", "lex_G20027", "lex_G21411", "lex_G30888", "lex_G31785", "lex_C0000", "lex_C9671"], "raw": 9.0, "gz": 2.6}; // 表示設定の「オフライン用に辞書を保存する」で保存するもの
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える

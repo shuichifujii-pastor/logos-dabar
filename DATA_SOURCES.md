@@ -50,7 +50,7 @@ GLAUx の解析は自動のものです。`sus`（スザンナ）だけは、GLA
 
 | ファイル | 出典 | 条件 |
 |---|---|---|
-| `lex_H*.js` `lex_G*.js` `lexhead.js` | STEPBible TBESH と TBESG（Tyndale House Cambridge） | CC BY 4.0。日本語の意味と説明は、これを訳し、要点をまとめたもの（AI訳、未校閲） |
+| `lex_H*.js` `lex_G*.js` `lexhead.js` | STEPBible TBESH と TBESG（Tyndale House Cambridge） | CC BY 4.0。日本語の意味と説明は、これを訳し、要点をまとめたもの（AI訳、未校閲）。英語の短い訳語は入れてあるが、英語の長い説明は同梱していない |
 | `lex_C*.js` と、`lexhead.js` のコプト語 | 番号は Comprehensive Coptic Lexicon（KELLIA、doi.org/10.17169/refubium-27566） | 番号は CC BY-SA 4.0。日本語の意味と説明は独自 |
 | `usage_*.js` `search_*.js` `lexmap.js` `books.js` | 上の本文、訳、辞書から機械で作った索引 | 含まれている本文、訳、辞書の条件に従う |
 | `alt.js` | 訳し方が分かれる所の注。独自 | `LICENSE` |
