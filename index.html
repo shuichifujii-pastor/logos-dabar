@@ -4892,7 +4892,29 @@
       document.querySelectorAll("[data-lexkind]").forEach(b => b.addEventListener("click", () => { _lexKind = b.dataset.lexkind; mark(); renderLexiconView(); }));
       mark();
     }
+    // 読み込み中・読み込み失敗の知らせ。retry があれば「もう一度」ボタンを付ける
+    function loadNotice(text, retry) {
+      const box = document.createElement("div");
+      box.className = "col-span-full bg-white rounded-xl border border-stone-200 p-8 text-center text-sm text-stone-600 space-y-3";
+      box.setAttribute("role", "status");
+      const p = document.createElement("p");
+      p.textContent = text;
+      box.appendChild(p);
+      if (retry) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ld-btn";
+        b.textContent = "もう一度";
+        b.addEventListener("click", retry);
+        box.appendChild(b);
+      }
+      return box;
+    }
+
+    let _lexViewNo = 0; // 何回目の描画か。古い検索の読み込みが終わっても、画面を書き換えないため
     function renderLexiconView() {
+      const viewNo = ++_lexViewNo;
+      let waiting = null; // 辞書がまだそろっていないときの知らせ
       const query = document.getElementById("lexiconSearchInput").value.trim().toLowerCase();
       const langFilter = document.getElementById("lexiconLangFilter").value;
       const kind = _lexKind; // all すべて / mean 意味 / word 原語・読み / num 番号
@@ -4925,7 +4947,10 @@
       // 主要語にない語は、収録文書全体の辞書（bible/lexhead.js と lex_*.js）から探して加える
       if (query) {
         if (!lexAllReady()) {
-          loadLexAll().then(() => renderLexiconView()).catch(() => {});
+          waiting = loadNotice("辞書を読み込んでいます…");
+          loadLexAll().then(
+            () => { if (viewNo === _lexViewNo) renderLexiconView(); },
+            () => { if (viewNo === _lexViewNo) waiting.replaceWith(loadNotice("辞書を読み込めませんでした。通信を確かめて、もう一度お試しください。", renderLexiconView)); });
         } else {
           const cardOf = k => {
             const e = LD_BIBLE.lexicon[k], def = e[5] || e[3] || "";
@@ -4973,6 +4998,10 @@
         if (!num && termNote(rawQuery)) grid.appendChild(say(termNote(rawQuery) + "。", "text-xs text-stone-600"));
       }
 
+      if (waiting && !filtered.length) { // そろうまでは「見つかりませんでした」と言わない
+        grid.appendChild(waiting);
+        return;
+      }
       if (filtered.length + also.length === 0) {
         const empty = document.createElement("div");
         empty.className = "col-span-full bg-white rounded-xl border border-stone-200 p-8 text-center text-sm text-stone-500";
@@ -5118,6 +5147,7 @@
           });
         });
       }).catch(() => {}));
+      if (waiting) frag.appendChild(waiting);
       grid.appendChild(frag);
     }
 
@@ -5457,7 +5487,8 @@
         countText.textContent = "検索データを読み込み中…";
         listEl.innerHTML = "";
         ensureSearchData().then(() => renderReaderSearchDrawer(), () => {
-          countText.textContent = "検索データを読み込めませんでした。通信を確かめて、もう一度検索してください";
+          countText.textContent = "検索データを読み込めませんでした";
+          listEl.replaceChildren(loadNotice("通信を確かめて、もう一度お試しください。", renderReaderSearchDrawer));
         });
         return;
       }
@@ -5521,15 +5552,19 @@
       const scope = scopeEl ? scopeEl.value : "TEXT";
       const filter = bookEl ? bookEl.value : "ALL";
 
+      const loadFailed = () => {
+        badgeEl.textContent = "読み込めませんでした";
+        listEl.replaceChildren(loadNotice("検索データを読み込めませんでした。通信を確かめて、もう一度お試しください。", renderJpSearchView));
+      };
       // 検索の索引は、言葉を入れてから、絞り込んだ範囲の分だけ読む
       if (rawQuery ? !searchDataReady(filter) : !LD_BIBLE.index) {
         const no = ++_jpSearchLoading;
         badgeEl.textContent = "検索データを読み込み中…";
         revBox.classList.add("hidden");
-        listEl.innerHTML = "";
+        listEl.replaceChildren(loadNotice("検索データを読み込んでいます…"));
         (rawQuery ? ensureSearchData(filter) : loadBibleScript("index", "bible/books.js")).then(
           () => { if (no === _jpSearchLoading) renderJpSearchView(); },
-          () => { if (no === _jpSearchLoading) badgeEl.textContent = "検索データを読み込めませんでした。通信を確かめて、もう一度検索してください"; });
+          () => { if (no === _jpSearchLoading) loadFailed(); });
         return;
       }
       fillJpSearchBookFilter();
@@ -5564,12 +5599,12 @@
       const missing = missingSearchParts(scope, filter);
       if (missing.length) {
         revBox.classList.add("hidden");
-        listEl.innerHTML = "";
+        listEl.replaceChildren(loadNotice("検索データを読み込んでいます…"));
         const show = text => { if (loadingNo === _jpSearchLoading) badgeEl.textContent = text; };
         show("検索データを読み込み中…");
         loadSearchParts(missing, (done, all) => show(`検索データを読み込み中… ${done}/${all}`)).then(
           () => { if (loadingNo === _jpSearchLoading) renderJpSearchView(); },
-          () => show("検索データの一部を読み込めませんでした。通信を確かめて、もう一度検索してください"));
+          () => { if (loadingNo === _jpSearchLoading) loadFailed(); });
         return;
       }
 
@@ -9717,7 +9752,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = 'b4987f1ad8a0';
+  window.LD_APP_VERSION = '6f2c7a8c8ce0';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
