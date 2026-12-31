@@ -349,6 +349,8 @@
   .ld-place-tabs [aria-current] { background: #1f4a39; border-color: #1f4a39; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .ld-place-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
   .ld-place-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+  .ld-place-books.is-wide { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .ld-place-books button { word-break: keep-all; overflow-wrap: anywhere; } /* 折り返しは bookLabel が入れる切れ目だけ。それでも入らない長い語だけは途中で折る */
   .ld-place-books button, .ld-place-nums button { min-height: 44px; padding: 4px 6px; border: 1px solid #ddd6c9; border-radius: 8px; background: #fff; font-size: 14px; line-height: 1.3; }
 
   /* 設定 */
@@ -548,7 +550,7 @@
   <header class="bg-stone-900 text-stone-100 border-b border-stone-800 sticky top-0 z-30 shadow-sm">
     <div class="ld-headrow max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-amber-600/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-lg">
+        <div aria-hidden="true" class="w-9 h-9 rounded-lg bg-amber-600/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-lg">
           אω
         </div>
         <div>
@@ -1163,6 +1165,41 @@
     // 辞書の番号の頭文字 H…・G…・C…（コプト語）と言語名の対応
     const langOfKey = k => k[0] === "H" ? "Hebrew" : k[0] === "C" ? "Coptic" : "Greek";
     const letterOfLang = lang => lang === "Hebrew" ? "H" : lang === "Coptic" ? "C" : "G";
+    // 原語の文字に付ける言語の印（読み上げソフトと、文字の形の選び方のため）。grc は古代ギリシア語
+    const LANG_TAG = { Hebrew: "he", Greek: "grc", Coptic: "cop" };
+    const langAttrs = lang => `lang="${LANG_TAG[lang]}" dir="${lang === "Hebrew" ? "rtl" : "ltr"}"`;
+    function markLang(el, lang) {
+      el.lang = LANG_TAG[lang];
+      el.dir = lang === "Hebrew" ? "rtl" : "ltr";
+      return el;
+    }
+    // 日本語の説明文に混ざった原語にも印を付ける（辞書の説明・入門・ゲームなど。あとから書き足された分も含む）
+    const ORIG_RUN_RE = /[\u05d0-\u05ea\ufb1d-\ufb4f][\u0591-\u05c7\u05d0-\u05ea\ufb1d-\ufb4f]*(?:[ \u05be][\u05d0-\u05ea\ufb1d-\ufb4f][\u0591-\u05c7\u05d0-\u05ea\ufb1d-\ufb4f]*)*|[\u2c80-\u2cff\u03e2-\u03ef][\u2c80-\u2cff\u03e2-\u03ef\u0300-\u036f\ufe24-\ufe26]*|[\u0370-\u0373\u0376\u0377\u037b-\u037d\u0386\u0388-\u03e1\u1f00-\u1fff][\u0300-\u036f\u0370-\u0373\u0386\u0388-\u03e1\u1f00-\u1fff\u2019\u1fbd]*/g;
+    function markLangInText(root) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (/[\u0370-\u05ff\u1f00-\u1fff\u2c80-\u2cff\ufb1d-\ufb4f]/.test(n.data) && !n.parentElement.closest("[lang=he],[lang=grc],[lang=cop],style,script,textarea,option,svg")) nodes.push(n);
+      }
+      nodes.forEach(n => {
+        const text = n.data, out = document.createDocumentFragment();
+        let pos = 0;
+        for (const m of text.matchAll(ORIG_RUN_RE)) {
+          out.append(text.slice(pos, m.index));
+          const word = document.createElement("span");
+          word.textContent = m[0];
+          out.appendChild(markLang(word, /[\u05d0-\u05ea\ufb1d-\ufb4f]/.test(m[0]) ? "Hebrew" : /[\u2c80-\u2cff\u03e2-\u03ef]/.test(m[0]) ? "Coptic" : "Greek"));
+          pos = m.index + m[0].length;
+        }
+        if (!pos) return;
+        out.append(text.slice(pos));
+        n.replaceWith(out);
+      });
+    }
+    function watchLangIn(root) {
+      new MutationObserver(list => { if (list.some(r => r.addedNodes.length)) markLangInText(root); }).observe(root, { childList: true, subtree: true });
+      markLangInText(root);
+    }
+    ["lexiconGrid", "introContainer", "verseComText"].forEach(id => watchLangIn(document.getElementById(id)));
     const LANG_JA = { Hebrew: "ヘブライ語", Greek: "ギリシア語", Coptic: "コプト語" };
 
     // ===== 音訳とカナ読みの方針（原典入門の説明と同じ規則。元データの音訳は書き方がまちまちなので、原語のつづりから作る） =====
@@ -2724,6 +2761,7 @@
         document.getElementById("verseParallelHead").textContent = other === "gtg"
           ? "ギリシア語断片（別の写本。［ ］は失われた字の補い）" : "コプト語（全文が残る写本）";
         document.getElementById("verseParallelText").textContent = row[3].map(w => w[0]).join(" ");
+        markLang(document.getElementById("verseParallelText"), other === "gtg" ? "Greek" : "Coptic");
         document.getElementById("verseParallelJa").textContent = row[2];
         const open = document.getElementById("verseParallelOpen");
         open.textContent = other === "gtg" ? "ギリシア語の解析と訳を開く" : "コプト語の解析と訳を開く";
@@ -3038,7 +3076,7 @@
           b.className = "ow-cw";
           b.tabIndex = 0;
           b.setAttribute("role", "button");
-          b.lang = isHebText(m[0]) ? "he" : "el";
+          markLang(b, isHebText(m[0]) ? "Hebrew" : /[\u2c80-\u2cff]/.test(m[0]) ? "Coptic" : "Greek");
           b.textContent = m[0];
           if (i !== undefined) b.dataset.i = i; else b.dataset.key = key;
           parent.appendChild(b);
@@ -3414,6 +3452,7 @@
         const form = document.createElement("span");
         form.className = "ow-w";
         form.textContent = (cardForm(w)).replace(/¶/g, "");
+        markLang(form, w.lang);
         span.appendChild(form);
         // 動詞（分詞・不定詞を含む）は赤字にする（旧約・新約共通）
         if (/(^|＋ |アラム語・)動詞/.test(w.morph || "")) span.classList.add("is-verb");
@@ -3511,7 +3550,11 @@
       add(group, "span", "ph-ja", ja);
       const m = /^(.*?)→(\d+)$/.exec(func);
       const fn = add(group, "span", "ph-fn", m ? m[1] : func);
-      if (m) add(fn, "span", "ph-target", " → " + clean(Number(m[2]) - 1));
+      if (m) {
+        const target = verse.words[Number(m[2]) - 1], box = add(fn, "span", "ph-target", " → ");
+        const word = add(box, "bdi", "", clean(Number(m[2]) - 1));
+        if (target) markLang(word, target.lang);
+      }
       // 枠（単語と「注」以外のところ）を押すと、その句を読み上げる（コプト語には読み上げがない）
       if (verse.words[0].lang !== "Coptic" && verse.words.slice(from - 1, to).some(w => w.surfaceTranslit)) {
       const say = add(fn, "button", "ph-notebtn ph-say");
@@ -3619,6 +3662,7 @@
       if (!pop) {
         pop = document.createElement("div");
         pop.id = "wordPopover";
+        watchLangIn(pop);
         pop.addEventListener("pointerenter", () => clearTimeout(_owHideTimer));
         pop.addEventListener("pointerleave", (ev) => {
           // メモ欄などを操作中は閉じない
@@ -3682,16 +3726,16 @@
           pop.querySelector(".ow-body").scrollTop = w.from.y;
         });
         back.append("← ");
-        el(back, "bdi", "font-bold", w.from.w.lemma);
+        markLang(el(back, "bdi", "font-bold", w.from.w.lemma), w.from.w.lang);
         back.append(" に戻る");
       }
       const words = el(head, "div", "ow-title");
       const left = el(words, "div", "ow-title-l");
-      el(left, "bdi", `ow-form ${font}`, bareForm(w.surface));
+      markLang(el(left, "bdi", `ow-form ${font}`, bareForm(w.surface)), w.lang);
       el(left, "span", "ow-yomi", w.surfaceTranslit + kanaNote(w.surface, w.surfaceTranslit));
       if (!w.dict && !sameForm(bareForm(w.surface), w.lemma)) { // 本文の語形が見出し語と同じときは、くり返さない
         const base = el(left, "div", "ow-lemma", "見出し語 ");
-        el(base, "bdi", `ow-lemma-w ${font}`, w.lemma);
+        markLang(el(base, "bdi", `ow-lemma-w ${font}`, w.lemma), w.lang);
         base.append(" " + w.lemmaTranslit + kanaNote(w.lemma, w.lemmaTranslit));
       }
       const tools = el(words, "div", "ow-tools");
@@ -4083,7 +4127,7 @@
         b.type = "button";
         const isNo = /^[HGC]\d/.test(m[0]);
         b.className = isNo ? "ow-ref ow-defno" : "ow-ref ow-heb";
-        if (!isNo) b.lang = "he";
+        if (!isNo) markLang(b, "Hebrew");
         b.textContent = m[0];
         b.title = "この語の辞書を開く";
         b.addEventListener("click", () => openHebWord(to));
@@ -4716,7 +4760,11 @@
       const noteEl2 = document.getElementById("verseJapaneseNote");
       const logos = verse.testament === "NT" && /(^|[^預異証甘宣方一無予と])言(?![いうわえおっ葉語動論明問行伝た])/.test(verse.japanese) && verse.words.find(w => /^G0*(3056|4487)$/.test(w.strong));
       noteEl2.classList.toggle("hidden", !logos);
-      if (logos) noteEl2.textContent = `表記について: 口語訳の「言」は「ことば」と読み、原語は ${logos.lemma} です。口語訳の本文はそのまま載せ、直訳と句ごとの訳では「ことば」「言葉」などと書いています。`;
+      if (logos) {
+        const word = document.createElement("bdi");
+        word.textContent = logos.lemma;
+        noteEl2.replaceChildren(`表記について: 口語訳の「言」は「ことば」と読み、原語は `, markLang(word, logos.lang), ` です。口語訳の本文はそのまま載せ、直訳と句ごとの訳では「ことば」「言葉」などと書いています。`);
+      }
       const picked = _owSel && items.find(it => it.verse.id === _owSel.id);
       if (picked && picked.verse.words[_owSel.idx]) {
         inspectWordOf(picked.verse, _owSel.idx);
@@ -4733,6 +4781,7 @@
 
       const surfEl = document.getElementById("inspSurface");
       surfEl.textContent = bareForm(word.surface);
+      markLang(surfEl, word.lang);
       surfEl.className = `text-2xl sm:text-3xl font-bold text-stone-900 mt-0.5 ${isHebrew ? "hebrew-text" : "greek-text"}`;
 
       document.getElementById("inspSurfaceTranslit").textContent = `音訳: ${word.surfaceTranslit}`;
@@ -4743,6 +4792,7 @@
 
       const lemmaEl = document.getElementById("inspLemma");
       lemmaEl.textContent = word.lemma;
+      markLang(lemmaEl, word.lang);
       lemmaEl.className = `text-2xl sm:text-3xl font-bold text-amber-700 mt-0.5 ${isHebrew ? "hebrew-text" : "greek-text"}`;
 
       document.getElementById("inspLemmaTranslit").textContent = `原形音訳: ${word.lemmaTranslit}`;
@@ -4956,7 +5006,7 @@
             <span class="text-xs text-stone-400">${entry.morph}</span>
           </div>
           <div class="flex items-baseline justify-between gap-2">
-            <button type="button" class="ld-lex-open text-left text-2xl font-bold text-stone-900 underline decoration-dotted decoration-1 underline-offset-4 ${isHeb ? "hebrew-text" : "greek-text"}" data-strong="${entry.strong}">${entry.lemma}</button>
+            <button type="button" ${langAttrs(entry.lang)} class="ld-lex-open text-left text-2xl font-bold text-stone-900 underline decoration-dotted decoration-1 underline-offset-4 ${isHeb ? "hebrew-text" : "greek-text"}" data-strong="${entry.strong}">${entry.lemma}</button>
             <div class="text-xs font-mono text-amber-700 font-semibold">${escapeHtml(readingLatin(entry.lemma, entry.lemmaTranslit, entry.lang))}</div>
           </div>
           <div class="text-sm font-bold text-stone-800 mt-1">${entry.gloss}</div>
@@ -5139,7 +5189,7 @@
         head.setAttribute("aria-expanded", String(open));
         head.innerHTML = `
           <div class="flex items-baseline justify-between gap-2">
-            <span class="text-2xl font-bold text-stone-900 ${isHeb ? "hebrew-text" : "greek-text"}">${escapeHtml(item.lemma)}</span>
+            <span ${langAttrs(item.lang)} class="text-2xl font-bold text-stone-900 ${isHeb ? "hebrew-text" : "greek-text"}">${escapeHtml(item.lemma)}</span>
             <span class="text-xs font-mono text-amber-700">${escapeHtml(readingLatin(item.lemma, item.lemmaTranslit, item.lang))}</span>
           </div>
           <div class="flex items-center justify-between gap-2 mt-1">
@@ -5267,6 +5317,7 @@
       { names: "赦 ゆる", re: "赦|ゆる(?=[さしすせそ])", eat: "[さしすせそ]?" },
       { names: "贖 あがな", eat: "[いうわえおっ]?" },
       { names: "慈し いつくし" },
+      { names: "詩篇 詩編" },
       { names: "御言葉 みことば 御言 み言", re: "御言葉?|み言葉?|みことば" },
       { names: "僕 しもべ" },
       { names: "陰府 黄泉 よみ", re: "陰府|黄泉|よみ(?![がしせすよさ])", strict: true },
@@ -5553,7 +5604,7 @@
           chip.type = "button";
           chip.className = "px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-left transition flex items-center gap-2 shadow-sm";
           chip.innerHTML = `
-            <span class="text-base font-bold text-stone-900 ${isHeb ? 'hebrew-text' : 'greek-text'}">${escapeHtml(e[0])}</span>
+            <span ${langAttrs(langOfKey(key))} class="text-base font-bold text-stone-900 ${isHeb ? 'hebrew-text' : 'greek-text'}">${escapeHtml(e[0])}</span>
             <span class="text-xs font-mono text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded font-semibold">${escapeHtml(key)}</span>
             <span class="text-xs text-stone-700 font-medium">${highlightJapaneseText(e[4] || e[2], rawQuery)}</span>
             <span class="text-[11px] text-stone-400">(${count.toLocaleString()}節)</span>
@@ -5659,7 +5710,7 @@
             wBtn.type = "button";
             wBtn.className = "px-2.5 py-1 rounded border text-xs transition flex items-center gap-1.5 bg-amber-50 border-amber-400 text-stone-900 font-semibold hover:bg-amber-100";
             wBtn.innerHTML = `
-              <span class="${isHeb ? 'hebrew-text' : 'greek-text'} font-bold">${escapeHtml(e[0])}</span>
+              <span ${langAttrs(langOfKey(key))} class="${isHeb ? 'hebrew-text' : 'greek-text'} font-bold">${escapeHtml(e[0])}</span>
               <span class="text-[10px] font-mono text-amber-800">${escapeHtml(key)}</span>
               <span>${highlightJapaneseText(e[4] || e[2], rawQuery)}</span>
             `;
@@ -6084,7 +6135,7 @@
         b.type = "button";
         b.className = "block w-full text-left rounded-lg border border-stone-200 bg-stone-50 hover:bg-amber-100 px-3 py-2 text-xs sm:text-sm text-stone-700 leading-relaxed transition";
         b.title = "この語を使っている節を探す";
-        b.innerHTML = `<span class="${key[0] === "H" ? "hebrew-text" : "greek-text"} text-base font-bold text-stone-900">${escapeHtml(e[0])}</span> `
+        b.innerHTML = `<span ${langAttrs(langOfKey(key))} class="${key[0] === "H" ? "hebrew-text" : "greek-text"} text-base font-bold text-stone-900">${escapeHtml(e[0])}</span> `
           + `<span class="font-mono text-amber-800">${escapeHtml(key)}</span> <span class="font-semibold">${escapeHtml(e[4] || "")}</span><br>${highlightJapaneseText(searchSnippet(e[5], terms), rawQuery)}`;
         b.addEventListener("click", () => {
           document.getElementById("jpSearchInput").value = key;
@@ -7695,14 +7746,14 @@
       function alphabetHtml() {
         var cells = ALPHABET.map(function (a, i) {
           return '<button type="button" class="intro-letter" data-alpha="nt" data-speak="' + i + '" title="' + esc(a[4]) + 'を発音">' +
-            '<span class="big gk">' + a[0] + ' ' + a[1] + '</span><span class="nm">' + a[4] + '</span><span class="snd">' + esc(a[5]) + '</span></button>';
+            '<span lang="grc" class="big gk">' + a[0] + ' ' + a[1] + '</span><span class="nm">' + a[4] + '</span><span class="snd">' + esc(a[5]) + '</span></button>';
         }).join("");
         var rows = ALPHABET.map(function (a) {
-          return "<tr><td class='gk'>" + a[0] + " " + a[1] + "</td><td>" + a[4] + "（<span class='gk'>" + a[2] + "</span>）</td><td>" + esc(a[5]) + "</td><td>" + esc(a[6]) + "</td></tr>";
+          return "<tr><td lang='grc' class='gk'>" + a[0] + " " + a[1] + "</td><td>" + a[4] + "（<span lang='grc' class='gk'>" + a[2] + "</span>）</td><td>" + esc(a[5]) + "</td><td>" + esc(a[6]) + "</td></tr>";
         }).join("");
         return '<p>ギリシア語のアルファベットは24文字です。英語のアルファベットの元になった文字なので、半分ほどは見覚えがあるはずです。文字を押すと名前を発音します。</p>' +
           '<div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 my-2">' + cells + '</div>' +
-          '<div class="tip">まちがえやすい文字：<span class="gk">η</span>（エータ＝長いエー。英語の n ではない）、<span class="gk">ν</span>（ニュー＝n。英語の v ではない）、<span class="gk">ρ</span>（ロー＝r。英語の p ではない）、<span class="gk">χ</span>（キー。英語の x ではない）、<span class="gk">ω</span>（オメガ＝長いオー。英語の w ではない）</div>' +
+          '<div class="tip">まちがえやすい文字：<span lang="grc" class="gk">η</span>（エータ＝長いエー。英語の n ではない）、<span lang="grc" class="gk">ν</span>（ニュー＝n。英語の v ではない）、<span lang="grc" class="gk">ρ</span>（ロー＝r。英語の p ではない）、<span lang="grc" class="gk">χ</span>（キー。英語の x ではない）、<span lang="grc" class="gk">ω</span>（オメガ＝長いオー。英語の w ではない）</div>' +
           '<div class="tbl-wrap"><table><thead><tr><th>文字</th><th>名前</th><th>音訳</th><th>音</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
           '<p class="mt-3"><button type="button" class="chip-btn" data-gg-mode="alpha_name">学習ゲームで文字を練習する</button></p>';
       }
@@ -7747,71 +7798,71 @@
         html += section("intro-a", "1．アルファベット（24文字）", alphabetHtml(), false);
 
         html += section("intro-b", "2．母音・二重母音と記号（気息記号・アクセント・句読点）",
-          '<p><b>母音</b>は <span class="gk">α ε η ι ο υ ω</span> の7つです。<span class="gk">ε／η</span> はエの短・長、<span class="gk">ο／ω</span> はオの短・長の組です。</p>' +
+          '<p><b>母音</b>は <span lang="grc" class="gk">α ε η ι ο υ ω</span> の7つです。<span lang="grc" class="gk">ε／η</span> はエの短・長、<span lang="grc" class="gk">ο／ω</span> はオの短・長の組です。</p>' +
           '<p><b>二重母音</b>（2文字で1つの音）</p><div class="tbl-wrap"><table><thead><tr><th>つづり</th><th>読み</th><th>例</th></tr></thead><tbody>' +
-          '<tr><td class="gk">αι</td><td>アイ</td><td><span class="gk">καί</span> カイ（そして）</td></tr>' +
-          '<tr><td class="gk">ει</td><td>エイ</td><td><span class="gk">εἰμί</span> エイミ（～である）</td></tr>' +
-          '<tr><td class="gk">οι</td><td>オイ</td><td><span class="gk">οἶκος</span> オイコス（家）</td></tr>' +
-          '<tr><td class="gk">ου</td><td>ウー</td><td><span class="gk">οὐρανός</span> ウーラノス（天）</td></tr>' +
-          '<tr><td class="gk">αυ</td><td>アウ</td><td><span class="gk">αὐτός</span> アウトス（彼）</td></tr>' +
-          '<tr><td class="gk">ευ</td><td>エウ</td><td><span class="gk">εὐαγγέλιον</span> エウアンゲリオン（福音）</td></tr>' +
-          '<tr><td class="gk">υι</td><td>ユイ</td><td><span class="gk">υἱός</span> ヒュイオス（子）</td></tr></tbody></table></div>' +
-          '<p><b>気息記号</b>：母音で始まる語の頭に必ずつきます。</p><ul class="list-disc pl-6"><li><span class="gk">ἁ</span>（左向き・<b>有気</b>）…前に「h」をつけて読む：<span class="gk">ἁμαρτία</span> ハマルティア（罪）</li><li><span class="gk">ἀ</span>（右向き・<b>無気</b>）…何もつけない：<span class="gk">ἀγάπη</span> アガペー（愛）</li><li>語頭の <span class="gk">ῥ</span> と <span class="gk">ὑ</span> は必ず有気です：<span class="gk">ῥῆμα</span> レーマ（言葉）、<span class="gk">ὑμεῖς</span> ヒュメイス（あなたがた）</li></ul>' +
-          '<p><b>アクセント</b>：<span class="gk">ά</span>（鋭）、<span class="gk">ὰ</span>（重）、<span class="gk">ᾶ</span>（曲）の3種類。読むときは「その音節を強く読む」と考えれば十分です。まれに意味を区別します（<span class="gk">τίς</span>「だれが？」／<span class="gk">τις</span>「ある人」）。</p>' +
-          '<p><b>下書きのイオタ</b>：<span class="gk">ᾳ ῃ ῳ</span> の下の小さな点は、もともと ι があった名残りで、発音しません（<span class="gk">ἐν ἀρχῇ</span> エン・アルケー）。このアプリでは、音訳にもカナにも入れません（en archē）。</p>' +
-          '<p><b>句読点</b>：<span class="gk">,</span> と <span class="gk">.</span> は日本語の読点・句点と同じ。<span class="gk">·</span>（上の点）はセミコロンやコロン、<span class="gk">;</span> は<b>疑問符（？）</b>です。</p>' +
+          '<tr><td lang="grc" class="gk">αι</td><td>アイ</td><td><span lang="grc" class="gk">καί</span> カイ（そして）</td></tr>' +
+          '<tr><td lang="grc" class="gk">ει</td><td>エイ</td><td><span lang="grc" class="gk">εἰμί</span> エイミ（～である）</td></tr>' +
+          '<tr><td lang="grc" class="gk">οι</td><td>オイ</td><td><span lang="grc" class="gk">οἶκος</span> オイコス（家）</td></tr>' +
+          '<tr><td lang="grc" class="gk">ου</td><td>ウー</td><td><span lang="grc" class="gk">οὐρανός</span> ウーラノス（天）</td></tr>' +
+          '<tr><td lang="grc" class="gk">αυ</td><td>アウ</td><td><span lang="grc" class="gk">αὐτός</span> アウトス（彼）</td></tr>' +
+          '<tr><td lang="grc" class="gk">ευ</td><td>エウ</td><td><span lang="grc" class="gk">εὐαγγέλιον</span> エウアンゲリオン（福音）</td></tr>' +
+          '<tr><td lang="grc" class="gk">υι</td><td>ユイ</td><td><span lang="grc" class="gk">υἱός</span> ヒュイオス（子）</td></tr></tbody></table></div>' +
+          '<p><b>気息記号</b>：母音で始まる語の頭に必ずつきます。</p><ul class="list-disc pl-6"><li><span lang="grc" class="gk">ἁ</span>（左向き・<b>有気</b>）…前に「h」をつけて読む：<span lang="grc" class="gk">ἁμαρτία</span> ハマルティア（罪）</li><li><span lang="grc" class="gk">ἀ</span>（右向き・<b>無気</b>）…何もつけない：<span lang="grc" class="gk">ἀγάπη</span> アガペー（愛）</li><li>語頭の <span lang="grc" class="gk">ῥ</span> と <span lang="grc" class="gk">ὑ</span> は必ず有気です：<span lang="grc" class="gk">ῥῆμα</span> レーマ（言葉）、<span lang="grc" class="gk">ὑμεῖς</span> ヒュメイス（あなたがた）</li></ul>' +
+          '<p><b>アクセント</b>：<span lang="grc" class="gk">ά</span>（鋭）、<span lang="grc" class="gk">ὰ</span>（重）、<span lang="grc" class="gk">ᾶ</span>（曲）の3種類。読むときは「その音節を強く読む」と考えれば十分です。まれに意味を区別します（<span lang="grc" class="gk">τίς</span>「だれが？」／<span lang="grc" class="gk">τις</span>「ある人」）。</p>' +
+          '<p><b>下書きのイオタ</b>：<span lang="grc" class="gk">ᾳ ῃ ῳ</span> の下の小さな点は、もともと ι があった名残りで、発音しません（<span lang="grc" class="gk">ἐν ἀρχῇ</span> エン・アルケー）。このアプリでは、音訳にもカナにも入れません（en archē）。</p>' +
+          '<p><b>句読点</b>：<span lang="grc" class="gk">,</span> と <span lang="grc" class="gk">.</span> は日本語の読点・句点と同じ。<span lang="grc" class="gk">·</span>（上の点）はセミコロンやコロン、<span lang="grc" class="gk">;</span> は<b>疑問符（？）</b>です。</p>' +
           '<div class="tip">このアプリでは、単語を押すと音訳（例 logos）とカナ読み（ロゴス）が表示され、発音も聞けます。最初はカナを頼りに、声に出して読む練習をしましょう。</div>');
 
         html += section("intro-c", "3．名詞と「格」──語尾が役割を示す",
           '<p>ギリシア語では、名詞の<b>語尾</b>が変わることで、文の中での役割（だれが・だれの・だれに・だれを）を表します。これを<b>格</b>といいます。日本語の「が・の・に・を」という助詞が、語の後ろにくっついているイメージです。</p>' +
-          '<div class="tbl-wrap"><table><thead><tr><th>格</th><th>おもな働き</th><th>日本語のたとえ</th><th><span class="gk">λόγος</span>（言葉）単数</th><th>複数</th></tr></thead><tbody>' +
-          '<tr><td>主格</td><td>主語</td><td>～が・～は</td><td class="gk">λόγος</td><td class="gk">λόγοι</td></tr>' +
-          '<tr><td>属格</td><td>所有・出どころ</td><td>～の・～から</td><td class="gk">λόγου</td><td class="gk">λόγων</td></tr>' +
-          '<tr><td>与格</td><td>間接目的・手段・場所</td><td>～に・～で</td><td class="gk">λόγῳ</td><td class="gk">λόγοις</td></tr>' +
-          '<tr><td>対格</td><td>直接目的</td><td>～を</td><td class="gk">λόγον</td><td class="gk">λόγους</td></tr>' +
-          '<tr><td>呼格</td><td>呼びかけ</td><td>～よ</td><td class="gk">λόγε</td><td class="gk">λόγοι</td></tr></tbody></table></div>' +
-          '<p>名詞には<b>性</b>（男性・女性・中性）と<b>数</b>（単数・複数）もあります。性は文法上の区別で、実際の男女とは関係ないことも多いです（<span class="gk">ἀγάπη</span> 愛＝女性、<span class="gk">πνεῦμα</span> 霊＝中性）。</p>' +
-          '<p>語尾の形は大きく3つのグループ（変化型）に分かれます：<b>第1変化</b>（多くは女性、-η／-α：<span class="gk">ἀγάπη, ἡμέρα</span>）、<b>第2変化</b>（多くは男性 -ος、中性 -ον：<span class="gk">λόγος, ἔργον</span>）、<b>第3変化</b>（いろいろな形：<span class="gk">σάρξ, πνεῦμα, πατήρ</span>）。</p>' +
-          '<div class="tip">語順が自由なのは、語尾で役割がわかるからです。<span class="gk">θεὸς ἀγάπη ἐστίν</span>（神は愛である、1ヨハネ4:8）。読むときは、まず<b>主格（主語）と動詞</b>を探すのがコツです。</div>' +
+          '<div class="tbl-wrap"><table><thead><tr><th>格</th><th>おもな働き</th><th>日本語のたとえ</th><th><span lang="grc" class="gk">λόγος</span>（言葉）単数</th><th>複数</th></tr></thead><tbody>' +
+          '<tr><td>主格</td><td>主語</td><td>～が・～は</td><td lang="grc" class="gk">λόγος</td><td lang="grc" class="gk">λόγοι</td></tr>' +
+          '<tr><td>属格</td><td>所有・出どころ</td><td>～の・～から</td><td lang="grc" class="gk">λόγου</td><td lang="grc" class="gk">λόγων</td></tr>' +
+          '<tr><td>与格</td><td>間接目的・手段・場所</td><td>～に・～で</td><td lang="grc" class="gk">λόγῳ</td><td lang="grc" class="gk">λόγοις</td></tr>' +
+          '<tr><td>対格</td><td>直接目的</td><td>～を</td><td lang="grc" class="gk">λόγον</td><td lang="grc" class="gk">λόγους</td></tr>' +
+          '<tr><td>呼格</td><td>呼びかけ</td><td>～よ</td><td lang="grc" class="gk">λόγε</td><td lang="grc" class="gk">λόγοι</td></tr></tbody></table></div>' +
+          '<p>名詞には<b>性</b>（男性・女性・中性）と<b>数</b>（単数・複数）もあります。性は文法上の区別で、実際の男女とは関係ないことも多いです（<span lang="grc" class="gk">ἀγάπη</span> 愛＝女性、<span lang="grc" class="gk">πνεῦμα</span> 霊＝中性）。</p>' +
+          '<p>語尾の形は大きく3つのグループ（変化型）に分かれます：<b>第1変化</b>（多くは女性、-η／-α：<span lang="grc" class="gk">ἀγάπη, ἡμέρα</span>）、<b>第2変化</b>（多くは男性 -ος、中性 -ον：<span lang="grc" class="gk">λόγος, ἔργον</span>）、<b>第3変化</b>（いろいろな形：<span lang="grc" class="gk">σάρξ, πνεῦμα, πατήρ</span>）。</p>' +
+          '<div class="tip">語順が自由なのは、語尾で役割がわかるからです。<span lang="grc" class="gk">θεὸς ἀγάπη ἐστίν</span>（神は愛である、1ヨハネ4:8）。読むときは、まず<b>主格（主語）と動詞</b>を探すのがコツです。</div>' +
           '<p>' + ref("1ヨハネ 4:8 を開く", "1ヨハネ4:8") + '</p>');
 
         html += section("intro-d", "4．冠詞 ὁ, ἡ, τό（「その」）",
           '<p>ギリシア語には定冠詞（英語の the にあたる）があり、名詞と同じ<b>性・数・格</b>で変化します。新約聖書で最も多く出る語（約2万回）です。不定冠詞（a, an）はありません。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th></th><th>男性</th><th>女性</th><th>中性</th><th>男性複数</th><th>女性複数</th><th>中性複数</th></tr></thead><tbody>' +
-          '<tr><th>主格</th><td class="gk">ὁ</td><td class="gk">ἡ</td><td class="gk">τό</td><td class="gk">οἱ</td><td class="gk">αἱ</td><td class="gk">τά</td></tr>' +
-          '<tr><th>属格</th><td class="gk">τοῦ</td><td class="gk">τῆς</td><td class="gk">τοῦ</td><td class="gk">τῶν</td><td class="gk">τῶν</td><td class="gk">τῶν</td></tr>' +
-          '<tr><th>与格</th><td class="gk">τῷ</td><td class="gk">τῇ</td><td class="gk">τῷ</td><td class="gk">τοῖς</td><td class="gk">ταῖς</td><td class="gk">τοῖς</td></tr>' +
-          '<tr><th>対格</th><td class="gk">τόν</td><td class="gk">τήν</td><td class="gk">τό</td><td class="gk">τούς</td><td class="gk">τάς</td><td class="gk">τά</td></tr></tbody></table></div>' +
+          '<tr><th>主格</th><td lang="grc" class="gk">ὁ</td><td lang="grc" class="gk">ἡ</td><td lang="grc" class="gk">τό</td><td lang="grc" class="gk">οἱ</td><td lang="grc" class="gk">αἱ</td><td lang="grc" class="gk">τά</td></tr>' +
+          '<tr><th>属格</th><td lang="grc" class="gk">τοῦ</td><td lang="grc" class="gk">τῆς</td><td lang="grc" class="gk">τοῦ</td><td lang="grc" class="gk">τῶν</td><td lang="grc" class="gk">τῶν</td><td lang="grc" class="gk">τῶν</td></tr>' +
+          '<tr><th>与格</th><td lang="grc" class="gk">τῷ</td><td lang="grc" class="gk">τῇ</td><td lang="grc" class="gk">τῷ</td><td lang="grc" class="gk">τοῖς</td><td lang="grc" class="gk">ταῖς</td><td lang="grc" class="gk">τοῖς</td></tr>' +
+          '<tr><th>対格</th><td lang="grc" class="gk">τόν</td><td lang="grc" class="gk">τήν</td><td lang="grc" class="gk">τό</td><td lang="grc" class="gk">τούς</td><td lang="grc" class="gk">τάς</td><td lang="grc" class="gk">τά</td></tr></tbody></table></div>' +
           '<div class="tip">冠詞は名詞の「名札」です。名詞の語尾がわかりにくいときも、前の冠詞を見れば性・数・格の見当がつきます。この表を覚えるのが、文法の第一歩としていちばん役に立ちます。</div>');
 
         html += section("intro-e", "5．動詞──人称・時制・態・法",
-          '<p>動詞は語尾で「だれが」（<b>人称と数</b>）を表すので、主語が書かれないことがよくあります。<span class="gk">λέγω</span> だけで「わたしは言う」です。</p>' +
+          '<p>動詞は語尾で「だれが」（<b>人称と数</b>）を表すので、主語が書かれないことがよくあります。<span lang="grc" class="gk">λέγω</span> だけで「わたしは言う」です。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th></th><th>単数</th><th>複数</th></tr></thead><tbody>' +
-          '<tr><th>1人称</th><td><span class="gk">λύω</span> わたしは解く</td><td><span class="gk">λύομεν</span> わたしたちは解く</td></tr>' +
-          '<tr><th>2人称</th><td><span class="gk">λύεις</span> あなたは解く</td><td><span class="gk">λύετε</span> あなたがたは解く</td></tr>' +
-          '<tr><th>3人称</th><td><span class="gk">λύει</span> 彼（彼女）は解く</td><td><span class="gk">λύουσι(ν)</span> 彼らは解く</td></tr></tbody></table></div>' +
+          '<tr><th>1人称</th><td><span lang="grc" class="gk">λύω</span> わたしは解く</td><td><span lang="grc" class="gk">λύομεν</span> わたしたちは解く</td></tr>' +
+          '<tr><th>2人称</th><td><span lang="grc" class="gk">λύεις</span> あなたは解く</td><td><span lang="grc" class="gk">λύετε</span> あなたがたは解く</td></tr>' +
+          '<tr><th>3人称</th><td><span lang="grc" class="gk">λύει</span> 彼（彼女）は解く</td><td><span lang="grc" class="gk">λύουσι(ν)</span> 彼らは解く</td></tr></tbody></table></div>' +
           '<p><b>時制</b>：時（いつ）だけでなく、動作を<b>どう見ているか</b>（継続か、一回のまとまりか、結果が残っているか）を表すのが特徴です。</p>' +
-          '<ul class="list-disc pl-6"><li><b>現在</b>：今していること、くり返し・継続（～している）</li><li><b>未完了</b>：過去に続いていたこと（～していた）</li><li><b>未来</b>：これから（～するだろう）</li><li><b>アオリスト</b>：動作を一つのまとまりとして見る、ふつうの過去（～した）。新約で最もよく使われる過去の形です</li><li><b>完了</b>：過去の出来事の結果が今も続いている（～してしまっている）。<span class="gk">γέγραπται</span>「（今も有効に）書かれている」</li><li><b>過去完了</b>：過去のある時点までに完了していた</li></ul>' +
-          '<p><b>態</b>：<b>能動態</b>（～する）、<b>受動態</b>（～される）、<b>中動態</b>（自分のために・自分に対して～する）。中動態の形で能動の意味になる動詞（<b>異態動詞</b>）もあります（<span class="gk">ἔρχομαι</span> 来る）。</p>' +
+          '<ul class="list-disc pl-6"><li><b>現在</b>：今していること、くり返し・継続（～している）</li><li><b>未完了</b>：過去に続いていたこと（～していた）</li><li><b>未来</b>：これから（～するだろう）</li><li><b>アオリスト</b>：動作を一つのまとまりとして見る、ふつうの過去（～した）。新約で最もよく使われる過去の形です</li><li><b>完了</b>：過去の出来事の結果が今も続いている（～してしまっている）。<span lang="grc" class="gk">γέγραπται</span>「（今も有効に）書かれている」</li><li><b>過去完了</b>：過去のある時点までに完了していた</li></ul>' +
+          '<p><b>態</b>：<b>能動態</b>（～する）、<b>受動態</b>（～される）、<b>中動態</b>（自分のために・自分に対して～する）。中動態の形で能動の意味になる動詞（<b>異態動詞</b>）もあります（<span lang="grc" class="gk">ἔρχομαι</span> 来る）。</p>' +
           '<p><b>法</b>：<b>直説法</b>（事実を述べる）、<b>接続法</b>（～しよう、～するために、もし～なら）、<b>命令法</b>（～せよ）、<b>希求法</b>（願い。まれ）。さらに動詞から作る<b>不定詞</b>（～すること）と<b>分詞</b>（～している人、～しながら）があります。分詞は新約で非常に多く使われます。</p>' +
           '<div class="tip">本文で動詞を押すと、「品詞・文法パース」に時制・態・法・人称・数が表示され、「やさしい文法解説」でその意味が説明されます。最初は表を暗記するより、実際の節で「これはアオリストだから『～した』」と確かめていくのがおすすめです。</div>' +
-          '<p>' + ref("ヨハネ 3:16 を開く", "ヨハネ3:16") + ' <span class="text-xs text-stone-500"><span class="gk">ἠγάπησεν</span>（愛された＝アオリスト）、<span class="gk">ἔδωκεν</span>（与えた）、<span class="gk">πιστεύων</span>（信じる者＝分詞）を探してみましょう。</span></p>');
+          '<p>' + ref("ヨハネ 3:16 を開く", "ヨハネ3:16") + ' <span class="text-xs text-stone-500"><span lang="grc" class="gk">ἠγάπησεν</span>（愛された＝アオリスト）、<span lang="grc" class="gk">ἔδωκεν</span>（与えた）、<span lang="grc" class="gk">πιστεύων</span>（信じる者＝分詞）を探してみましょう。</span></p>');
 
         html += section("intro-f", "6．実際に読んでみる──ヨハネ1:1",
-          '<p class="gk" style="font-size:1.35em;line-height:1.7">Ἐν ἀρχῇ ἦν ὁ λόγος, καὶ ὁ λόγος ἦν πρὸς τὸν θεόν, καὶ θεὸς ἦν ὁ λόγος.</p>' +
+          '<p lang="grc" class="gk" style="font-size:1.35em;line-height:1.7">Ἐν ἀρχῇ ἦν ὁ λόγος, καὶ ὁ λόγος ἦν πρὸς τὸν θεόν, καὶ θεὸς ἦν ὁ λόγος.</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>原語</th><th>読み</th><th>意味</th><th>文法のポイント</th></tr></thead><tbody>' +
-          '<tr><td class="gk">Ἐν</td><td>エン</td><td>～の中に</td><td>前置詞。後ろに与格をとる</td></tr>' +
-          '<tr><td class="gk">ἀρχῇ</td><td>アルケー</td><td>初め</td><td>名詞・女性・単数・与格（下書きイオタに注意）</td></tr>' +
-          '<tr><td class="gk">ἦν</td><td>エーン</td><td>～であった、いた</td><td><span class="gk">εἰμί</span> の未完了・3人称単数：ずっと「あった」</td></tr>' +
-          '<tr><td class="gk">ὁ λόγος</td><td>ホ・ロゴス</td><td>そのことば</td><td>冠詞＋名詞・男性・単数・主格＝主語</td></tr>' +
-          '<tr><td class="gk">καί</td><td>カイ</td><td>そして</td><td>接続詞</td></tr>' +
-          '<tr><td class="gk">πρὸς τὸν θεόν</td><td>プロス・トン・テオン</td><td>神と共に</td><td><span class="gk">πρός</span>＋対格。「神に向かって（向き合って）」というニュアンス</td></tr>' +
-          '<tr><td class="gk">θεὸς ἦν ὁ λόγος</td><td>テオス・エーン・ホ・ロゴス</td><td>ことばは神であった</td><td>冠詞のある <span class="gk">ὁ λόγος</span> が主語、冠詞のない <span class="gk">θεός</span> が述語（ことばの本質が神であることを表す）</td></tr></tbody></table></div>' +
+          '<tr><td lang="grc" class="gk">Ἐν</td><td>エン</td><td>～の中に</td><td>前置詞。後ろに与格をとる</td></tr>' +
+          '<tr><td lang="grc" class="gk">ἀρχῇ</td><td>アルケー</td><td>初め</td><td>名詞・女性・単数・与格（下書きイオタに注意）</td></tr>' +
+          '<tr><td lang="grc" class="gk">ἦν</td><td>エーン</td><td>～であった、いた</td><td><span lang="grc" class="gk">εἰμί</span> の未完了・3人称単数：ずっと「あった」</td></tr>' +
+          '<tr><td lang="grc" class="gk">ὁ λόγος</td><td>ホ・ロゴス</td><td>そのことば</td><td>冠詞＋名詞・男性・単数・主格＝主語</td></tr>' +
+          '<tr><td lang="grc" class="gk">καί</td><td>カイ</td><td>そして</td><td>接続詞</td></tr>' +
+          '<tr><td lang="grc" class="gk">πρὸς τὸν θεόν</td><td>プロス・トン・テオン</td><td>神と共に</td><td><span lang="grc" class="gk">πρός</span>＋対格。「神に向かって（向き合って）」というニュアンス</td></tr>' +
+          '<tr><td lang="grc" class="gk">θεὸς ἦν ὁ λόγος</td><td>テオス・エーン・ホ・ロゴス</td><td>ことばは神であった</td><td>冠詞のある <span lang="grc" class="gk">ὁ λόγος</span> が主語、冠詞のない <span lang="grc" class="gk">θεός</span> が述語（ことばの本質が神であることを表す）</td></tr></tbody></table></div>' +
           '<div class="tip">読み方の手順：①文字を声に出して読む ②冠詞と語尾から主格（主語）を見つける ③動詞の人称・時制を確かめる ④前置詞と、それに続く格を見る ⑤日本語訳と比べる。</div>' +
           '<p>' + ref("ヨハネ 1:1 を開く", "ヨハネ1:1") + ' ' + ref("マルコ 1:1 を開く", "マルコ1:1") + '</p>');
 
         var freqRows = FREQ.map(function (f, i) {
-          return '<tr><td>' + (i + 1) + '</td><td class="gk">' + f[0] + '</td><td>' + esc(f[2]) + '</td><td class="text-right">約' + f[3].toLocaleString() + '回</td><td><button type="button" class="chip-btn chip-soft" data-lex="' + f[1] + '">' + f[1] + '</button></td></tr>';
+          return '<tr><td>' + (i + 1) + '</td><td lang="grc" class="gk">' + f[0] + '</td><td>' + esc(f[2]) + '</td><td class="text-right">約' + f[3].toLocaleString() + '回</td><td><button type="button" class="chip-btn chip-soft" data-lex="' + f[1] + '">' + f[1] + '</button></td></tr>';
         }).join("");
         html += section("intro-g", "7．よく出る単語30",
           '<p>新約聖書の語彙はおよそ5,400語ですが、<b>よく出る上位の語だけで本文のかなりの部分</b>を占めます。下の30語で本文の語のおよそ半分、50回以上出る約300語を覚えると、本文の約8割の語がわかるようになります。番号を押すと「原典辞書」で詳しい意味を見られます。</p>' +
@@ -7875,21 +7926,21 @@
       function hbAlphabetHtml() {
         var cells = HEB.map(function (a, i) {
           return '<button type="button" class="intro-letter" data-alpha="ot" data-speak="' + i + '" title="' + esc(a[4]) + 'を発音">' +
-            '<span class="big hb">' + a[1] + '</span><span class="nm">' + a[4] + '</span><span class="snd">' + esc(a[5]) + '</span></button>';
+            '<span lang="he" dir="rtl" class="big hb">' + a[1] + '</span><span class="nm">' + a[4] + '</span><span class="snd">' + esc(a[5]) + '</span></button>';
         }).join("");
         var rows = HEB.map(function (a) {
-          return "<tr><td class='hb'>" + a[0] + "</td><td>" + a[4] + "（<span class='hb'>" + a[2] + "</span>）</td><td>" + esc(a[5]) + "</td><td>" + esc(a[6]) + "</td></tr>";
+          return "<tr><td lang='he' dir='rtl' class='hb'>" + a[0] + "</td><td>" + a[4] + "（<span lang='he' dir='rtl' class='hb'>" + a[2] + "</span>）</td><td>" + esc(a[5]) + "</td><td>" + esc(a[6]) + "</td></tr>";
         }).join("");
-        return '<p>ヘブライ語のアルファベットは<b>22文字で、すべて子音</b>です。<b>右から左へ</b>書きます。大文字・小文字の区別はありませんが、5つの文字（<span class="hb">כ מ נ פ צ</span>）は語の最後に来ると形が変わります（語末形 <span class="hb">ך ם ן ף ץ</span>）。文字を押すと名前を発音します。</p>' +
+        return '<p>ヘブライ語のアルファベットは<b>22文字で、すべて子音</b>です。<b>右から左へ</b>書きます。大文字・小文字の区別はありませんが、5つの文字（<span lang="he" dir="rtl" class="hb">כ מ נ פ צ</span>）は語の最後に来ると形が変わります（語末形 <span lang="he" dir="rtl" class="hb">ך ם ן ף ץ</span>）。文字を押すと名前を発音します。</p>' +
           '<div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 my-2" dir="rtl">' + cells + '</div>' +
-          '<div class="tip">形の似た文字に注意：<span class="hb">ב／כ</span>（ベート／カフ）、<span class="hb">ד／ר</span>（ダレト／レーシュ）、<span class="hb">ה／ח／ת</span>（ヘー／ヘート／タヴ）、<span class="hb">ו／ז／ן</span>（ヴァヴ／ザイン／語末ヌン）、<span class="hb">ס／ם</span>（サメフ／語末メム）、<span class="hb">ע／צ</span>（アイン／ツァディ）。角の丸み・すき間・線の長さを見比べましょう。</div>' +
-          '<div class="tip"><b>ベガドケファト</b>：<span class="hb">ב ג ד כ פ ת</span> の6文字は、中に点（ダゲシュ）があると「硬い音」（b, g, d, k, p, t）、ないと「柔らかい音」（v, gh, dh, kh, f, th）になります。現代の読み方では <span class="hb">ב כ פ</span> の3つだけ区別すれば十分です。</div>' +
+          '<div class="tip">形の似た文字に注意：<span lang="he" dir="rtl" class="hb">ב／כ</span>（ベート／カフ）、<span lang="he" dir="rtl" class="hb">ד／ר</span>（ダレト／レーシュ）、<span lang="he" dir="rtl" class="hb">ה／ח／ת</span>（ヘー／ヘート／タヴ）、<span lang="he" dir="rtl" class="hb">ו／ז／ן</span>（ヴァヴ／ザイン／語末ヌン）、<span lang="he" dir="rtl" class="hb">ס／ם</span>（サメフ／語末メム）、<span lang="he" dir="rtl" class="hb">ע／צ</span>（アイン／ツァディ）。角の丸み・すき間・線の長さを見比べましょう。</div>' +
+          '<div class="tip"><b>ベガドケファト</b>：<span lang="he" dir="rtl" class="hb">ב ג ד כ פ ת</span> の6文字は、中に点（ダゲシュ）があると「硬い音」（b, g, d, k, p, t）、ないと「柔らかい音」（v, gh, dh, kh, f, th）になります。現代の読み方では <span lang="he" dir="rtl" class="hb">ב כ פ</span> の3つだけ区別すれば十分です。</div>' +
           '<div class="tbl-wrap"><table><thead><tr><th>文字</th><th>名前</th><th>音訳</th><th>音</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
           '<p class="font-semibold mt-3">文字当てクイズ</p><div id="introQuizOT"></div>';
       }
 
       function hbVowelRow(mark, name, snd, ex) {
-        return '<tr><td class="hb" style="font-size:1.6em">' + mark + '</td><td>' + name + '</td><td>' + snd + '</td><td>' + ex + '</td></tr>';
+        return '<tr><td lang="he" dir="rtl" class="hb" style="font-size:1.6em">' + mark + '</td><td>' + name + '</td><td>' + snd + '</td><td>' + ex + '</td></tr>';
       }
 
       function otContent() {
@@ -7901,107 +7952,107 @@
         html += section("intro-oa", "1．アルファベット（22文字・右から左）", hbAlphabetHtml(), false);
 
         html += section("intro-ob", "2．母音記号（ニクダー）とその他の記号",
-          '<p>母音は、子音の<b>下・上・中</b>に付ける点や線で表します。下の表では、例として <span class="hb">ב</span>（b）に母音記号を付けています。</p>' +
+          '<p>母音は、子音の<b>下・上・中</b>に付ける点や線で表します。下の表では、例として <span lang="he" dir="rtl" class="hb">ב</span>（b）に母音記号を付けています。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>記号</th><th>名前</th><th>音</th><th>例</th></tr></thead><tbody>' +
-          hbVowelRow("בַ", "パタハ", "ア（短）", "<span class='hb'>בַּת</span> バト（娘）") +
-          hbVowelRow("בָ", "カマツ", "アー（長）／ときにオ", "<span class='hb'>דָּבָר</span> ダーヴァール（言葉）") +
-          hbVowelRow("בֶ", "セゴール", "エ（短）", "<span class='hb'>מֶלֶךְ</span> メレフ（王）") +
-          hbVowelRow("בֵ", "ツェレ", "エー（長）", "<span class='hb'>בֵּן</span> ベーン（息子）") +
-          hbVowelRow("בִ", "ヒレク", "イ", "<span class='hb'>אִישׁ</span> イーシュ（人）") +
-          hbVowelRow("בֹ／בוֹ", "ホレム", "オー", "<span class='hb'>יוֹם</span> ヨーム（日）") +
-          hbVowelRow("בֻ／בוּ", "キブツ／シュレク", "ウ", "<span class='hb'>רוּחַ</span> ルーアハ（霊・風）") +
-          hbVowelRow("בְ", "シェヴァ", "ごく短い「エ」または無音", "<span class='hb'>בְּרִית</span> ベリート（契約）") +
-          hbVowelRow("חֲ חֱ חֳ", "ハテフ（短い母音）", "ごく短いア・エ・オ", "<span class='hb'>אֱלֹהִים</span> エローヒーム（神）") +
+          hbVowelRow("בַ", "パタハ", "ア（短）", "<span lang='he' dir='rtl' class='hb'>בַּת</span> バト（娘）") +
+          hbVowelRow("בָ", "カマツ", "アー（長）／ときにオ", "<span lang='he' dir='rtl' class='hb'>דָּבָר</span> ダーヴァール（言葉）") +
+          hbVowelRow("בֶ", "セゴール", "エ（短）", "<span lang='he' dir='rtl' class='hb'>מֶלֶךְ</span> メレフ（王）") +
+          hbVowelRow("בֵ", "ツェレ", "エー（長）", "<span lang='he' dir='rtl' class='hb'>בֵּן</span> ベーン（息子）") +
+          hbVowelRow("בִ", "ヒレク", "イ", "<span lang='he' dir='rtl' class='hb'>אִישׁ</span> イーシュ（人）") +
+          hbVowelRow("בֹ／בוֹ", "ホレム", "オー", "<span lang='he' dir='rtl' class='hb'>יוֹם</span> ヨーム（日）") +
+          hbVowelRow("בֻ／בוּ", "キブツ／シュレク", "ウ", "<span lang='he' dir='rtl' class='hb'>רוּחַ</span> ルーアハ（霊・風）") +
+          hbVowelRow("בְ", "シェヴァ", "ごく短い「エ」または無音", "<span lang='he' dir='rtl' class='hb'>בְּרִית</span> ベリート（契約）") +
+          hbVowelRow("חֲ חֱ חֳ", "ハテフ（短い母音）", "ごく短いア・エ・オ", "<span lang='he' dir='rtl' class='hb'>אֱלֹהִים</span> エローヒーム（神）") +
           '</tbody></table></div>' +
-          '<p><b>ダゲシュ</b>：文字の中の点。ベガドケファトの音を硬くするほか、子音を<b>重ねる</b>しるしにもなります（<span class="hb">הַשָּׁמַיִם</span> ハッシャーマイム「その天」）。</p>' +
-          '<p><b>マッケフ</b>：<span class="hb">־</span>（上のほうの横線）は、2つの語を1つにつなぐハイフンです（<span class="hb">כָּל־הָאָרֶץ</span> コル・ハーアーレツ「全地」）。</p>' +
-          '<p><b>アクセント記号（テアミーム）</b>：朗読の調子と、文の区切りを示す小さな記号がたくさん付いています。まずは2つだけ覚えましょう。<span class="hb">׃</span>（ソフ・パスーク）＝<b>節の終わり</b>、<span class="hb">֑</span>（アトナフ。語の下の小さな「へ」の字）＝<b>節の真ん中の大きな区切り</b>。</p>' +
-          '<div class="tip"><span class="hb">יְהוָה</span>（神の御名、YHWH）は、ユダヤ教の伝統では口に出さず「<b>アドナイ</b>（主）」と読みかえます。口語訳でも「主」と訳されています。このアプリの発音も「アドナイ」で読みます。</div>');
+          '<p><b>ダゲシュ</b>：文字の中の点。ベガドケファトの音を硬くするほか、子音を<b>重ねる</b>しるしにもなります（<span lang="he" dir="rtl" class="hb">הַשָּׁמַיִם</span> ハッシャーマイム「その天」）。</p>' +
+          '<p><b>マッケフ</b>：<span lang="he" dir="rtl" class="hb">־</span>（上のほうの横線）は、2つの語を1つにつなぐハイフンです（<span lang="he" dir="rtl" class="hb">כָּל־הָאָרֶץ</span> コル・ハーアーレツ「全地」）。</p>' +
+          '<p><b>アクセント記号（テアミーム）</b>：朗読の調子と、文の区切りを示す小さな記号がたくさん付いています。まずは2つだけ覚えましょう。<span lang="he" dir="rtl" class="hb">׃</span>（ソフ・パスーク）＝<b>節の終わり</b>、<span lang="he" dir="rtl" class="hb">֑</span>（アトナフ。語の下の小さな「へ」の字）＝<b>節の真ん中の大きな区切り</b>。</p>' +
+          '<div class="tip"><span lang="he" dir="rtl" class="hb">יְהוָה</span>（神の御名、YHWH）は、ユダヤ教の伝統では口に出さず「<b>アドナイ</b>（主）」と読みかえます。口語訳でも「主」と訳されています。このアプリの発音も「アドナイ」で読みます。</div>');
 
         html += section("intro-oc", "3．三つの子音の「語根」──ヘブライ語のしくみの中心",
           '<p>ヘブライ語の単語のほとんどは、<b>3つの子音の語根</b>から作られます。語根が基本の意味を持ち、母音の付け方や、前後に付く文字によって、さまざまな単語になります。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>語根</th><th>基本の意味</th><th>そこから生まれる語</th></tr></thead><tbody>' +
-          '<tr><td class="hb">מ־ל־ך</td><td>治める</td><td><span class="hb">מָלַךְ</span> マーラフ（彼は治めた）、<span class="hb">מֶלֶךְ</span> メレフ（王）、<span class="hb">מַלְכָּה</span> マルカー（女王）、<span class="hb">מַמְלָכָה</span> マムラーハー（王国）</td></tr>' +
-          '<tr><td class="hb">ד־ב־ר</td><td>語る</td><td><span class="hb">דִּבֶּר</span> ディッベル（彼は語った）、<span class="hb">דָּבָר</span> ダーヴァール（言葉・事柄）</td></tr>' +
-          '<tr><td class="hb">ק־ד־שׁ</td><td>聖である</td><td><span class="hb">קָדוֹשׁ</span> カードーシュ（聖なる）、<span class="hb">קֹדֶשׁ</span> コーデシュ（聖さ・聖所）</td></tr>' +
-          '<tr><td class="hb">שׁ־ל־ם</td><td>完全である</td><td><span class="hb">שָׁלוֹם</span> シャーローム（平和・平安）、<span class="hb">שִׁלֵּם</span> シッレーム（償った）</td></tr></tbody></table></div>' +
+          '<tr><td lang="he" dir="rtl" class="hb">מ־ל־ך</td><td>治める</td><td><span lang="he" dir="rtl" class="hb">מָלַךְ</span> マーラフ（彼は治めた）、<span lang="he" dir="rtl" class="hb">מֶלֶךְ</span> メレフ（王）、<span lang="he" dir="rtl" class="hb">מַלְכָּה</span> マルカー（女王）、<span lang="he" dir="rtl" class="hb">מַמְלָכָה</span> マムラーハー（王国）</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">ד־ב־ר</td><td>語る</td><td><span lang="he" dir="rtl" class="hb">דִּבֶּר</span> ディッベル（彼は語った）、<span lang="he" dir="rtl" class="hb">דָּבָר</span> ダーヴァール（言葉・事柄）</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">ק־ד־שׁ</td><td>聖である</td><td><span lang="he" dir="rtl" class="hb">קָדוֹשׁ</span> カードーシュ（聖なる）、<span lang="he" dir="rtl" class="hb">קֹדֶשׁ</span> コーデシュ（聖さ・聖所）</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">שׁ־ל־ם</td><td>完全である</td><td><span lang="he" dir="rtl" class="hb">שָׁלוֹם</span> シャーローム（平和・平安）、<span lang="he" dir="rtl" class="hb">שִׁלֵּם</span> シッレーム（償った）</td></tr></tbody></table></div>' +
           '<div class="tip">知らない単語に出会ったら、まず<b>3つの子音（語根）</b>を探しましょう。本文で単語を押すと、原形（辞書の見出し語）と意味が表示されるので、語根の見当をつける練習になります。</div>');
 
         html += section("intro-od", "4．前と後ろに付く文字（接頭辞・接尾辞）",
           '<p>ヘブライ語では、「そして」「その」「～の中で」などの短い語が、<b>単語の頭に直接くっつきます</b>。最初に覚えておくと、辞書で引くべき形がすぐ分かるようになります。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>接頭辞</th><th>意味</th><th>例</th></tr></thead><tbody>' +
-          '<tr><td class="hb">וְ</td><td>そして、しかし</td><td><span class="hb">וְהָאָרֶץ</span> ヴェハーアーレツ「そして地は」</td></tr>' +
-          '<tr><td class="hb">הַ</td><td>その（定冠詞）</td><td><span class="hb">הַמֶּלֶךְ</span> ハンメレフ「その王」（次の子音にダゲシュ）</td></tr>' +
-          '<tr><td class="hb">בְּ</td><td>～の中で、～によって</td><td><span class="hb">בְּרֵאשִׁית</span> ベレーシート「初めに」</td></tr>' +
-          '<tr><td class="hb">לְ</td><td>～に、～のために</td><td><span class="hb">לְדָוִד</span> レダーヴィド「ダビデの（ための）」</td></tr>' +
-          '<tr><td class="hb">כְּ</td><td>～のように</td><td><span class="hb">כְּאַיָּל</span> ケアイヤール「鹿のように」</td></tr>' +
-          '<tr><td class="hb">מִ</td><td>～から（מִן の短縮）</td><td><span class="hb">מִמִּצְרַיִם</span> ミンミツライム「エジプトから」</td></tr></tbody></table></div>' +
+          '<tr><td lang="he" dir="rtl" class="hb">וְ</td><td>そして、しかし</td><td><span lang="he" dir="rtl" class="hb">וְהָאָרֶץ</span> ヴェハーアーレツ「そして地は」</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">הַ</td><td>その（定冠詞）</td><td><span lang="he" dir="rtl" class="hb">הַמֶּלֶךְ</span> ハンメレフ「その王」（次の子音にダゲシュ）</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">בְּ</td><td>～の中で、～によって</td><td><span lang="he" dir="rtl" class="hb">בְּרֵאשִׁית</span> ベレーシート「初めに」</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">לְ</td><td>～に、～のために</td><td><span lang="he" dir="rtl" class="hb">לְדָוִד</span> レダーヴィド「ダビデの（ための）」</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">כְּ</td><td>～のように</td><td><span lang="he" dir="rtl" class="hb">כְּאַיָּל</span> ケアイヤール「鹿のように」</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">מִ</td><td>～から（מִן の短縮）</td><td><span lang="he" dir="rtl" class="hb">מִמִּצְרַיִם</span> ミンミツライム「エジプトから」</td></tr></tbody></table></div>' +
           '<p><b>代名詞の接尾辞</b>：「わたしの」「あなたの」などは、名詞の<b>後ろ</b>に付きます。</p>' +
-          '<div class="tbl-wrap"><table><thead><tr><th>接尾辞</th><th>意味</th><th>例（<span class="hb">סוּס</span> 馬）</th></tr></thead><tbody>' +
-          '<tr><td class="hb">ִי</td><td>わたしの</td><td class="hb">סוּסִי</td></tr><tr><td class="hb">ְךָ</td><td>あなた（男）の</td><td class="hb">סוּסְךָ</td></tr>' +
-          '<tr><td class="hb">וֹ</td><td>彼の</td><td class="hb">סוּסוֹ</td></tr><tr><td class="hb">ָהּ</td><td>彼女の</td><td class="hb">סוּסָהּ</td></tr>' +
-          '<tr><td class="hb">ֵנוּ</td><td>わたしたちの</td><td class="hb">סוּסֵנוּ</td></tr><tr><td class="hb">ָם</td><td>彼らの</td><td class="hb">סוּסָם</td></tr></tbody></table></div>' +
-          '<p>' + ref("詩編 23:1 を開く", "詩編23:1") + ' <span class="text-xs text-stone-500"><span class="hb">רֹעִי</span> ローイー「わたしの羊飼い」に接尾辞 <span class="hb">ִי</span>（わたしの）が付いています。</span></p>');
+          '<div class="tbl-wrap"><table><thead><tr><th>接尾辞</th><th>意味</th><th>例（<span lang="he" dir="rtl" class="hb">סוּס</span> 馬）</th></tr></thead><tbody>' +
+          '<tr><td lang="he" dir="rtl" class="hb">ִי</td><td>わたしの</td><td lang="he" dir="rtl" class="hb">סוּסִי</td></tr><tr><td lang="he" dir="rtl" class="hb">ְךָ</td><td>あなた（男）の</td><td lang="he" dir="rtl" class="hb">סוּסְךָ</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">וֹ</td><td>彼の</td><td lang="he" dir="rtl" class="hb">סוּסוֹ</td></tr><tr><td lang="he" dir="rtl" class="hb">ָהּ</td><td>彼女の</td><td lang="he" dir="rtl" class="hb">סוּסָהּ</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">ֵנוּ</td><td>わたしたちの</td><td lang="he" dir="rtl" class="hb">סוּסֵנוּ</td></tr><tr><td lang="he" dir="rtl" class="hb">ָם</td><td>彼らの</td><td lang="he" dir="rtl" class="hb">סוּסָם</td></tr></tbody></table></div>' +
+          '<p>' + ref("詩篇 23:1 を開く", "詩篇23:1") + ' <span class="text-xs text-stone-500"><span lang="he" dir="rtl" class="hb">רֹעִי</span> ローイー「わたしの羊飼い」に接尾辞 <span lang="he" dir="rtl" class="hb">ִי</span>（わたしの）が付いています。</span></p>');
 
         html += section("intro-oe", "5．名詞──性・数と「連語形」",
-          '<p>ヘブライ語の名詞には、ギリシア語のような<b>格の語尾はありません</b>。役割は、語順・前置詞・目的語のしるし <span class="hb">אֵת</span> で表します。</p>' +
+          '<p>ヘブライ語の名詞には、ギリシア語のような<b>格の語尾はありません</b>。役割は、語順・前置詞・目的語のしるし <span lang="he" dir="rtl" class="hb">אֵת</span> で表します。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th></th><th>単数</th><th>複数</th><th>双数（2つ1組）</th></tr></thead><tbody>' +
-          '<tr><th>男性</th><td><span class="hb">סוּס</span> スース（馬）</td><td><span class="hb">סוּסִים</span> スースィーム（‑ים）</td><td rowspan="2"><span class="hb">יָדַיִם</span> ヤーダイム（両手）、<span class="hb">עֵינַיִם</span> エーナイム（両目）（‑ַיִם）</td></tr>' +
-          '<tr><th>女性</th><td><span class="hb">תּוֹרָה</span> トーラー（教え）（‑ָה）</td><td><span class="hb">תּוֹרוֹת</span> トーロート（‑וֹת）</td></tr></tbody></table></div>' +
-          '<p><b>冠詞</b>は定冠詞 <span class="hb">הַ</span>（その）だけで、不定冠詞（ある～）はありません。</p>' +
+          '<tr><th>男性</th><td><span lang="he" dir="rtl" class="hb">סוּס</span> スース（馬）</td><td><span lang="he" dir="rtl" class="hb">סוּסִים</span> スースィーム（‑ים）</td><td rowspan="2"><span lang="he" dir="rtl" class="hb">יָדַיִם</span> ヤーダイム（両手）、<span lang="he" dir="rtl" class="hb">עֵינַיִם</span> エーナイム（両目）（‑ַיִם）</td></tr>' +
+          '<tr><th>女性</th><td><span lang="he" dir="rtl" class="hb">תּוֹרָה</span> トーラー（教え）（‑ָה）</td><td><span lang="he" dir="rtl" class="hb">תּוֹרוֹת</span> トーロート（‑וֹת）</td></tr></tbody></table></div>' +
+          '<p><b>冠詞</b>は定冠詞 <span lang="he" dir="rtl" class="hb">הַ</span>（その）だけで、不定冠詞（ある～）はありません。</p>' +
           '<p><b>連語形（構成形）</b>：「AのB」は、Bを前に置き、Bを短い形（連語形）にして A を後ろに続けます。日本語と語順が逆です。</p>' +
-          '<ul class="list-disc pl-6"><li><span class="hb">דְּבַר יְהוָה</span> デヴァル・アドナイ「主の言葉」（<span class="hb">דָּבָר</span> → 連語形 <span class="hb">דְּבַר</span>）</li><li><span class="hb">בְּנֵי יִשְׂרָאֵל</span> ベネー・イスラーエール「イスラエルの子ら」（<span class="hb">בָּנִים</span> → <span class="hb">בְּנֵי</span>）</li><li><span class="hb">בֵּית לֶחֶם</span> ベート・レヘム「パンの家」＝ベツレヘム</li></ul>' +
-          '<div class="tip">形容詞は名詞の<b>後ろ</b>に置き、名詞に冠詞があれば形容詞にも付けます：<span class="hb">הָאִישׁ הַטּוֹב</span> ハーイーシュ・ハットーヴ「その良い人」。</div>');
+          '<ul class="list-disc pl-6"><li><span lang="he" dir="rtl" class="hb">דְּבַר יְהוָה</span> デヴァル・アドナイ「主の言葉」（<span lang="he" dir="rtl" class="hb">דָּבָר</span> → 連語形 <span lang="he" dir="rtl" class="hb">דְּבַר</span>）</li><li><span lang="he" dir="rtl" class="hb">בְּנֵי יִשְׂרָאֵל</span> ベネー・イスラーエール「イスラエルの子ら」（<span lang="he" dir="rtl" class="hb">בָּנִים</span> → <span lang="he" dir="rtl" class="hb">בְּנֵי</span>）</li><li><span lang="he" dir="rtl" class="hb">בֵּית לֶחֶם</span> ベート・レヘム「パンの家」＝ベツレヘム</li></ul>' +
+          '<div class="tip">形容詞は名詞の<b>後ろ</b>に置き、名詞に冠詞があれば形容詞にも付けます：<span lang="he" dir="rtl" class="hb">הָאִישׁ הַטּוֹב</span> ハーイーシュ・ハットーヴ「その良い人」。</div>');
 
         html += section("intro-of", "6．動詞──完了形・未完了形と7つの語幹",
-          '<p>動詞は<b>3つの子音の語根</b>に、母音と接頭辞・接尾辞を付けて活用します。辞書の見出しは、ふつう「<b>彼は～した</b>」（基本語幹・完了形・3人称男性単数）の形です（<span class="hb">שָׁמַר</span> シャーマル「彼は守った」）。</p>' +
+          '<p>動詞は<b>3つの子音の語根</b>に、母音と接頭辞・接尾辞を付けて活用します。辞書の見出しは、ふつう「<b>彼は～した</b>」（基本語幹・完了形・3人称男性単数）の形です（<span lang="he" dir="rtl" class="hb">שָׁמַר</span> シャーマル「彼は守った」）。</p>' +
           '<p><b>完了形と未完了形</b>：ヘブライ語の動詞は「時（過去・未来）」よりも、動作を<b>完了したものとして見るか、まだ終わっていないものとして見るか</b>を表します。</p>' +
-          '<ul class="list-disc pl-6"><li><b>完了形</b>（接尾辞で人称を表す）：完了した動作、ふつう「～した」</li><li><b>未完了形</b>（接頭辞で人称を表す）：未完了・くり返し・未来、「～する、～するだろう」</li><li><b>ワウ継続未完了形</b>（<span class="hb">וַיִּ…</span>）：物語で出来事を次々に語る形。「<b>そして～した</b>」。旧約の物語で最もよく出ます（<span class="hb">וַיֹּאמֶר</span> ヴァイヨーメル「そして言った」）</li><li>そのほか、<b>命令形</b>・<b>不定詞</b>・<b>分詞</b>があります</li></ul>' +
-          '<div class="tbl-wrap"><table><thead><tr><th>人称</th><th>完了形（<span class="hb">שָׁמַר</span> 守る）</th><th>未完了形</th></tr></thead><tbody>' +
-          '<tr><td>彼は</td><td><span class="hb">שָׁמַר</span> シャーマル「守った」</td><td><span class="hb">יִשְׁמֹר</span> イシュモール「守る（だろう）」</td></tr>' +
-          '<tr><td>彼女は</td><td><span class="hb">שָׁמְרָה</span> シャーメラー</td><td><span class="hb">תִּשְׁמֹר</span> ティシュモール</td></tr>' +
-          '<tr><td>あなた（男）は</td><td><span class="hb">שָׁמַרְתָּ</span> シャーマルター</td><td><span class="hb">תִּשְׁמֹר</span> ティシュモール</td></tr>' +
-          '<tr><td>わたしは</td><td><span class="hb">שָׁמַרְתִּי</span> シャーマルティー</td><td><span class="hb">אֶשְׁמֹר</span> エシュモール</td></tr>' +
-          '<tr><td>彼らは</td><td><span class="hb">שָׁמְרוּ</span> シャーメルー</td><td><span class="hb">יִשְׁמְרוּ</span> イシュメルー</td></tr>' +
-          '<tr><td>わたしたちは</td><td><span class="hb">שָׁמַרְנוּ</span> シャーマルヌー</td><td><span class="hb">נִשְׁמֹר</span> ニシュモール</td></tr></tbody></table></div>' +
+          '<ul class="list-disc pl-6"><li><b>完了形</b>（接尾辞で人称を表す）：完了した動作、ふつう「～した」</li><li><b>未完了形</b>（接頭辞で人称を表す）：未完了・くり返し・未来、「～する、～するだろう」</li><li><b>ワウ継続未完了形</b>（<span lang="he" dir="rtl" class="hb">וַיִּ…</span>）：物語で出来事を次々に語る形。「<b>そして～した</b>」。旧約の物語で最もよく出ます（<span lang="he" dir="rtl" class="hb">וַיֹּאמֶר</span> ヴァイヨーメル「そして言った」）</li><li>そのほか、<b>命令形</b>・<b>不定詞</b>・<b>分詞</b>があります</li></ul>' +
+          '<div class="tbl-wrap"><table><thead><tr><th>人称</th><th>完了形（<span lang="he" dir="rtl" class="hb">שָׁמַר</span> 守る）</th><th>未完了形</th></tr></thead><tbody>' +
+          '<tr><td>彼は</td><td><span lang="he" dir="rtl" class="hb">שָׁמַר</span> シャーマル「守った」</td><td><span lang="he" dir="rtl" class="hb">יִשְׁמֹר</span> イシュモール「守る（だろう）」</td></tr>' +
+          '<tr><td>彼女は</td><td><span lang="he" dir="rtl" class="hb">שָׁמְרָה</span> シャーメラー</td><td><span lang="he" dir="rtl" class="hb">תִּשְׁמֹר</span> ティシュモール</td></tr>' +
+          '<tr><td>あなた（男）は</td><td><span lang="he" dir="rtl" class="hb">שָׁמַרְתָּ</span> シャーマルター</td><td><span lang="he" dir="rtl" class="hb">תִּשְׁמֹר</span> ティシュモール</td></tr>' +
+          '<tr><td>わたしは</td><td><span lang="he" dir="rtl" class="hb">שָׁמַרְתִּי</span> シャーマルティー</td><td><span lang="he" dir="rtl" class="hb">אֶשְׁמֹר</span> エシュモール</td></tr>' +
+          '<tr><td>彼らは</td><td><span lang="he" dir="rtl" class="hb">שָׁמְרוּ</span> シャーメルー</td><td><span lang="he" dir="rtl" class="hb">יִשְׁמְרוּ</span> イシュメルー</td></tr>' +
+          '<tr><td>わたしたちは</td><td><span lang="he" dir="rtl" class="hb">שָׁמַרְנוּ</span> シャーマルヌー</td><td><span lang="he" dir="rtl" class="hb">נִשְׁמֹר</span> ニシュモール</td></tr></tbody></table></div>' +
           '<p><b>7つの語幹（ビンヤン）</b>：同じ語根でも、形を変えることで意味の方向が変わります。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>語幹</th><th>おもな意味</th><th>例</th></tr></thead><tbody>' +
-          '<tr><td>カル（基本）</td><td>基本の意味</td><td><span class="hb">שָׁבַר</span> 壊した</td></tr>' +
-          '<tr><td>ニファル</td><td>受け身・自分を～する</td><td><span class="hb">נִשְׁבַּר</span> 壊れた・壊された</td></tr>' +
-          '<tr><td>ピエル</td><td>強調・くり返し・～させる</td><td><span class="hb">שִׁבֵּר</span> 打ち砕いた</td></tr>' +
-          '<tr><td>プアル</td><td>ピエルの受け身</td><td><span class="hb">שֻׁבַּר</span> 打ち砕かれた</td></tr>' +
-          '<tr><td>ヒフイル</td><td>～させる（使役）</td><td><span class="hb">הִמְלִיךְ</span> 王にした（<span class="hb">מָלַךְ</span> 治めた から）</td></tr>' +
-          '<tr><td>ホフアル</td><td>ヒフイルの受け身</td><td><span class="hb">הָמְלַךְ</span> 王にされた</td></tr>' +
-          '<tr><td>ヒトパエル</td><td>自分を～する・互いに～する</td><td><span class="hb">הִתְפַּלֵּל</span> 祈った（自らをとりなす）</td></tr></tbody></table></div>' +
-          '<div class="tip">本文で動詞を押すと、「品詞・文法パース」に語幹・完了／未完了・人称・性・数が表示され、「やさしい文法解説」で意味が説明されます。物語では、まず <span class="hb">וַיִּ…</span>（そして～した）を見つけるのが読むコツです。</div>');
+          '<tr><td>カル（基本）</td><td>基本の意味</td><td><span lang="he" dir="rtl" class="hb">שָׁבַר</span> 壊した</td></tr>' +
+          '<tr><td>ニファル</td><td>受け身・自分を～する</td><td><span lang="he" dir="rtl" class="hb">נִשְׁבַּר</span> 壊れた・壊された</td></tr>' +
+          '<tr><td>ピエル</td><td>強調・くり返し・～させる</td><td><span lang="he" dir="rtl" class="hb">שִׁבֵּר</span> 打ち砕いた</td></tr>' +
+          '<tr><td>プアル</td><td>ピエルの受け身</td><td><span lang="he" dir="rtl" class="hb">שֻׁבַּר</span> 打ち砕かれた</td></tr>' +
+          '<tr><td>ヒフイル</td><td>～させる（使役）</td><td><span lang="he" dir="rtl" class="hb">הִמְלִיךְ</span> 王にした（<span lang="he" dir="rtl" class="hb">מָלַךְ</span> 治めた から）</td></tr>' +
+          '<tr><td>ホフアル</td><td>ヒフイルの受け身</td><td><span lang="he" dir="rtl" class="hb">הָמְלַךְ</span> 王にされた</td></tr>' +
+          '<tr><td>ヒトパエル</td><td>自分を～する・互いに～する</td><td><span lang="he" dir="rtl" class="hb">הִתְפַּלֵּל</span> 祈った（自らをとりなす）</td></tr></tbody></table></div>' +
+          '<div class="tip">本文で動詞を押すと、「品詞・文法パース」に語幹・完了／未完了・人称・性・数が表示され、「やさしい文法解説」で意味が説明されます。物語では、まず <span lang="he" dir="rtl" class="hb">וַיִּ…</span>（そして～した）を見つけるのが読むコツです。</div>');
 
         html += section("intro-og", "7．実際に読んでみる──創世記1:1",
-          '<p class="hb" style="font-size:1.6em;line-height:1.9;text-align:right">בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ׃</p>' +
+          '<p lang="he" dir="rtl" class="hb" style="font-size:1.6em;line-height:1.9;text-align:right">בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ׃</p>' +
           '<p class="text-xs text-stone-500">右から左へ読みます。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>原語</th><th>読み</th><th>意味</th><th>文法のポイント</th></tr></thead><tbody>' +
-          '<tr><td class="hb">בְּרֵאשִׁית</td><td>ベレーシート</td><td>初めに</td><td>前置詞 <span class="hb">בְּ</span>（～に）＋ <span class="hb">רֵאשִׁית</span>（初め）。語根 <span class="hb">ר־א־שׁ</span>（頭）</td></tr>' +
-          '<tr><td class="hb">בָּרָא</td><td>バーラー</td><td>創造した</td><td>カル完了・3人称男性単数。この動詞の主語は聖書では神だけ</td></tr>' +
-          '<tr><td class="hb">אֱלֹהִים</td><td>エローヒーム</td><td>神</td><td>形は男性複数（‑ים）だが、動詞が単数なので「唯一の神」を指す（尊厳の複数）</td></tr>' +
-          '<tr><td class="hb">אֵת</td><td>エト</td><td>（～を）</td><td>次に来る語が直接目的語であることを示すしるし。訳さない</td></tr>' +
-          '<tr><td class="hb">הַשָּׁמַיִם</td><td>ハッシャーマイム</td><td>天</td><td>冠詞 <span class="hb">הַ</span> ＋ <span class="hb">שָׁמַיִם</span>（双数の形）。ダゲシュで <span class="hb">שׁ</span> が重なる</td></tr>' +
-          '<tr><td class="hb">וְאֵת</td><td>ヴェエト</td><td>と（～を）</td><td>接続詞 <span class="hb">וְ</span> ＋ <span class="hb">אֵת</span></td></tr>' +
-          '<tr><td class="hb">הָאָרֶץ</td><td>ハーアーレツ</td><td>地</td><td>冠詞 <span class="hb">הָ</span> ＋ <span class="hb">אֶרֶץ</span>。<span class="hb">׃</span> は節の終わり</td></tr></tbody></table></div>' +
-          '<div class="tip">ヘブライ語の文は、ふつう<b>「動詞 → 主語 → 目的語」</b>の順です（<span class="hb">בָּרָא אֱלֹהִים</span>「創造した・神が」）。読み方の手順：①接頭辞（<span class="hb">ו ה ב ל כ מ</span>）を外す ②3つの子音（語根）を探す ③動詞の形（完了・未完了・<span class="hb">וַיִּ</span>）を見る ④日本語訳と比べる。</div>' +
+          '<tr><td lang="he" dir="rtl" class="hb">בְּרֵאשִׁית</td><td>ベレーシート</td><td>初めに</td><td>前置詞 <span lang="he" dir="rtl" class="hb">בְּ</span>（～に）＋ <span lang="he" dir="rtl" class="hb">רֵאשִׁית</span>（初め）。語根 <span lang="he" dir="rtl" class="hb">ר־א־שׁ</span>（頭）</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">בָּרָא</td><td>バーラー</td><td>創造した</td><td>カル完了・3人称男性単数。この動詞の主語は聖書では神だけ</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">אֱלֹהִים</td><td>エローヒーム</td><td>神</td><td>形は男性複数（‑ים）だが、動詞が単数なので「唯一の神」を指す（尊厳の複数）</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">אֵת</td><td>エト</td><td>（～を）</td><td>次に来る語が直接目的語であることを示すしるし。訳さない</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">הַשָּׁמַיִם</td><td>ハッシャーマイム</td><td>天</td><td>冠詞 <span lang="he" dir="rtl" class="hb">הַ</span> ＋ <span lang="he" dir="rtl" class="hb">שָׁמַיִם</span>（双数の形）。ダゲシュで <span lang="he" dir="rtl" class="hb">שׁ</span> が重なる</td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">וְאֵת</td><td>ヴェエト</td><td>と（～を）</td><td>接続詞 <span lang="he" dir="rtl" class="hb">וְ</span> ＋ <span lang="he" dir="rtl" class="hb">אֵת</span></td></tr>' +
+          '<tr><td lang="he" dir="rtl" class="hb">הָאָרֶץ</td><td>ハーアーレツ</td><td>地</td><td>冠詞 <span lang="he" dir="rtl" class="hb">הָ</span> ＋ <span lang="he" dir="rtl" class="hb">אֶרֶץ</span>。<span lang="he" dir="rtl" class="hb">׃</span> は節の終わり</td></tr></tbody></table></div>' +
+          '<div class="tip">ヘブライ語の文は、ふつう<b>「動詞 → 主語 → 目的語」</b>の順です（<span lang="he" dir="rtl" class="hb">בָּרָא אֱלֹהִים</span>「創造した・神が」）。読み方の手順：①接頭辞（<span lang="he" dir="rtl" class="hb">ו ה ב ל כ מ</span>）を外す ②3つの子音（語根）を探す ③動詞の形（完了・未完了・<span lang="he" dir="rtl" class="hb">וַיִּ</span>）を見る ④日本語訳と比べる。</div>' +
           '<p>' + ref("創世記 1:1 を開く", "創世記1:1") + ' ' + ref("創世記 1:3 を開く", "創世記1:3") + ' ' + ref("申命記 6:4 を開く", "申命記6:4") + '</p>' +
-          '<p class="text-sm">申命記6:4（シェマ）：<span class="hb" style="font-size:1.25em">שְׁמַע יִשְׂרָאֵל יְהוָה אֱלֹהֵינוּ יְהוָה אֶחָד׃</span><br>シェマ・イスラエル、アドナイ・エロヘーヌー、アドナイ・エハード「聞け、イスラエルよ。主はわれわれの神、主はただひとりである」。<span class="hb">שְׁמַע</span> は命令形、<span class="hb">אֱלֹהֵינוּ</span> は <span class="hb">אֱלֹהִים</span>（神）に接尾辞 <span class="hb">ֵנוּ</span>（わたしたちの）が付いた形です。</p>');
+          '<p class="text-sm">申命記6:4（シェマ）：<span lang="he" dir="rtl" class="hb" style="font-size:1.25em">שְׁמַע יִשְׂרָאֵל יְהוָה אֱלֹהֵינוּ יְהוָה אֶחָד׃</span><br>シェマ・イスラエル、アドナイ・エロヘーヌー、アドナイ・エハード「聞け、イスラエルよ。主はわれわれの神、主はただひとりである」。<span lang="he" dir="rtl" class="hb">שְׁמַע</span> は命令形、<span lang="he" dir="rtl" class="hb">אֱלֹהֵינוּ</span> は <span lang="he" dir="rtl" class="hb">אֱלֹהִים</span>（神）に接尾辞 <span lang="he" dir="rtl" class="hb">ֵנוּ</span>（わたしたちの）が付いた形です。</p>');
 
         var freqRows = HFREQ.map(function (f, i) {
-          return '<tr><td>' + (i + 1) + '</td><td class="hb">' + f[0] + '</td><td>' + esc(f[2]) + '</td><td class="text-right">約' + f[3].toLocaleString() + '回</td><td><button type="button" class="chip-btn chip-soft" data-lex="' + f[1] + '">' + f[1] + '</button></td></tr>';
+          return '<tr><td>' + (i + 1) + '</td><td lang="he" dir="rtl" class="hb">' + f[0] + '</td><td>' + esc(f[2]) + '</td><td class="text-right">約' + f[3].toLocaleString() + '回</td><td><button type="button" class="chip-btn chip-soft" data-lex="' + f[1] + '">' + f[1] + '</button></td></tr>';
         }).join("");
         html += section("intro-oh", "8．よく出る単語30",
-          '<p>旧約聖書の語彙はおよそ8,000語ですが、上位の語が本文の大部分を占めます。特に最初の5つ（接頭辞 <span class="hb">וְ הַ לְ בְּ</span> と <span class="hb">אֵת</span>）はほとんどすべての節に出てきます。番号を押すと「原典辞書」で詳しい意味を見られます。</p>' +
+          '<p>旧約聖書の語彙はおよそ8,000語ですが、上位の語が本文の大部分を占めます。特に最初の5つ（接頭辞 <span lang="he" dir="rtl" class="hb">וְ הַ לְ בְּ</span> と <span lang="he" dir="rtl" class="hb">אֵת</span>）はほとんどすべての節に出てきます。番号を押すと「原典辞書」で詳しい意味を見られます。</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>原語</th><th>意味</th><th>出現回数（旧約39書での、およその数）</th><th>辞書</th></tr></thead><tbody>' + freqRows + '</tbody></table></div>' +
           '<p class="text-xs text-stone-500">※ 回数は旧約聖書全体でのおよその数です。</p>');
 
         html += section("intro-oi", "9．このアプリでの学び方とおすすめの順序",
-          '<ol class="list-decimal pl-6 space-y-1"><li><b>文字</b>：1の表とクイズで22文字に慣れます。似た文字の見分けが最初の山です。</li><li><b>母音記号</b>：2の表を見ながら、短い語を声に出して読みます。単語を押すとカナ読みと発音が出ます。</li><li><b>接頭辞を外す練習</b>：4の <span class="hb">ו ה ב ל כ מ</span> を覚えると、単語の切れ目と原形が見えてきます。</li><li><b>語根を探す</b>：単語を押して、原形（辞書の見出し語）と意味を確かめ、3つの子音を意識します。</li><li><b>動詞の形</b>：物語の <span class="hb">וַיִּ…</span>（そして～した）から慣れていきます。</li><li><b>やさしい書から読む</b>：文の短い物語（創世記・ルツ記・ヨナ書）や、なじみのある詩編がおすすめです。</li></ol>' +
+          '<ol class="list-decimal pl-6 space-y-1"><li><b>文字</b>：1の表とクイズで22文字に慣れます。似た文字の見分けが最初の山です。</li><li><b>母音記号</b>：2の表を見ながら、短い語を声に出して読みます。単語を押すとカナ読みと発音が出ます。</li><li><b>接頭辞を外す練習</b>：4の <span lang="he" dir="rtl" class="hb">ו ה ב ל כ מ</span> を覚えると、単語の切れ目と原形が見えてきます。</li><li><b>語根を探す</b>：単語を押して、原形（辞書の見出し語）と意味を確かめ、3つの子音を意識します。</li><li><b>動詞の形</b>：物語の <span lang="he" dir="rtl" class="hb">וַיִּ…</span>（そして～した）から慣れていきます。</li><li><b>やさしい書から読む</b>：文の短い物語（創世記・ルツ記・ヨナ書）や、なじみのある詩篇がおすすめです。</li></ol>' +
           '<p class="mt-2">はじめに読むのにおすすめの箇所：</p><div class="flex flex-wrap gap-2">' +
-          ref("創世記 1:1", "創世記1:1") + ref("創世記 12:1", "創世記12:1") + ref("出エジプト記 3:14", "出エジプト記3:14") + ref("申命記 6:4", "申命記6:4") + ref("ルツ記 1:16", "ルツ記1:16") + ref("詩編 23:1", "詩編23:1") + ref("詩編 119:105", "詩編119:105") + ref("イザヤ書 40:8", "イザヤ書40:8") + ref("ミカ書 6:8", "ミカ書6:8") +
+          ref("創世記 1:1", "創世記1:1") + ref("創世記 12:1", "創世記12:1") + ref("出エジプト記 3:14", "出エジプト記3:14") + ref("申命記 6:4", "申命記6:4") + ref("ルツ記 1:16", "ルツ記1:16") + ref("詩篇 23:1", "詩篇23:1") + ref("詩篇 119:105", "詩篇119:105") + ref("イザヤ書 40:8", "イザヤ書40:8") + ref("ミカ書 6:8", "ミカ書6:8") +
           '</div><div class="tip mt-3">ヘブライ語は、文字と右から左への向きに慣れるまでが大変ですが、慣れると単語のしくみ（語根）がとても規則的で、覚えやすい言語です。毎日少しずつ、声に出して読みましょう。</div>');
         return html;
       }
@@ -8011,7 +8062,7 @@
 
       // 学習項目の終わりに置く、関連する本文
       var INTRO_READ = { a: "ヨハネ1:1", b: "マルコ1:1", c: "1ヨハネ4:8", d: "ヨハネ1:1", e: "ヨハネ3:16", f: "ヨハネ1:1", g: "ヨハネ14:6", h: "マタイ5:3",
-        oa: "創世記1:1", ob: "詩編23:1", oc: "創世記1:3", od: "創世記1:1", oe: "詩編23:1", of: "創世記12:1", og: "創世記1:1", oh: "申命記6:4", oi: "イザヤ書40:8" };
+        oa: "創世記1:1", ob: "詩篇23:1", oc: "創世記1:3", od: "創世記1:1", oe: "詩篇23:1", of: "創世記12:1", og: "創世記1:1", oh: "申命記6:4", oi: "イザヤ書40:8" };
       var DONE_KEY = "ld_intro_done";
       function loadDone() { try { return JSON.parse(localStorage.getItem(DONE_KEY) || "{}") || {}; } catch (e) { return {}; } }
       // 「続きから」の欄に出す進み具合。始めた人にだけ出す
@@ -8576,47 +8627,47 @@
           case "alpha_name":
             i = pickWeighted(A.length, function (k) { return "L" + k; }, recent); a = A[i];
             var up = Math.random() < 0.3, glyph = up ? a[0] : a[1].split("／")[0];
-            return makeQ('<div class="lead">この文字の名前は？</div><div class="big gk">' + glyph + '</div>', a[4],
+            return makeQ('<div class="lead">この文字の名前は？</div><div lang="grc" class="big gk">' + glyph + '</div>', a[4],
               distract(a[4], A.map(function (x) { return x[4]; }), 3),
-              { id: "L" + i, explain: '<span class="gk">' + a[0] + " " + a[1] + "</span> ＝「" + a[4] + "」（" + esc(a[5]) + "）　" + esc(a[6]), onAnswer: function () { speakGreek(a[2], a[3]); }, review: a[0] + " " + a[1] + " ＝ " + a[4] });
+              { id: "L" + i, explain: '<span lang="grc" class="gk">' + a[0] + " " + a[1] + "</span> ＝「" + a[4] + "」（" + esc(a[5]) + "）　" + esc(a[6]), onAnswer: function () { speakGreek(a[2], a[3]); }, review: a[0] + " " + a[1] + " ＝ " + a[4] });
           case "name_alpha":
             i = pickWeighted(A.length, function (k) { return "L" + k; }, recent); a = A[i];
             var g = function (x) { return x[1].split("／")[0]; };
             return makeQ('<div class="lead">次の名前の文字はどれ？</div><div class="txt">「' + a[4] + '」<span class="text-sm font-normal text-stone-500">（音: ' + esc(a[5]) + '）</span></div>', g(a),
-              distract(g(a), A.map(g), 3), { gk: true, id: "L" + i, explain: "「" + a[4] + "」は <span class='gk'>" + a[0] + " " + a[1] + "</span>　" + esc(a[6]), onAnswer: function () { speakGreek(a[2], a[3]); }, review: a[4] + " ＝ " + a[0] + " " + a[1] });
+              distract(g(a), A.map(g), 3), { gk: true, id: "L" + i, explain: "「" + a[4] + "」は <span lang='grc' class='gk'>" + a[0] + " " + a[1] + "</span>　" + esc(a[6]), onAnswer: function () { speakGreek(a[2], a[3]); }, review: a[4] + " ＝ " + a[0] + " " + a[1] });
           case "listen":
             i = pickWeighted(A.length, function (k) { return "L" + k; }, recent); a = A[i];
             var g2 = function (x) { return x[1].split("／")[0]; };
             var play = function () { speakGreek(a[2], a[3]); };
             return makeQ('<div class="lead">音を聞いて、その名前の文字を選ぼう</div><div class="mt-2"><button type="button" class="gg-btn" data-gg-replay>🔊 もう一度聞く</button></div>', g2(a),
-              distract(g2(a), A.map(g2), 3), { gk: true, id: "L" + i, explain: "「" + a[4] + "」＝ <span class='gk'>" + a[0] + " " + a[1] + "</span>", onShow: play, replay: play, review: a[4] + " ＝ " + a[0] + " " + a[1] });
+              distract(g2(a), A.map(g2), 3), { gk: true, id: "L" + i, explain: "「" + a[4] + "」＝ <span lang='grc' class='gk'>" + a[0] + " " + a[1] + "</span>", onShow: play, replay: play, review: a[4] + " ＝ " + a[0] + " " + a[1] });
           case "read":
             i = pickWeighted(WORDS.length, function (k) { return "W" + k; }, recent); w = WORDS[i];
-            return makeQ('<div class="lead">この単語の読み方は？</div><div class="mid gk">' + w[0] + '</div>', w[1],
-              distract(w[1], WORDS.map(function (x) { return x[1]; }), 3), { id: "W" + i, explain: '<span class="gk">' + w[0] + "</span>（" + w[1] + "）＝「" + esc(w[3]) + "」", onAnswer: function () { speakGreek(w[0], w[2]); }, review: w[0] + " ＝ " + w[1] });
+            return makeQ('<div class="lead">この単語の読み方は？</div><div lang="grc" class="mid gk">' + w[0] + '</div>', w[1],
+              distract(w[1], WORDS.map(function (x) { return x[1]; }), 3), { id: "W" + i, explain: '<span lang="grc" class="gk">' + w[0] + "</span>（" + w[1] + "）＝「" + esc(w[3]) + "」", onAnswer: function () { speakGreek(w[0], w[2]); }, review: w[0] + " ＝ " + w[1] });
           case "vocab":
           case "vocab_rev":
             var pool = WORDS.map(function (x) { return [x[0], x[3], x[2]]; }).concat(FREQ.filter(function (f) { return f[0].indexOf(",") < 0; }).map(function (f) { return [f[0], f[2], ""]; }));
             i = pickWeighted(pool.length, function (k) { return "V" + pool[k][0]; }, recent); w = pool[i];
-            var exp = '<span class="gk">' + w[0] + "</span> ＝「" + esc(w[1]) + "」";
+            var exp = '<span lang="grc" class="gk">' + w[0] + "</span> ＝「" + esc(w[1]) + "」";
             var say = function () { if (w[2]) speakGreek(w[0], w[2]); };
             if (mode === "vocab")
-              return makeQ('<div class="lead">意味はどれ？</div><div class="mid gk">' + w[0] + '</div>', w[1], distract(w[1], pool.map(function (x) { return x[1]; }), 3), { id: "V" + w[0], explain: exp, onAnswer: say, review: w[0] + " ＝ " + w[1] });
+              return makeQ('<div class="lead">意味はどれ？</div><div lang="grc" class="mid gk">' + w[0] + '</div>', w[1], distract(w[1], pool.map(function (x) { return x[1]; }), 3), { id: "V" + w[0], explain: exp, onAnswer: say, review: w[0] + " ＝ " + w[1] });
             return makeQ('<div class="lead">次の意味のギリシア語は？</div><div class="txt">「' + esc(w[1]) + '」</div>', w[0], distract(w[0], pool.map(function (x) { return x[0]; }), 3), { gk: true, id: "V" + w[0], explain: exp, onAnswer: say, review: w[1] + " ＝ " + w[0] });
           case "article":
             i = pickWeighted(ARTICLES.length, function (k) { return "A" + k; }, recent); a = ARTICLES[i];
             var right = a[1][Math.floor(Math.random() * a[1].length)];
-            return makeQ('<div class="lead">この冠詞の性・数・格は？</div><div class="big gk">' + a[0] + '</div>', right,
-              distract(right, ART_LABELS, 3, a[1]), { id: "A" + i, explain: '<span class="gk">' + a[0] + "</span> ＝ " + a[1].join("／") + (a[1].length > 1 ? "（どれも正しい形です）" : ""), review: a[0] + " ＝ " + a[1].join("／") });
+            return makeQ('<div class="lead">この冠詞の性・数・格は？</div><div lang="grc" class="big gk">' + a[0] + '</div>', right,
+              distract(right, ART_LABELS, 3, a[1]), { id: "A" + i, explain: '<span lang="grc" class="gk">' + a[0] + "</span> ＝ " + a[1].join("／") + (a[1].length > 1 ? "（どれも正しい形です）" : ""), review: a[0] + " ＝ " + a[1].join("／") });
           case "case":
             i = pickWeighted(NOUNS.length, function (k) { return "N" + k; }, recent); a = NOUNS[i];
             var r2 = a[1][Math.floor(Math.random() * a[1].length)];
-            return makeQ('<div class="lead">「' + a[2] + '」のこの形は、何格・何数？</div><div class="mid gk">' + a[0] + '</div>', r2,
-              distract(r2, CASE_LABELS, 3, a[1]), { id: "N" + i, explain: '<span class="gk">' + a[0] + "</span> ＝ " + a[1].join("／") + "　（" + a[1].map(function (l) { return CASE_HINT[l.split("・")[0]]; }).filter(function (v, k, arr) { return arr.indexOf(v) === k; }).join("／") + "）", review: a[0] + " ＝ " + a[1].join("／") });
+            return makeQ('<div class="lead">「' + a[2] + '」のこの形は、何格・何数？</div><div lang="grc" class="mid gk">' + a[0] + '</div>', r2,
+              distract(r2, CASE_LABELS, 3, a[1]), { id: "N" + i, explain: '<span lang="grc" class="gk">' + a[0] + "</span> ＝ " + a[1].join("／") + "　（" + a[1].map(function (l) { return CASE_HINT[l.split("・")[0]]; }).filter(function (v, k, arr) { return arr.indexOf(v) === k; }).join("／") + "）", review: a[0] + " ＝ " + a[1].join("／") });
           case "verb":
             i = pickWeighted(VERBS.length, function (k) { return "P" + k; }, recent); a = VERBS[i];
-            return makeQ('<div class="lead">この動詞の主語はだれ？</div><div class="mid gk">' + a[0] + '</div>', a[1],
-              distract(a[1], PERSON_LABELS, 3), { id: "P" + i, explain: '<span class="gk">' + a[0] + "</span> ＝ " + a[1] + "「" + a[2] + "」", review: a[0] + " ＝ " + a[2] });
+            return makeQ('<div class="lead">この動詞の主語はだれ？</div><div lang="grc" class="mid gk">' + a[0] + '</div>', a[1],
+              distract(a[1], PERSON_LABELS, 3), { id: "P" + i, explain: '<span lang="grc" class="gk">' + a[0] + "</span> ＝ " + a[1] + "「" + a[2] + "」", review: a[0] + " ＝ " + a[2] });
         }
         return null;
       }
@@ -8813,7 +8864,7 @@
         }
         if (game.misses.length) {
           h += '<div class="gg-miss"><div class="font-bold text-sm">📝 まちがえた問題（次のラウンドで出やすくなります）</div><ul>' +
-            game.misses.map(function (x) { return '<li class="gk">' + esc(x) + '</li>'; }).join("") + '</ul></div>';
+            game.misses.map(function (x) { return '<li lang="grc" class="gk">' + esc(x) + '</li>'; }).join("") + '</ul></div>';
         }
         h += '<div class="flex flex-wrap justify-center gap-2 mt-4"><button type="button" class="gg-btn" data-ggm="' + m.id + '">🔁 もう一度</button>' +
           '<button type="button" class="gg-btn soft" data-gg-home>ほかのゲームを選ぶ</button></div></div></div></div>';
@@ -9623,19 +9674,30 @@
           to.appendChild(b);
           return b;
         };
+        // 書名を、意味の切れ目でだけ折り返せるようにする（第一｜テサロニケ、ヨハネの｜黙示録）
+        const bookLabel = (b, name) => {
+          b.textContent = "";
+          name.replace(/^(第[一二三])/, "$1|").replace(/(による|への|との|の|と)(?=[^|ぁ-ん])/g, "$1|").replace(/、/g, "、|").replace(/(?=（|断片)/g, "|").replace(/　/g, "　|").split("|").forEach((part, i) => {
+            if (i) b.appendChild(document.createElement("wbr"));
+            const t = document.createElement("span");
+            if (part.length <= 7) t.style.whiteSpace = "nowrap"; // 「1〜32章）」などが途中で切れないように
+            t.textContent = part;
+            b.appendChild(t);
+          });
+        };
         const grid = cls => { const d = document.createElement("div"); d.className = cls; box.appendChild(d); return d; };
         steps.textContent = "";
         box.textContent = "";
         [["book", shortName(meta.name)], ["chapter", pick.step === "chapter" ? "章" : chapterLabel(pick.code, pick.c)], ["verse", "節"]].forEach(([step, label]) =>
           btn(steps, label, pick.step === step, () => { pick.step = step; drawPlace(); }));
         if (pick.step === "book") {
-          const tabs = grid("ld-place-tabs"), books = grid("ld-place-books");
+          const tabs = grid("ld-place-tabs"), books = grid("ld-place-books" + (/^(NA|PS|PF)$/.test(pick.t) ? " is-wide" : "")); // 長い書名の多い棚は2列
           GROUPS.forEach(([t, label]) => btn(tabs, label, t === pick.t, () => { pick.t = t; drawPlace(); }));
-          LD_BIBLE.index.filter(b => b.t === pick.t).forEach(b => btn(books, shortName(b.name), b.code === here.code, () => {
+          LD_BIBLE.index.filter(b => b.t === pick.t).forEach(b => bookLabel(btn(books, shortName(b.name), b.code === here.code, () => {
             const one = b.chapters.length === 1;
             pick = { step: one ? "verse" : "chapter", t: b.t, code: b.code, c: b.chapters[0][0] };
             drawPlace();
-          }));
+          }), shortName(b.name)));
         } else if (pick.step === "chapter") {
           const g = grid("ld-place-nums");
           meta.chapters.forEach(ch => btn(g, chapterLabel(pick.code, ch[0]), here.code === pick.code && here.c === ch[0], () => { pick.c = ch[0]; pick.step = "verse"; drawPlace(); }));
@@ -9655,7 +9717,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = '09e2affd7aeb';
+  window.LD_APP_VERSION = '084101198217';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
