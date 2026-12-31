@@ -5108,11 +5108,11 @@
       const mains = allEntries.filter(entry => langOk(entry.lang) && (!query ||
         (num ? baseOf(entry.strong) === numBase :
           kind === "num" ? !!bare && bare.some(n => baseOf(n) === baseOf(entry.strong)) :
-          kind === "mean" ? entry.gloss.toLowerCase().includes(query) || entry.definition.toLowerCase().includes(query) :
+          kind === "mean" ? hasTerm(entry.gloss, query) || hasTerm(entry.definition, query) :
           entry.lemma.toLowerCase().includes(query) ||
           entry.lemmaTranslit.toLowerCase().includes(query) ||
           (/^[a-z][a-z'.\- ]{2,}$/.test(query) && romanKey(entry.lemmaTranslit, entry.lang === "Hebrew").startsWith(romanKey(query, entry.lang === "Hebrew"))) ||
-          kind !== "word" && (entry.gloss.toLowerCase().includes(query) || entry.definition.toLowerCase().includes(query)))));
+          kind !== "word" && (hasTerm(entry.gloss, query) || hasTerm(entry.definition, query)))));
       const LEX_MAX = 80;
       const filtered = mains.slice();
       let total = mains.length, also = [], alsoTotal = 0;
@@ -5132,7 +5132,7 @@
             };
           };
           const have = new Set(filtered.map(e => baseOf(e.strong)));
-          const inGloss = k => (LD_BIBLE.lexicon[k][4] || "").includes(rawQuery);
+          const inGloss = k => hasTerm(LD_BIBLE.lexicon[k][4] || "", rawQuery);
           const found = num ? [...strongKeysForTerm(rawQuery)] : kind === "num" ? (bare || []).flatMap(n => [...strongKeysForTerm(n)])
             : [...lexKeysForTerm(rawQuery)].filter(k => kind === "all" || (kind === "mean") === inGloss(k));
           const keys = found.filter(k => !have.has(baseOf(k)) && langOk(langOfKey(k)));
@@ -5165,6 +5165,7 @@
           : `「${rawQuery}」の検索結果: ${total.toLocaleString()}件${shown}`, "text-sm font-bold text-stone-800"));
         const scope = [["Hebrew", "ヘブライ語・アラム語", n.H], ["Greek", "ギリシア語", n.G], ["Coptic", "コプト語", n.C]].filter(x => langOk(x[0]));
         foldNote(grid, "探した範囲", `収録文書全体（${corpusLabel("ALL")}）の辞書。${scope.map(x => `${x[1]} ${x[2].toLocaleString()}項目`).join("・")}。件数は辞書の項目の数です。`);
+        if (!num && termNote(rawQuery)) grid.appendChild(say(termNote(rawQuery) + "。", "text-xs text-stone-600"));
       }
 
       if (filtered.length + also.length === 0) {
@@ -5498,6 +5499,124 @@
         .replace(/"/g, "&quot;");
     }
 
+    // ===== 漢字とかなの書き方の違いをそろえて探す =====
+    // 口語訳はかな書き、第二正典・外典・偽典・教父の訳は漢字書きが多いので、同じ言葉の書き方を組にして両方を探す。
+    // 語を足すときは、この表に1行足す。
+    //   names: 画面に出す書き方（見出し）。空白で区切る
+    //   re:    探す形。省くと names の言葉をそのまま使う。後ろの文字を条件にするときは (?=…) (?!…) で書く
+    //   eat:   言い切りの違い（憐れみ／憐れむ）もまとめるとき、語の後ろに続く活用の文字
+    //   bad:   字の並びが同じでも別の言葉（ひとりで の「とりで」など）
+    //   strict: 入力した字そのままの一致を足さない（「よみ」で「よみがえる」が出ないように）
+    const TERM_GROUPS = [
+      { names: "憐れ あわれ 哀れ", re: "憐|あわれ|哀れ", eat: "れ?[みむまめも]?" },
+      { names: "赦 ゆる", re: "赦|ゆる(?=[さしすせそ])", eat: "[さしすせそ]?" },
+      { names: "贖 あがな", eat: "[いうわえおっ]?" },
+      { names: "慈し いつくし" },
+      { names: "御言葉 みことば 御言 み言", re: "御言葉?|み言葉?|みことば" },
+      { names: "僕 しもべ" },
+      { names: "陰府 黄泉 よみ", re: "陰府|黄泉|よみ(?![がしせすよさ])", strict: true },
+      { names: "御霊 みたま" }, { names: "御心 みこころ み心" }, { names: "御名 み名" }, { names: "御国 み国" },
+      { names: "御前 み前" }, { names: "御手 み手" }, { names: "御顔 み顔" }, { names: "御旨 みむね み旨" },
+      { names: "御業 みわざ み業" }, { names: "御座 みくら" }, { names: "御使 み使" },
+      { names: "蘇 甦 よみがえ" }, { names: "躓 つまず つまづ" }, { names: "呪 のろ", re: "呪|のろ(?=[いうわっえ])" },
+      { names: "崇め あがめ" }, { names: "崇む あがむ" }, { names: "褒め 誉め ほめ" }, { names: "称え 讃え たたえ" }, { names: "誉れ ほまれ" },
+      { names: "賛美 讃美 さんび" }, { names: "呻 うめ", re: "呻|うめ(?=[きくいか])" }, { names: "戒め いましめ" },
+      { names: "裁 さば", re: "裁|さば(?=[きくかいけ])" }, { names: "報い むくい" }, { names: "償 つぐな" },
+      { names: "汚 穢 けが", re: "汚(?=[れすさしせ])|穢|けが(?=[れすさしせ])", bad: "[だつかわ]けが" },
+      { names: "清 浄 きよ", re: "清|浄|きよ(?=[いくめまらっかさ])" },
+      { names: "正し 義し ただし", re: "正し|義し|ただし(?=[いくかけさ])", bad: "びただし|いただし" },
+      { names: "妬 ねた", re: "妬|ねた(?=[むみまん])" }, { names: "憎 にく", re: "憎|にく(?=[むみまん])" },
+      { names: "高ぶ たかぶ" }, { names: "驕 奢 おご", re: "驕|奢|おご(?=[りるらっ])" }, { names: "貪 むさぼ" }, { names: "淫ら みだら" },
+      { names: "背 そむ", re: "背(?=[いきくけか])|そむ(?=[いきくけか])" },
+      { names: "従 したが", re: "従|したが(?!って、)" }, { names: "仕え つかえ", bad: "[しで]つかえ" },
+      { names: "逃れ のがれ" }, { names: "生贄 いけにえ" }, { names: "献げ 捧げ ささげ" },
+      { names: "注 そそ", re: "注(?=[いぎぐが])|そそ(?=[いぎぐが])" },
+      { names: "幸い さいわい" }, { names: "災い 禍 わざわい" }, { names: "恵み めぐみ" },
+      { names: "癒 いや", re: "癒|いや(?=[さすせ]|し(?![いくめか]))" }, { names: "楽し たのし" },
+      { names: "恐れ 畏れ 怖れ おそれ" }, { names: "知恵 智恵 ちえ", re: "知恵|智恵|ちえ(?!い)" },
+      { names: "孤児 みなしご" }, { names: "寡婦 やもめ" }, { names: "乙女 処女 おとめ" }, { names: "幼子 幼な子 おさなご" }, { names: "嬰児 みどりご" },
+      { names: "葡萄 ぶどう" }, { names: "無花果 いちじく" }, { names: "驢馬 ろば" }, { names: "蛇 へび" },
+      { names: "闇 やみ" }, { names: "虚し 空し むなし" }, { names: "塵 ちり" }, { names: "証し あかし" }, { names: "徴 印 しるし" },
+      { names: "業 わざ", re: "業|わざ(?!わい)", bad: "[嗣事職産作農授企工商修偉]業", strict: true },
+      { names: "魂 たましい" }, { names: "命 いのち", re: "命(?![じぜずれ令])|いのち" },
+      { names: "軛 くびき" }, { names: "剣 つるぎ" }, { names: "杖 つえ" }, { names: "砦 とりで", bad: "ひとりで|ほとりで", strict: true },
+      { names: "籠 かご", bad: "しかご" }, { names: "鞭 むち" }, { names: "茨 いばら" }, { names: "竪琴 立琴" },
+      { names: "灯火 灯 ともしび" }, { names: "荒野 荒れ野" }, { names: "食物 食べ物" }, { names: "飼い葉桶 飼葉桶 飼葉おけ" },
+      { names: "子供 子ども こども" }, { names: "息子 むすこ" }, { names: "誰 だれ" }, { names: "香り かおり" }, { names: "隣人 隣り人 隣びと" },
+      { names: "仇 あだ" }, { names: "相応し ふさわし" }, { names: "屠 ほふ" }, { names: "跪 ひざまず" }, { names: "平伏 ひれ伏 ひれふ" },
+      { names: "嘲 あざけ" }, { names: "罵 ののし" }, { names: "謗 そし", re: "謗|そし(?=[りるらっ])" }, { names: "辱め はずかしめ" },
+      { names: "卑し 賤し いやし", re: "卑し|賤し|いやし(?=[いくめかむ])" }, { names: "蓄え 貯え たくわえ" }, { names: "遣わ つかわ", bad: "あつかわ" },
+      { names: "執り成 取り成 とりな", re: "執り成|取り成|とりな(?=[しすさ])", bad: "さとりな" }, { names: "頑な かたくな" }, { names: "虐げ しいたげ" }
+    ].map(g => { g.list = g.names.split(" "); g.re = g.re || g.list.join("|"); return g; });
+
+    // 別の言葉が混ざりやすいので自動では広げず、見つかった節が少ないときにボタンで勧める組（漢字, かな）
+    const TERM_LOOSE = [["許", "ゆる"], ["獅子", "しし"], ["御子", "み子"], ["鳩", "はと"], ["皆", "みな"], ["盾", "たて"], ["笛", "ふえ"], ["蒔", "ま"], ["叱", "しか"], ["悟", "さと"], ["諭", "さと"],
+      ["住まい", "すまい"], ["良い", "よい"], ["尊", "とうと"], ["貴", "とうと"], ["尊", "たっと"], ["角", "つの"], ["力", "ちから"], ["心", "こころ"], ["霊", "れい"], ["罪", "つみ"], ["妻", "つま"], ["娘", "むすめ"],
+      ["祈", "いの"], ["誓", "ちか"], ["敬", "うやま"], ["誘", "いざな"], ["恐", "おそ"], ["怒", "いか"], ["叫", "さけ"], ["弱", "よわ"], ["喜", "よろこ"], ["導", "みちび"], ["滅", "ほろ"], ["慰", "なぐさ"], ["励", "はげ"],
+      ["偽", "いつわ"], ["欺", "あざむ"], ["苦し", "くるし"], ["悩", "なや"], ["夢", "ゆめ"], ["幻", "まぼろし"], ["種", "たね"], ["塩", "しお"], ["羊", "ひつじ"], ["眠", "ねむ"], ["驚", "おどろ"], ["覚え", "おぼえ"],
+      ["救", "すく"], ["助け", "たすけ"], ["愚か", "おろか"], ["賢", "かしこ"], ["誇", "ほこ"], ["拒", "こば"], ["渇", "かわ"], ["飢え", "うえ"], ["裸", "はだか"], ["油", "あぶら"], ["石", "いし"], ["真", "まこと"], ["誠", "まこと"],
+      ["割礼", "かつれい"], ["柔和", "にゅうわ"], ["契約", "けいやく"], ["預言", "よげん"], ["幕屋", "まくや"], ["祭壇", "さいだん"], ["杯", "さかずき"], ["泉", "いずみ"], ["器", "うつわ"], ["麦", "むぎ"], ["永遠", "えいえん"], ["福音", "ふくいん"], ["信仰", "しんこう"]];
+
+    const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const _termForms = new Map();
+    // 検索語1つ → { src: 探す形, names: 合わせて探した書き方 }。表にない語は null
+    function termForms(term) {
+      if (_termForms.has(term)) return _termForms.get(term);
+      let src = "", bad = "", strict = false;
+      const names = [];
+      for (let i = 0; i < term.length;) {
+        const rest = term.slice(i);
+        let best = null, len = 0;
+        TERM_GROUPS.forEach(g => {
+          const m = new RegExp("^(?:" + (g.bad ? g.bad + "|" : "") + "(" + g.re + "))").exec(rest);
+          if (m && m[1] && m[1].length > len) { best = g; len = m[1].length; }
+        });
+        if (!best) { src += reEsc(term[i]); i++; continue; }
+        const tail = best.eat ? new RegExp("^" + best.eat).exec(rest.slice(len))[0] : "";
+        src += `(?:${best.re})`;
+        // 後ろにまだ言葉が続くとき（あわれみ深い など）は、間の送りがなを何でもよいことにする
+        if (tail && rest.length > len + tail.length) src += "[ぁ-ん]{0,2}";
+        else if (best.eat) src += `(?:${best.eat})`; // 色付けを送りがなまで伸ばす。見つかる節は変わらない
+        if (i === 0) { bad = best.bad || ""; strict = !!best.strict; }
+        names.push(best.list);
+        i += len + tail.length;
+      }
+      const out = names.length ? { src: (bad ? `(?:${bad})|` : "") + `(${strict ? "" : reEsc(term) + "|"}${src})`, names } : null;
+      _termForms.set(term, out);
+      return out;
+    }
+    const _termRe = new Map();
+    // 文の中で、検索語（書き方の違いを含む）が初めに出る位置。ないときは -1
+    function termIndex(text, term) {
+      const f = termForms(term);
+      if (!f) { const i = text.indexOf(term); return i >= 0 || !/[a-z]/i.test(term) ? i : text.toLowerCase().indexOf(term.toLowerCase()); }
+      let re = _termRe.get(term);
+      if (!re) _termRe.set(term, re = new RegExp(f.src, "g"));
+      re.lastIndex = 0;
+      for (let m; (m = re.exec(text));) if (m[1]) return m.index;
+      return -1;
+    }
+    const hasTerm = (text, term) => termIndex(text, term) >= 0;
+    const splitTerms = q => String(q || "").trim().split(/[\s　]+/).filter(Boolean);
+    // 「憐れ・あわれ・哀れ」のような、合わせて探した書き方の説明。広げていないときは空
+    function termNote(rawQuery) {
+      const sets = splitTerms(rawQuery).flatMap(t => { const f = termForms(t); return f ? f.names.map(n => n.join("・")) : []; });
+      return sets.length ? `漢字とかなの書き方の違いも合わせて探しています（${[...new Set(sets)].join("／")}）` : "";
+    }
+    // 自動では広げない語の、言い換えた検索語。[{ label, query }]
+    function looseQueries(rawQuery) {
+      const out = [], put = (label, from, to) => {
+        const q = rawQuery.replace(from, to);
+        if (!out.some(o => o.query === q)) out.push({ label: `${label}（${q}）`, query: q });
+      };
+      const auto = splitTerms(rawQuery).every(t => termForms(t));
+      if (!auto) TERM_LOOSE.forEach(([kanji, kana]) => {
+        if (rawQuery.includes(kanji)) put("かなでも探す", kanji, kana);
+        else if (kana.length > 1 && rawQuery.startsWith(kana)) put("漢字でも探す", kana, kanji);
+      });
+      return out.slice(0, 3);
+    }
+
     function highlightJapaneseText(text, rawQuery) {
       const safe = escapeHtml(text);
       if (!rawQuery || !rawQuery.trim()) return safe;
@@ -5507,8 +5626,9 @@
       terms.forEach(term => {
         const escapedTerm = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         if (!escapedTerm) return;
-        const re = new RegExp(`(${escapedTerm})`, "gi");
-        out = out.replace(re, '<mark class="bg-amber-200 text-stone-900 px-0.5 rounded font-bold">$1</mark>');
+        const forms = termForms(term);
+        const re = new RegExp(forms ? forms.src : `(${escapedTerm})`, "gi");
+        out = out.replace(re, (all, hit) => hit ? `<mark class="bg-amber-200 text-stone-900 px-0.5 rounded font-bold">${hit}</mark>` : all);
       });
       return out;
     }
@@ -5646,6 +5766,19 @@
 
       const { hits, keyCounts } = searchWholeBible(rawQuery, { scope, filter });
       badgeEl.textContent = `「${rawQuery}」: ${hits.length.toLocaleString()}節`;
+      if (termNote(rawQuery)) document.getElementById("jpSearchScopeHint").textContent = termNote(rawQuery) + "。" + SEARCH_SCOPES[scope].hint;
+      // 見つかった節が少ないときは、自動では広げない書き方をボタンで勧める
+      const loose = hits.length < 30 ? looseQueries(rawQuery) : [];
+      const looseRow = document.createElement("div");
+      looseRow.className = "flex flex-wrap gap-2";
+      loose.forEach(({ label, query }) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ld-btn";
+        b.textContent = label;
+        b.addEventListener("click", () => { inputEl.value = query; renderJpSearchView(); });
+        looseRow.appendChild(b);
+      });
       const perGroup = {};
       hits.forEach(h => { const t = bibleBookMeta(h.code).t; perGroup[t] = (perGroup[t] || 0) + 1; });
       if (hits.length) corpusEl.textContent += `。見つかった節の内訳: ${breakdown(perGroup, "節")}（同じ節に何度出ても1と数えます）`;
@@ -5684,11 +5817,14 @@
         listEl.innerHTML = `
           <div class="bg-white rounded-xl border border-stone-200 p-8 text-center space-y-2">
             <div class="text-sm font-bold text-stone-700">「${escapeHtml(rawQuery)}」に一致する聖句が見つかりませんでした</div>
-            <p class="text-xs text-stone-500">口語訳は「ゆるす」「あわれみ」のようにかなで書く語も多いので、かなでもお試しください。検索対象を広げたり、書巻の絞り込みを「すべて」に戻したりすることもできます。</p>
+            <p class="text-xs text-stone-500">よく使う語は、漢字とかなの書き方の違いを自動で合わせて探しています。別の言い方に変えたり、検索対象を広げたり、書巻の絞り込みを「すべて」に戻したりすることもできます。</p>
           </div>
         `;
+        if (loose.length) listEl.appendChild(looseRow);
         return;
       }
+
+      if (loose.length) listEl.appendChild(looseRow);
 
       const openHit = (h, focusKeys, kind) => {
         document.getElementById("quickFilterInput").value = rawQuery;
@@ -6008,7 +6144,7 @@
       // ローマ字は、ちょうど合う語 → その言葉で始まる語 → 途中に含む語。ちょうど合う語があれば、途中に含むだけの語は出さない
       const exact = [], starts = [], inside = [];
       _lexSearchRows.forEach(([k, ja, lemma, roman, isHeb]) => {
-        if (ja.includes(term) || (original && lemma.includes(folded))) { keys.add(k); return; }
+        if (hasTerm(ja, term) || (original && lemma.includes(folded))) { keys.add(k); return; }
         if (!latin) return;
         const t = isHeb ? heb : grk;
         if (t.length < 2 || !roman.includes(t)) return;
@@ -6061,7 +6197,7 @@
       if (!terms.length || !terms.every(t => /[ぁ-んァ-ヶ一-龥々]/.test(t))) return [];
       return Object.keys(LD_BIBLE.lexicon).filter(k => {
         const d = LD_BIBLE.lexicon[k][5];
-        return d && terms.every(t => d.includes(t));
+        return d && terms.every(t => hasTerm(d, t));
       });
     }
 
@@ -6136,8 +6272,7 @@
 
     // 言葉の前後だけを切り出す
     function searchSnippet(text, terms) {
-      const low = text.toLowerCase();
-      const at = Math.min(...terms.map(t => low.indexOf(t)).filter(i => i >= 0));
+      const at = Math.min(...terms.map(t => termIndex(text, t)).filter(i => i >= 0));
       const from = Math.max(0, at - 40), to = Math.min(text.length, at + 90);
       return (from ? "…" : "") + text.slice(from, to) + (to < text.length ? "…" : "");
     }
@@ -6160,7 +6295,7 @@
         };
       });
       const words = matchers.map(m => m.text).filter(Boolean);
-      const has = (s, t) => s.includes(t) || (/[a-z]/.test(t) && s.toLowerCase().includes(t));
+      const has = hasTerm;
       searchBooks(filter).forEach(book => {
         const lit = sc.lit ? plainLiteral(book.code) : null;
         const com = sc.com && LD_BIBLE.commentary ? LD_BIBLE.commentary[book.code] : null;
@@ -9635,7 +9770,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = 'b4bcdc27ce92';
+  window.LD_APP_VERSION = '92ea1220f05f';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
