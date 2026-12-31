@@ -471,6 +471,8 @@
   #toastBanner { bottom: calc(var(--safe) + var(--nav-h) + var(--bar-h) + 10px); z-index: 260; }
   button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #a58a58; outline-offset: 2px; }
 
+  #verseOriginalFull.is-wait ~ * { visibility: hidden; } /* 節が届くまで、下のまだ空の欄を見せない */
+
   /* ヘッダー */
   .ld-headbtns button { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; }
   .ld-headbtns button.hidden { display: none; }
@@ -893,7 +895,7 @@
             </details>
 
             <!-- Original Full Sentence -->
-            <div id="verseOriginalFull" class="p-3.5 rounded-lg bg-stone-900 text-amber-100 text-xl sm:text-2xl leading-relaxed tracking-wide greek-text text-left"></div>
+            <div id="verseOriginalFull" class="p-3.5 rounded-lg bg-stone-900 text-amber-100 text-xl sm:text-2xl leading-relaxed tracking-wide greek-text text-left is-wait" style="min-height:min(70vh,38rem)"></div>
 
             <p class="ld-hint">赤い字に下線＝動詞 <button type="button" id="cardLegendBtn">略号の一覧</button></p>
 
@@ -3319,7 +3321,7 @@
           let i = strict.get(comForm(m[0], true));
           if (i === undefined) i = loose.get(form);
           const key = more[m[0]];
-          if (!form || (i === undefined && !LD_BIBLE.lexicon[key])) continue;
+          if (!form || (i === undefined && !key)) continue;
           parent.appendChild(document.createTextNode(text.slice(pos, m.index)));
           // 文を選んで写せるように、ボタンでなく span にする
           const b = document.createElement("span");
@@ -3343,8 +3345,11 @@
         if (_owSel) _owSel.com = n;
         return;
       }
-      const k = b.dataset.key, e = LD_BIBLE.lexicon[k];
-      openDictPopover({ strong: k, lang: langOfKey(k), lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }, b, n);
+      const k = b.dataset.key;
+      ensureLex([k]).then(() => {
+        const e = LD_BIBLE.lexicon[k];
+        openDictPopover({ strong: k, lang: langOfKey(k), lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }, b, n);
+      }).catch(() => showToast("辞書を読み込めませんでした（通信を確認してください）"));
     }
     (function setupComWords() {
       const box = document.getElementById("verseComText");
@@ -4013,7 +4018,7 @@
       if (w.cands && w.cands.length > 1) {
         const list = el(section(`「${w.cited}」と同じつづりの語（${w.cands.length}語。収録文書での用例の多い順）`), "div", "flex flex-wrap gap-1 mt-1");
         w.cands.forEach(k => {
-          const e = LD_BIBLE.lexicon[k], on = k === w.key;
+          const e = lexOf(k), on = k === w.key;
           const b = button(list, `${k} ${shortJaGloss(e[4] || e[2] || "")}`, on ? "bg-amber-600 text-white" : "bg-stone-100 text-stone-700", () => { if (!on) openHebWord(w.cited, k, w.from); });
           b.setAttribute("aria-pressed", String(on));
         });
@@ -4306,10 +4311,10 @@
       if (byNo) return _hebFound.set(word, [...byNo]).get(word);
       if (!_hebIndex) {
         _hebIndex = [null, new Map(), new Map(), new Map()];
-        Object.keys(LD_BIBLE.lexicon).forEach(k => {
+        Object.keys(LD_BIBLE.lexHead).forEach(k => {
           if (k[0] !== "H" || k.startsWith("H9")) return;
           [1, 2, 3].forEach(n => {
-            const f = hebForm(LD_BIBLE.lexicon[k][0], n), m = _hebIndex[n];
+            const f = hebForm(LD_BIBLE.lexHead[k][0], n), m = _hebIndex[n];
             if (f) m.has(f) ? m.get(f).push(k) : m.set(f, [k]);
           });
         });
@@ -4327,13 +4332,13 @@
           const dots = s => hebForm(s, 1).replace(/[^\u05c1\u05c2]/g, "");
           const want = dots(word);
           keys = keys.filter(k => {
-            const e = LD_BIBLE.lexicon[k];
+            const e = LD_BIBLE.lexHead[k];
             return (!want || dots(e[0]) === want) && (bare || cons.length > 4 || !/（(人名|地名)/.test(e[4] || ""));
           });
         }
         // 母音記号のない形は、動詞の語根を示す書き方なので、動詞があれば動詞に絞る
         if (!alias && bare) {
-          const verbs = keys.filter(k => /^to /i.test(LD_BIBLE.lexicon[k][2] || ""));
+          const verbs = keys.filter(k => /^to /i.test(LD_BIBLE.lexHead[k][2] || ""));
           if (verbs.length) keys = verbs;
         }
       }
@@ -4343,7 +4348,19 @@
     function appendHebLinks(parent, text) {
       let pos = 0;
       const self = document.getElementById("wordPopover")._word, bare = k => String(k || "").replace(/[A-Z]$/, "");
-      const found = LD_BIBLE.lexicon ? [...text.matchAll(HEB_WORD_RE), ...text.matchAll(DEF_NUM_RE)].sort((a, b) => a.index - b.index) : [];
+      const found = [...text.matchAll(HEB_WORD_RE), ...text.matchAll(DEF_NUM_RE)].sort((a, b) => a.index - b.index);
+      if (found.length && !LD_BIBLE.lexHead) { // 見出しの一覧が届いたら、押せる形に置き換える
+        const hold = document.createElement("span");
+        hold.textContent = text;
+        parent.appendChild(hold);
+        loadLexHead().then(() => {
+          if (!hold.isConnected) return;
+          const f = document.createDocumentFragment();
+          appendHebLinks(f, text);
+          hold.replaceWith(f);
+        }).catch(() => {});
+        return;
+      }
       for (const m of found) {
         // 「(שָׁלוֹם "peace" H7965)」のように番号が添えてあれば、その番号の語にする
         const no = /^[^()（）]{0,60}?\b(H\d{4}[A-Z]?)[)）]/.exec(text.slice(m.index + m[0].length));
@@ -4378,7 +4395,7 @@
           const base = k.replace(/[A-Za-z]$/, "");
           if (!best.has(base)) best.set(base, k);
         });
-        const cands = [...best.values()], k = key || cands[0], e = LD_BIBLE.lexicon[k];
+        const cands = [...best.values()], k = key || cands[0], e = lexOf(k);
         return dictWord({ strong: k, lang: { H: "Hebrew", G: "Greek", C: "Coptic" }[lang], lemma: e[0], lemmaTranslit: e[1] || "", gloss: e[4] || e[2] || "" }).then(w => {
           if (pop.style.display === "none") return;
           Object.assign(w, { from, cited: word, cands });
@@ -4585,7 +4602,7 @@
       }).catch(() => note("用例を読み込めませんでした（通信を確認してください）"));
     }
 
-    // ===== ポップアップのコンコーダンス: 同じ原語を使っている全部の節（bible/search.js から） =====
+    // ===== ポップアップのコンコーダンス: 同じ原語を使っている全部の節（bible/search_*.js から） =====
     const CONC_PAGE = 100;
     function renderConcordance(box, w, state) {
       const vid = w.dict ? "" : (_owSel && _owSel.id) || currentVerseId;
@@ -4715,15 +4732,18 @@
     // 検索結果の1件を、ポップアップで使う単語の形にする。番号だけでは決まらない語は、見出し語が合うもののうち用例の一番多いものを使う
     function dictWord(entry) {
       const lang = letterOfLang(entry.lang);
-      return Promise.all([loadBibleScript("lexicon", "bible/lexicon.js"), loadBibleScript("index", "bible/books.js"),
-        loadBibleScript("usage:" + lang, `bible/usage_${lang}.js`)]).then(() => {
+      let key = "";
+      return Promise.all([ensureLex([entry.strong]), loadBibleScript("index", "bible/books.js"),
+        loadBibleScript("usage:" + lang, `bible/usage_${lang}.js`)]).then(() => LD_BIBLE.lexicon[entry.strong] ? null : loadLexHead()).then(() => {
         const usage = LD_BIBLE.usage[lang] || {};
-        let key = LD_BIBLE.lexicon[entry.strong] ? entry.strong : "";
+        key = LD_BIBLE.lexicon[entry.strong] ? entry.strong : "";
         if (!key) {
           const all = [...(strongKeysForTerm(entry.strong) || [])];
-          const same = all.filter(k => foldOriginal(LD_BIBLE.lexicon[k][0]) === foldOriginal(entry.lemma));
+          const same = all.filter(k => foldOriginal(lexOf(k)[0]) === foldOriginal(entry.lemma));
           key = (same.length ? same : all).sort((a, b) => ((usage[b] || [0])[0]) - ((usage[a] || [0])[0]))[0] || entry.strong;
         }
+        return ensureLex([key]);
+      }).then(() => {
         const e = LD_BIBLE.lexicon[key] || [];
         const own = !LD_BIBLE.lexicon[entry.strong]; // 主な神学用語（独自の説明がある）
         const parts = own ? [entry.definition] : [];
@@ -4912,9 +4932,20 @@
       });
     }
 
+    // 句の区切りと訳がまだ届いていないときは、その分の高さを先に取っておく（届いたときに下の欄がずれないように）
+    function reserveVerse(origEl, verse, items) {
+      origEl.style.minHeight = "";
+      const wait = items.some(it => it.pos && PHRASE_BOOKS.has(it.pos.code) && !(LD_BIBLE.phrases || {})[it.pos.code]);
+      if (!verse.words.length) { origEl.style.minHeight = "min(70vh,38rem)"; origEl.classList.add("is-wait"); }
+      else if (wait) origEl.style.minHeight = `${Math.round(origEl.offsetHeight + verse.words.length / 3.5 * 62)}px`;
+    }
     function renderCurrentVerse() {
       const verse = getVerseById(currentVerseId);
       if (!verse) return;
+      if (!_urlReady) { // 開く個所が決まるまでは、場所だけ取っておく
+        document.getElementById("verseTitle").textContent = verse.reference;
+        return;
+      }
       // 読み上げ中に利用者が別の節へ移ったら止める
       if (_litRead && !_litRead.moving && _litRead.id !== currentVerseId) stopLiteralReading();
       trackNavHistory();
@@ -4947,6 +4978,8 @@
           renderOriginalWords(el, it.verse, query, phrases);
         });
       });
+
+      reserveVerse(origEl, verse, items);
 
       updateBookIntro(items);
       updateParallel(items);
@@ -5129,10 +5162,10 @@
       const filtered = mains.slice();
       let total = mains.length, also = [], alsoTotal = 0;
 
-      // 主要語にない語は、収録文書全体の辞書（bible/lexicon.js）から探して加える
+      // 主要語にない語は、収録文書全体の辞書（bible/lexhead.js と lex_*.js）から探して加える
       if (query) {
-        if (!LD_BIBLE.lexicon || !LD_BIBLE.index) {
-          Promise.all([loadBibleScript("lexicon", "bible/lexicon.js"), loadBibleScript("index", "bible/books.js")]).then(() => renderLexiconView()).catch(() => {});
+        if (!lexAllReady()) {
+          loadLexAll().then(() => renderLexiconView()).catch(() => {});
         } else {
           const cardOf = k => {
             const e = LD_BIBLE.lexicon[k], def = e[5] || e[3] || "";
@@ -5153,7 +5186,7 @@
           if (num) {
             const own = allEntries.filter(e => langOk(e.lang) && baseOf(e.strong) !== numBase && mention.test(e.definition));
             const ownBase = new Set(own.map(e => baseOf(e.strong)));
-            const rest = Object.keys(LD_BIBLE.lexicon).filter(k => langOk(langOfKey(k)) && baseOf(k) !== numBase && !ownBase.has(baseOf(k)) && mention.test(LD_BIBLE.lexicon[k][5] || LD_BIBLE.lexicon[k][3] || ""));
+            const rest = Object.keys(LD_BIBLE.lexHead).filter(k => langOk(langOfKey(k)) && baseOf(k) !== numBase && !ownBase.has(baseOf(k)) && mention.test(LD_BIBLE.lexicon[k][5] || LD_BIBLE.lexicon[k][3] || ""));
             alsoTotal = own.length + rest.length;
             also = own.concat(rest.slice(0, LEX_MAX).map(cardOf));
           }
@@ -5169,9 +5202,9 @@
         p.textContent = text;
         return p;
       };
-      if (query && LD_BIBLE.lexicon && LD_BIBLE.index) {
+      if (query && lexAllReady()) {
         const n = { H: 0, G: 0, C: 0 };
-        Object.keys(LD_BIBLE.lexicon).forEach(k => { n[k[0]]++; });
+        Object.keys(LD_BIBLE.lexHead).forEach(k => { n[k[0]]++; });
         const shown = filtered.length < total ? `（先の${filtered.length}件を表示）` : "";
         grid.appendChild(say(num ? `「${rawQuery}」の検索結果: 番号が一致 ${total.toLocaleString()}件${alsoTotal ? `／説明の中で触れている語 ${alsoTotal.toLocaleString()}件` : ""}${shown}`
           : `「${rawQuery}」の検索結果: ${total.toLocaleString()}件${shown}`, "text-sm font-bold text-stone-800"));
@@ -5663,7 +5696,7 @@
         countText.textContent = "検索データを読み込み中…";
         listEl.innerHTML = "";
         ensureSearchData().then(() => renderReaderSearchDrawer(), () => {
-          countText.textContent = "検索データ（bible/search.js）を読み込めませんでした";
+          countText.textContent = "検索データを読み込めませんでした。通信を確かめて、もう一度検索してください";
         });
         return;
       }
@@ -5727,24 +5760,27 @@
       const scope = scopeEl ? scopeEl.value : "TEXT";
       const filter = bookEl ? bookEl.value : "ALL";
 
-      if (!searchDataReady()) {
+      // 検索の索引は、言葉を入れてから、絞り込んだ範囲の分だけ読む
+      if (rawQuery ? !searchDataReady(filter) : !LD_BIBLE.index) {
+        const no = ++_jpSearchLoading;
         badgeEl.textContent = "検索データを読み込み中…";
         revBox.classList.add("hidden");
         listEl.innerHTML = "";
-        ensureSearchData().then(() => renderJpSearchView(), () => {
-          badgeEl.textContent = "検索データ（bible/search.js）を読み込めませんでした";
-        });
+        (rawQuery ? ensureSearchData(filter) : loadBibleScript("index", "bible/books.js")).then(
+          () => { if (no === _jpSearchLoading) renderJpSearchView(); },
+          () => { if (no === _jpSearchLoading) badgeEl.textContent = "検索データを読み込めませんでした。通信を確かめて、もう一度検索してください"; });
         return;
       }
       fillJpSearchBookFilter();
       document.getElementById("jpSearchScopeHint").textContent = SEARCH_SCOPES[scope].hint
         + "スペースで区切ると、すべての語を含む節を探します。原語とStrong番号は、どの範囲でも検索できます。";
       const corpusEl = document.getElementById("jpSearchCorpus");
-      const pool = searchBooks(filter);
-      const poolText = `${corpusLabel(filter)}（${pool.reduce((n, b) => n + b.rows.length, 0).toLocaleString()}節）`;
+      const inFilter = b => filter === "OT" || filter === "NT" ? b.t === filter : filter === "ALL" || filter === b.code;
+      const poolCount = LD_BIBLE.index.filter(inFilter).reduce((n, b) => n + b.chapters.reduce((m, ch) => m + ch[1].length, 0), 0);
+      const poolText = `${corpusLabel(filter)}（${poolCount.toLocaleString()}節）`;
       corpusEl.textContent = `探す範囲: ${poolText}／${scopeEl ? scopeEl.selectedOptions[0].textContent : ""}`;
       const loadingNo = ++_jpSearchLoading;
-      renderDefsBox(rawQuery, !!SEARCH_SCOPES[scope].defs);
+      renderDefsBox(rawQuery, !!SEARCH_SCOPES[scope].defs && lexAllReady());
 
       const searchKey = `${rawQuery}\u0000${scope}\u0000${filter}`;
       if (searchKey !== _jpSearchLastKey) {
@@ -5800,7 +5836,7 @@
         revBox.classList.remove("hidden");
         revChips.innerHTML = "";
         Array.from(keyCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 18).forEach(([key, count]) => {
-          const e = LD_BIBLE.lexicon[key];
+          const e = lexOf(key);
           if (!e) return;
           const isHeb = key[0] === "H";
           const chip = document.createElement("button");
@@ -5907,7 +5943,7 @@
           const wordRow = document.createElement("div");
           wordRow.className = "flex flex-wrap gap-1.5 pt-1";
           h.keys.forEach(key => {
-            const e = LD_BIBLE.lexicon[key];
+            const e = lexOf(key);
             if (!e) return;
             const wBtn = document.createElement("button");
             wBtn.type = "button";
@@ -6028,21 +6064,25 @@
     }
 
     // Event Wiring (Runs immediately if DOM is already parsed, or on DOMContentLoaded)
-    // ===== 聖書全巻データ（bible フォルダの books.js / lexicon.js / 各書.js を必要なときに読み込む） =====
+    // ===== 聖書全巻データ（bible フォルダの books.js / lex_*.js / 各書.js を必要なときに読み込む） =====
     const LD_BIBLE = window.LD_BIBLE = {
       index: null,
       books: new Map(),
-      lexicon: null,
+      lexicon: {},   // 読み込んだ部品の分だけ入っている（bible/lex_*.js。分け目は lexMap）
+      lexMap: null,
+      lexHead: null, // 見出し語・読み・意味だけの一覧（全項目）
       waiters: new Map(),
       receiveIndex(data) { this.index = data; this._done("index"); },
-      receiveLexicon(data) { this.lexicon = data; this._done("lexicon"); },
+      receiveLexMap(data) { this.lexMap = data; this.lexTop = new Set(data.top); this._done("lexmap"); },
+      receiveLexHead(data) { this.lexHead = data; this._done("lexhead"); },
+      receiveLexPart(name, data) { Object.assign(this.lexicon, data); _lexLoaded.add(name); this._done("lex:" + name); },
       receivePlaces(data) { this.places = data; this._done("places"); },
       receiveAlt(data) { this.alt = data; this._done("alt"); },
       receivePhrases(code, data) { (this.phrases = this.phrases || {})[code] = data; this._done("phr:" + code); },
       receiveBsb(code, data) { (this.bsb = this.bsb || {})[code] = data; this._done("bsb:" + code); },
       receiveLiteral(code, data) { (this.literal = this.literal || {})[code] = data; this._done("lit:" + code); },
       receiveCommentary(code, data, words) { (this.commentary = this.commentary || {})[code] = data; (this.comWords = this.comWords || {})[code] = words || {}; this._done("com:" + code); },
-      receiveSearch(data) { receiveSearchRows(data); this._done("search"); },
+      receiveSearch(part, data) { receiveSearchRows(part, data); this._done("search:" + part); },
       receiveUsage(lang, data) { (this.usage = this.usage || {})[lang] = data; this._done("usage:" + lang); },
       receiveBook(code, rows) {
         const pos = new Map(rows.map((r, i) => [`${r[0]}:${r[1]}`, i]));
@@ -6055,6 +6095,7 @@
       }
     };
     const _bibleLoads = new Map();
+    const _lexLoaded = new Set(); // 読み込みの済んだ辞書の部品
     const FULL_POS_KEY = "logos_dabar_full_pos";
 
     function loadBibleScript(key, src) {
@@ -6098,17 +6139,78 @@
     }
 
     function ensureBibleBook(code) {
-      const ready = LD_BIBLE.books.has(code) && LD_BIBLE.lexicon && LD_BIBLE.index;
+      const ready = LD_BIBLE.books.has(code) && LD_BIBLE.lexMap && LD_BIBLE.index;
       if (!ready) setFullStatus("読み込み中…");
       // 目次もそろうまで待つ。辞書と書だけで描き直すと、目次が最後に届いたとき描き直しが止まらなくなる
       return Promise.all([
         loadBibleScript("index", "bible/books.js"),
-        loadBibleScript("lexicon", "bible/lexicon.js"),
+        loadBibleScript("lexmap", "bible/lexmap.js"),
         loadBibleScript("book:" + code, `bible/${code}.js`)
-      ]).then(() => setFullStatus(""), (err) => {
-        setFullStatus("聖書データを読み込めませんでした（bible フォルダがアプリと同じ場所にあるか確認してください）");
-        throw err;
-      });
+      ]).then(() => setFullStatus(""), bibleLoadFailed);
+    }
+    function bibleLoadFailed(err) {
+      setFullStatus("聖書データを読み込めませんでした（bible フォルダがアプリと同じ場所にあるか確認してください）");
+      throw err;
+    }
+
+    // ===== 辞書の部品。よく出る語の組と、番号順に分けた組（tools/split_data.py） =====
+    // この番号の語が入っている部品の名前。その部品がなければ空
+    function lexPartOf(key) {
+      const map = LD_BIBLE.lexMap, m = /^([HGC])(\d+)/.exec(key || "");
+      if (!map || !m) return "";
+      let name = m[1] + "0";
+      if (!LD_BIBLE.lexTop.has(key)) {
+        const starts = map.parts[m[1]] || [], n = Number(m[2]);
+        let i = starts.length - 1;
+        while (i > 0 && starts[i] > n) i--;
+        name = m[1] + String(starts[i] || 0).padStart(4, "0");
+      }
+      return map.names.includes(name) ? name : "";
+    }
+    const lexPart = name => ["lex:" + name, `bible/lex_${name}.js`];
+    // この語たちのために、これから読む部品の名前
+    function missingLex(keys) {
+      return [...new Set(keys.map(lexPartOf))].filter(n => n && !_lexLoaded.has(n));
+    }
+    // この語たちの辞書がそろうまで待つ
+    function ensureLex(keys) {
+      return loadBibleScript("lexmap", "bible/lexmap.js")
+        .then(() => Promise.all(missingLex(keys).map(n => loadBibleScript(...lexPart(n)))));
+    }
+    const loadLexHead = () => loadBibleScript("lexhead", "bible/lexhead.js");
+    // 辞書の項目。まだ読み込んでいない語は、見出し・読み・意味だけ
+    const lexOf = key => LD_BIBLE.lexicon[key] || (LD_BIBLE.lexHead || {})[key];
+    // 辞書の説明文まで全部そろっているか
+    const lexAllReady = () => !!(LD_BIBLE.lexMap && LD_BIBLE.lexHead && LD_BIBLE.lexMap.names.every(n => _lexLoaded.has(n)));
+    const missingLexAll = () => LD_BIBLE.lexMap.names.filter(n => !_lexLoaded.has(n)).map(lexPart);
+    function loadLexAll() {
+      return Promise.all([loadBibleScript("index", "bible/books.js"), loadBibleScript("lexmap", "bible/lexmap.js"), loadLexHead()])
+        .then(() => loadSearchParts(missingLexAll(), () => {}));
+    }
+    const _rowKeys = row => row[3].flatMap(w => w[2].match(/[HGC]\d+[A-Za-z]?/g) || []);
+
+    // 節を出す前に、その節の語の辞書と、句の区切り・直訳・英訳をそろえる。
+    // あとから届いて画面がずれないように待つが、句などは 2.5 秒を過ぎたら待たずに出す
+    function ensureVerseParts(code, row) {
+      const t = (bibleBookMeta(code) || {}).t, extra = [];
+      if (PHRASE_BOOKS.has(code) && !(LD_BIBLE.phrases || {})[code]) extra.push(["phr:" + code, `bible/phr_${code}.js`]);
+      if (!(LD_BIBLE.literal || {})[code] && !_literalTried.has(code)) extra.push(["lit:" + code, `bible/lit_${code}.js`]);
+      if (["OT", "NT"].includes(t) && showEnglish() && !(LD_BIBLE.bsb || {})[code]) extra.push(["bsb:" + code, `bible/bsb_${code}.js`]);
+      if (!LD_BIBLE.alt && !_altTried) extra.push(["alt", "bible/alt.js"]);
+      const loads = extra.map(x => loadBibleScript(...x).catch(() => {}));
+      return ensureLex(_rowKeys(row)).catch(bibleLoadFailed).then(() => loads.length
+        ? Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 2500))]) : null);
+    }
+    // 前と次の節の語の辞書を、手の空いたときに読んでおく
+    let _nearTimer = 0;
+    function prepareNearVerses(code, c, v) {
+      clearTimeout(_nearTimer);
+      _nearTimer = setTimeout(() => {
+        const book = LD_BIBLE.books.get(code), i = book ? book.pos.get(`${c}:${v}`) : undefined;
+        if (i === undefined) return;
+        const keys = [book.rows[i + 1], book.rows[i - 1]].filter(Boolean).flatMap(_rowKeys);
+        if (missingLex(keys).length) ensureLex(keys).catch(() => {});
+      }, 1500);
     }
 
     function bibleBookMeta(code) {
@@ -6139,17 +6241,24 @@
       return c === 0 ? `${meta.name} 序文` : `${meta.name} ${c}:${v === 0 ? "表題" : verseNo(meta.code, v)}`;
     }
 
-    // ===== 聖書全巻検索（bible/search.js: 口語訳と各節の Strong 番号） =====
-    function ensureSearchData() {
+    // ===== 聖書全巻検索（bible/search_OT.js・search_NT.js・search_X.js: 口語訳と各節の Strong 番号） =====
+    // この絞り込みで要る索引の部品。OT 旧約 / NT 新約 / X その他。filter: ALL / OT / NT / 書コード
+    function searchPartsFor(filter) {
+      const all = LD_BIBLE.lexMap.search;
+      if (!filter || filter === "ALL") return all;
+      const t = filter === "OT" || filter === "NT" ? filter : (bibleBookMeta(filter) || {}).t;
+      return [t === "OT" || t === "NT" ? t : "X"].filter(x => all.includes(x));
+    }
+    function ensureSearchData(filter) {
       return Promise.all([
         loadBibleScript("index", "bible/books.js"),
-        loadBibleScript("lexicon", "bible/lexicon.js"),
-        loadBibleScript("search", "bible/search.js")
-      ]);
+        loadBibleScript("lexmap", "bible/lexmap.js"),
+        loadLexHead()
+      ]).then(() => Promise.all(searchPartsFor(filter).map(p => loadBibleScript("search:" + p, `bible/search_${p}.js`))));
     }
 
-    function searchDataReady() {
-      return !!(LD_BIBLE.search && LD_BIBLE.lexicon && LD_BIBLE.index);
+    function searchDataReady(filter) {
+      return !!(LD_BIBLE.lexHead && LD_BIBLE.lexMap && LD_BIBLE.index && searchPartsFor(filter).every(p => _searchParts[p]));
     }
 
     // 原語の比較用: 母音記号・アクセントを外し、小文字にそろえる
@@ -6181,7 +6290,7 @@
     function lexKeysForTerm(term) {
       if (_lexTermCache.has(term)) return _lexTermCache.get(term);
       if (!_lexSearchRows) {
-        _lexSearchRows = Object.entries(LD_BIBLE.lexicon).map(([k, e]) => [
+        _lexSearchRows = Object.entries(LD_BIBLE.lexHead).map(([k, e]) => [
           k, e[4] || "", foldOriginal(e[0]), romanKey(e[1], k[0] === "H"), k[0] === "H"
         ]);
       }
@@ -6211,7 +6320,7 @@
       const base = m[1].toUpperCase() + m[2].padStart(4, "0");
       const suffix = m[3].toUpperCase();
       const keys = new Set();
-      Object.keys(LD_BIBLE.lexicon).forEach(k => {
+      Object.keys(LD_BIBLE.lexHead).forEach(k => {
         if (suffix ? k === base + suffix : (k === base || (k.startsWith(base) && /^[A-Za-z]$/.test(k.slice(base.length))))) {
           keys.add(k);
         }
@@ -6219,12 +6328,13 @@
       return keys;
     }
 
-    function receiveSearchRows(data) {
-      LD_BIBLE.search = data.map(([code, rows]) => ({
+    const _searchParts = {};
+    function receiveSearchRows(part, data) {
+      _searchParts[part] = data.map(([code, rows]) => ({
         code,
         rows: rows.map(r => ({ c: r[0], v: r[1], text: r[2], keys: r[3] ? r[3].split(" ") : [] }))
       }));
-      LD_BIBLE.searchCount = LD_BIBLE.search.reduce((n, b) => n + b.rows.length, 0);
+      LD_BIBLE.search = ["OT", "NT", "X"].flatMap(p => _searchParts[p] || []); // 届いた順でなく、収めた順に並べる
     }
 
     // 検索対象の範囲。text: 日本語訳の本文 / gloss: 単語の日本語の意味
@@ -6244,7 +6354,7 @@
     function lexKeysByDefs(rawQuery) {
       const terms = rawQuery.trim().split(/[\s　]+/).filter(Boolean);
       if (!terms.length || !terms.every(t => /[ぁ-んァ-ヶ一-龥々]/.test(t))) return [];
-      return Object.keys(LD_BIBLE.lexicon).filter(k => {
+      return Object.keys(LD_BIBLE.lexHead).filter(k => {
         const d = LD_BIBLE.lexicon[k][5];
         return d && terms.every(t => hasTerm(d, t));
       });
@@ -6291,7 +6401,7 @@
 
     // この範囲の検索に要る、まだ読み込んでいない部品
     function missingSearchParts(scope, filter) {
-      const sc = SEARCH_SCOPES[scope], parts = [];
+      const sc = SEARCH_SCOPES[scope], parts = sc.defs ? missingLexAll() : [];
       searchBooks(filter).forEach(({ code }) => {
         if (sc.lit && !(LD_BIBLE.literal && LD_BIBLE.literal[code])) parts.push(["lit:" + code, "bible/lit_" + code + ".js"]);
         if (sc.com && COM_BOOKS.has(code) && !(LD_BIBLE.commentary && LD_BIBLE.commentary[code])) parts.push(["com:" + code, "bible/com_" + code + ".js"]);
@@ -6333,7 +6443,7 @@
       const terms = rawQuery.trim().split(/[\s　]+/).filter(Boolean);
       const hits = [];
       const keyCounts = new Map();
-      if (!terms.length || !searchDataReady()) return { hits, keyCounts };
+      if (!terms.length || !searchDataReady(filter)) return { hits, keyCounts };
       const matchers = terms.map(t => {
         const strongKeys = strongKeysForTerm(t);
         return {
@@ -7171,10 +7281,11 @@
       const { code, c, v } = parseFullId(id);
       const book = LD_BIBLE.books.get(code);
       const meta = bibleBookMeta(code);
-      if (!book || !meta || !LD_BIBLE.lexicon) return null;
+      if (!book || !meta || !LD_BIBLE.lexMap) return null;
       const idx = book.pos.get(`${c}:${v}`);
       if (idx === undefined) return null;
       const row = book.rows[idx];
+      if (missingLex(_rowKeys(row)).length) return null; // 辞書がまだそろっていない
       const isOT = meta.t === "OT";
       const isPS = meta.t === "PS";
       const isNA = meta.t === "NA";
@@ -7232,9 +7343,13 @@
 
     // まだ読み込んでいない書の節が求められたとき（単語帳から開いたときなど）
     function fullVersePlaceholder(id) {
-      const { code } = parseFullId(id);
+      const { code, c, v } = parseFullId(id);
       const meta = bibleBookMeta(code);
-      ensureBibleBook(code).then(() => {
+      // 起動直後は、開く個所が決まるまで何も読み込まない
+      if (_urlReady) ensureBibleBook(code).then(() => {
+        const book = LD_BIBLE.books.get(code), i = book.pos.get(`${c}:${v}`);
+        return i === undefined ? null : ensureVerseParts(code, book.rows[i]);
+      }).then(() => {
         // 部品がそろっても節を作れないときは描き直さない(無限の繰り返しを防ぐ)
         if (currentVerseId === id && buildFullVerse(id)) renderCurrentVerse();
       }, () => {});
@@ -7377,7 +7492,9 @@
     }
 
     // focusKeys: 開いたときに選択する語の Strong 番号（検索から開いたとき）
+    let _openNo = 0;
     function openFullVerse(code, c, v, focusKeys) {
+      const no = ++_openNo;
       return ensureBibleBook(code).then(() => {
         const book = LD_BIBLE.books.get(code);
         if (!book.pos.has(`${c}:${v}`)) {
@@ -7385,6 +7502,10 @@
           c = first[0];
           v = first[1];
         }
+        return ensureVerseParts(code, book.rows[book.pos.get(`${c}:${v}`)]);
+      }).then(() => {
+        if (no !== _openNo) return; // 待っているあいだに、別の節が開かれた
+        const book = LD_BIBLE.books.get(code);
         currentVerseId = `full:${code}:${c}:${v}`;
         currentWordIndex = 0;
         if (focusKeys && focusKeys.length) {
@@ -7395,6 +7516,7 @@
         ldResumeMove(currentVerseId);
         renderCurrentVerse();
         saveFullPos(code, c, v);
+        prepareNearVerses(code, c, v);
       }).catch(() => {});
     }
 
@@ -7430,6 +7552,7 @@
       const chSel = document.getElementById("fullChapterSelect");
       const vSel = document.getElementById("fullVerseSelect");
       setFullStatus("読み込み中…");
+      loadBibleScript("lexmap", "bible/lexmap.js").catch(() => {}); // 辞書の分け目。すぐ使うので並べて読む
       loadBibleScript("index", "bible/books.js").then(() => {
         setFullStatus("");
         fillBookSelect();
@@ -8380,7 +8503,7 @@
       function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
       function jaName(key) {
-        var lx = window.LD_BIBLE && LD_BIBLE.lexicon && LD_BIBLE.lexicon[key];
+        var lx = lexOf(key);
         return lx ? (lx[4] || lx[2] || "") : "";
       }
 
@@ -8466,8 +8589,11 @@
             if (token !== box._ldToken) return;
             var key = findPlace(places, strong);
             if (!key) { box.innerHTML = ""; return; }
-            box.classList.remove("hidden");
-            render(box, key, places[key]);
+            ensureLex([key]).catch(function () {}).then(function () {
+              if (token !== box._ldToken) return;
+              box.classList.remove("hidden");
+              render(box, key, places[key]);
+            });
           });
         },
         // 原典辞書のカード: 地名なら「📍 地図で見る」ボタンを付ける
@@ -8482,7 +8608,7 @@
             btn.addEventListener("click", function () {
               var open = box.classList.toggle("hidden") === false;
               btn.textContent = open ? "地図を閉じる" : "地図で見る";
-              if (open && !box.firstChild) render(box, key, places[key]);
+              if (open && !box.firstChild) ensureLex([key]).catch(function () {}).then(function () { render(box, key, places[key]); });
               else if (open && box._ldMap) setTimeout(function () { box._ldMap.invalidateSize(); }, 30);
             });
             cardTop.appendChild(btn);
@@ -9820,7 +9946,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = '6ff1393ab48e';
+  window.LD_APP_VERSION = '9d5d8a8100fd';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
@@ -9856,7 +9982,7 @@
     // オフラインでも使えるように、開いて落ち着いてから大きい部品を保存しておく
     window.addEventListener('load', () => setTimeout(async () => {
       if (!navigator.serviceWorker.controller) return;
-      for (const f of ['books', 'lexicon', 'usage_H', 'usage_G', 'usage_C']) {
+      for (const f of ['books', 'lexmap', 'lexhead', 'usage_H', 'usage_G', 'usage_C', 'lex_C0000', 'lex_C9671', 'lex_G0', 'lex_G0000', 'lex_G0219', 'lex_G0447', 'lex_G0675', 'lex_G0897', 'lex_G1104', 'lex_G1308', 'lex_G1503', 'lex_G1733', 'lex_G1941', 'lex_G20027', 'lex_G21411', 'lex_G2165', 'lex_G2386', 'lex_G2570', 'lex_G2774', 'lex_G2985', 'lex_G30888', 'lex_G31785', 'lex_G3189', 'lex_G3516', 'lex_G3741', 'lex_G3952', 'lex_G4135', 'lex_G4316', 'lex_G4539', 'lex_G4735', 'lex_G4951', 'lex_G5196', 'lex_G5408', 'lex_G5608', 'lex_G7089', 'lex_G8545', 'lex_H0', 'lex_H0000', 'lex_H0173', 'lex_H0333', 'lex_H0470', 'lex_H0618', 'lex_H0824', 'lex_H1054', 'lex_H1182', 'lex_H1360', 'lex_H1577', 'lex_H1807', 'lex_H1993', 'lex_H2149', 'lex_H2359', 'lex_H2538', 'lex_H2703', 'lex_H2900', 'lex_H3060', 'lex_H3111', 'lex_H3204', 'lex_H3360', 'lex_H3461', 'lex_H3634', 'lex_H3867', 'lex_H4133', 'lex_H4333', 'lex_H4553', 'lex_H4793', 'lex_H4985', 'lex_H5185', 'lex_H5376', 'lex_H5565', 'lex_H5721', 'lex_H5839', 'lex_H6016', 'lex_H6215', 'lex_H6412', 'lex_H6611', 'lex_H6843', 'lex_H7042', 'lex_H7259', 'lex_H7486', 'lex_H7694', 'lex_H7902', 'lex_H8043', 'lex_H8115', 'lex_H8305', 'lex_H8552']) {
         try { await fetch('bible/' + f + '.js'); } catch (e) {}
       }
     }, 10000));
