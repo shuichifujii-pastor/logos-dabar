@@ -741,6 +741,11 @@
   .ph-words.is-tight .ow-w { font-size: .86em; letter-spacing: -.02em; }
   .ph-words.is-tight .orig-word { min-width: 32px; padding: 1px 0; }
 
+  /* 検索結果の「ほかの文書」 */
+  .ld-others > summary { cursor: pointer; min-height: 48px; padding: 12px 14px; border: 1px solid #cdc7bc; border-radius: 10px; background: #fff; color: #2a2d37; font-size: 15px; font-weight: 700; line-height: 1.6; }
+  .ld-others[open] > summary { margin-bottom: 12px; }
+  .ld-othergroup { padding: 4px 2px 0; font-size: 15px; font-weight: 700; color: #5a492f; }
+
   /* 続きから */
   .ld-resume { display: flex; align-items: center; gap: 4px; margin: -10px 0 -16px; overflow: hidden; font-size: 13px; color: #57534e; }
   .ld-resume.hidden { display: none; }
@@ -4482,9 +4487,10 @@
       return ref.c === 0 ? `${name || ref.code} 序文` : `${name || ref.code} ${ref.c}:${ref.v === 0 ? "表題" : verseNo(ref.code, ref.v)}`;
     }
 
-    // 索引の "書:章.節,章.節;…" から、開いている書 → 同じまとまりの書 → そのほかの書の順に選ぶ
-    function pickUsages(packed, here) {
-      const books = packed.split(";").map(part => {
+    // 索引の "書:章.節,章.節;…" から選ぶ。旧約・新約の節を先に選び、足りないときだけほかの文書で補う。
+    // それぞれの中では、開いている書 → 同じまとまりの書 → そのほかの書の順
+    function pickUsages(packed, here, max = USAGE_MAX) {
+      const all = packed.split(";").map(part => {
         const [code, list] = part.split(":");
         const refs = list.split(",").map(x => { const [c, v] = x.split(".").map(Number); return { code, c, v }; })
           .filter(r => !(here && r.code === here.code && r.c === here.c && r.v === here.v));
@@ -4493,31 +4499,37 @@
       const chosen = [];
       const take = (from, limit) => {
         // 書を一巡ずつ回って取る(一つの書に偏らないように)
-        for (let i = 0; limit > 0 && chosen.length < USAGE_MAX && from.some(b => b.refs.length > i); i++) {
+        for (let i = 0; limit > 0 && chosen.length < max && from.some(b => b.refs.length > i); i++) {
           for (const b of from) {
-            if (limit <= 0 || chosen.length >= USAGE_MAX) break;
+            if (limit <= 0 || chosen.length >= max) break;
             const r = b.refs[i];
             if (r && !chosen.includes(r)) { chosen.push(r); limit--; }
           }
         }
       };
       const code = here && here.code;
-      take(books.filter(b => b.code === code), 3);
       const near = new Set(USAGE_GROUPS.filter(g => g.includes(code)).flat());
-      take(books.filter(b => b.code !== code && near.has(b.code)), 3);
-      const others = books.filter(b => b.code !== code && !near.has(b.code));
-      const room = USAGE_MAX - chosen.length;
-      // 書が多いときは、聖書全体にまんべんなく散らす
-      take(others.length > room && room > 1
-        ? Array.from({ length: room }, (_, i) => others[Math.round(i * (others.length - 1) / (room - 1))])
-        : others, room);
-      take(books, USAGE_MAX);
+      [all.filter(b => isCanon(b.code)), all.filter(b => !isCanon(b.code))].forEach(books => {
+        if (chosen.length >= max) return;
+        take(books.filter(b => b.code === code), 3);
+        take(books.filter(b => b.code !== code && near.has(b.code)), 3);
+        const others = books.filter(b => b.code !== code && !near.has(b.code));
+        const room = max - chosen.length;
+        // 書が多いときは、聖書全体にまんべんなく散らす
+        take(others.length > room && room > 1
+          ? Array.from({ length: room }, (_, i) => others[Math.round(i * (others.length - 1) / (room - 1))])
+          : others, room);
+        take(books, max);
+      });
       const order = new Map((LD_BIBLE.index || []).map((b, i) => [b.code, i]));
-      return chosen.sort((a, b) => (order.get(a.code) - order.get(b.code)) || a.c - b.c || a.v - b.v);
+      return chosen.sort((a, b) => groupRank(a.code) - groupRank(b.code) || (order.get(a.code) - order.get(b.code)) || a.c - b.c || a.v - b.v);
     }
 
     // 集計の範囲: 数を出す所には、どの文書を数えたかを必ず添える
     const CORPUS_GROUPS = [["OT", "旧約"], ["NT", "新約"], ["DC", "第二正典"], ["NA", "新約外典"], ["PS", "偽典"], ["PF", "初代教父"]];
+    // 旧約 → 新約 → 第二正典 → 新約外典 → 偽典 → 初代教父 の順番。2より小さければ正典
+    const groupRank = code => { const i = CORPUS_GROUPS.findIndex(([t]) => t === (bibleBookMeta(code) || {}).t); return i < 0 ? 9 : i; };
+    const isCanon = code => groupRank(code) < 2;
     const booksOf = t => (LD_BIBLE.index || []).filter(b => b.t === t).length;
     // 「旧約39書・新約27書…」。filter は検索の絞り込み（ALL / OT / NT / 書コード）
     function corpusLabel(filter) {
@@ -5300,7 +5312,7 @@
           const u = data[key];
           el.textContent = `収録文書全体で${u[0].toLocaleString()}回・${u[1]}書`;
           uses.textContent = "用例 ";
-          pickUsages(u[2], null).slice(0, 5).forEach(ref => {
+          pickUsages(u[2], null, 5).forEach(ref => {
             const b = document.createElement("button");
             b.type = "button";
             b.textContent = usageRefLabel(ref) + " ›";
@@ -5695,7 +5707,7 @@
       listEl.appendChild(frag);
     }
 
-    let _jpSearchLimit = 100;
+    let _jpShown = { canon: 100, other: 100, open: false }; // 出している節の数と、「ほかの文書」を開いているか
     let _jpSearchLastKey = "";
     let _jpSearchLoading = 0;   // 読み込みの通し番号。途中で条件が変わったら、古い方の表示は捨てる
 
@@ -5737,7 +5749,7 @@
       const searchKey = `${rawQuery}\u0000${scope}\u0000${filter}`;
       if (searchKey !== _jpSearchLastKey) {
         _jpSearchLastKey = searchKey;
-        _jpSearchLimit = 100;
+        _jpShown = { canon: 100, other: 100, open: false };
       }
 
       if (!rawQuery) {
@@ -5842,7 +5854,7 @@
       };
 
       const frag = document.createDocumentFragment();
-      hits.slice(0, _jpSearchLimit).forEach(h => {
+      const addCard = (h, to) => {
         const meta = bibleBookMeta(h.code);
         const isHeb = meta.t === "OT";
         const card = document.createElement("div");
@@ -5910,19 +5922,56 @@
           });
           card.appendChild(wordRow);
         }
-        frag.appendChild(card);
-      });
-
-      if (hits.length > _jpSearchLimit) {
-        const moreBtn = document.createElement("button");
-        moreBtn.type = "button";
-        moreBtn.className = "w-full py-2.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-200 text-sm font-semibold transition";
-        moreBtn.textContent = `さらに表示（残り ${(hits.length - _jpSearchLimit).toLocaleString()} 節）`;
-        moreBtn.addEventListener("click", () => {
-          _jpSearchLimit += 100;
-          renderJpSearchView();
-        });
-        frag.appendChild(moreBtn);
+        to.appendChild(card);
+      };
+      // 100節ずつ出す。ほかの文書では、区分が変わる所に見出しを入れる
+      const addList = (list, parent, key) => {
+        const to = document.createElement("div"); // 続きもここに足す
+        to.className = "space-y-3";
+        parent.appendChild(to);
+        let from = 0, group = "";
+        const add = () => {
+          list.slice(from, _jpShown[key]).forEach(h => {
+            const t = bibleBookMeta(h.code).t;
+            if (key === "other" && t !== group) {
+              group = t;
+              const p = document.createElement("h3");
+              p.className = "ld-othergroup";
+              p.textContent = `${CORPUS_GROUPS.find(g => g[0] === t)[1]}　${perGroup[t].toLocaleString()}節`;
+              to.appendChild(p);
+            }
+            addCard(h, to);
+          });
+          from = _jpShown[key];
+          if (list.length <= from) return;
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "ld-btn w-full";
+          more.textContent = `さらに表示（残り ${(list.length - from).toLocaleString()} 節）`;
+          more.addEventListener("click", () => { more.remove(); _jpShown[key] += 100; add(); });
+          to.appendChild(more);
+        };
+        add();
+      };
+      const canon = hits.filter(h => isCanon(h.code)), other = hits.filter(h => !isCanon(h.code));
+      if (canon.length) addList(canon, frag, "canon");
+      if (other.length && filter !== "ALL") addList(other, frag, "other"); // 書を1つに絞ったときは、たたまない
+      else if (other.length) {
+        const box = document.createElement("details"), head = document.createElement("summary"), body = document.createElement("div");
+        box.className = "ld-others";
+        head.textContent = `ほかの文書　${other.length.toLocaleString()}節（${breakdown(Object.fromEntries(Object.entries(perGroup).filter(([t]) => t !== "OT" && t !== "NT")), "節")}）`;
+        body.className = "space-y-3";
+        box.append(head, body);
+        const fill = () => { if (!body.firstChild) addList(other, body, "other"); };
+        box.addEventListener("toggle", () => { _jpShown.open = box.open; if (box.open) fill(); });
+        if (!canon.length) {
+          const p = document.createElement("p");
+          p.className = "text-sm font-semibold text-stone-700";
+          p.textContent = "旧約・新約では見つかりませんでした。ほかの文書で見つかった節を示します。";
+          frag.appendChild(p);
+        }
+        if (!canon.length || _jpShown.open) { box.open = true; fill(); }
+        frag.appendChild(box);
       }
 
       listEl.appendChild(frag);
@@ -6324,6 +6373,7 @@
           matched.forEach(k => keyCounts.set(k, (keyCounts.get(k) || 0) + 1));
         });
       });
+      hits.sort((a, b) => groupRank(a.code) - groupRank(b.code)); // 同じ区分の中は、収めた順のまま
       return { hits, keyCounts };
     }
 
@@ -9770,7 +9820,7 @@
     })();
 </script>
 <script>
-  window.LD_APP_VERSION = '92ea1220f05f';
+  window.LD_APP_VERSION = 'cf451b283f53';
   if ('serviceWorker' in navigator) {
     // 新しい版が公開されたら、アプリを開き直さなくても切り替える
     //  ・画面に戻ってきたとき／30分ごとに新しい版を確認
